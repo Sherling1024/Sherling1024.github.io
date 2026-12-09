@@ -34,9 +34,8 @@ Windows 下双击 `start.cmd`（构建+起服务）。构建若报 telemetry EPE
 
 - `src/data/content.ts` — 站点信息 + 文章（改内容只改这里）
 - `src/themes/Editorial.astro` — 在用的 A 风格；`Terminal.astro`、`Magazine.astro` 是 B/C 备用风格，未挂路由
-- `src/pages/` — `index` 首页、`about` 关于、`writings/` 列表与详情
+- `src/pages/` — `index` 首页、`about` 关于、`writings/` 列表与详情、`plan/embedded-linux-7days` 独立长文页
 - `deploy/` — 发布辅助脚本（凭据读取、GitHub API 小工具）
-- `_unpublished/` — 不属于本站的草稿页，不参与构建（已 gitignore）
 
 ## 注意
 
