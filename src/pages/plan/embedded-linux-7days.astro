@@ -7,21 +7,23 @@ const days = [
     num: "Day 1",
     time: "2 小时",
     title: "环境落地：一个能用的 Ubuntu 22.04",
-    goal: "得到一个文件在 D 盘、内存可控、随时能开、能上网的 WSL 环境。",
+    goal: "得到一个文件可控、内存可控、随时能开、能上网的 WSL 环境。",
+    ai: "让 AI 写 .wslconfig、生成迁移与备份命令、解释 wsl --help 里你看不懂的选项。",
+    human: "磁盘放哪、内存给多少、什么时候备份是取舍；动手去资源管理器确认 vhdx 真的到了 D 盘。",
     tasks: [
       "`wsl -l -v` 看现有发行版；如果不是 22.04，就 `wsl --install -d Ubuntu-22.04`",
       "`wsl --update` 升级 WSL 本体（镜像网络模式要求 2.0 以上）",
-      "新建 `C:\\Users\\22856\\.wslconfig`，写入 `[wsl2]`、`memory=6GB`、`processors=4`、`networkingMode=mirrored`",
-      "`wsl --shutdown` 后把磁盘挪到 D 盘：`wsl --manage Ubuntu-22.04 --move D:\\wsl\\ubuntu2204`（旧版 WSL 用 export + import 代替）",
+      "新建 `C:/Users/22856/.wslconfig`，写入 `[wsl2]`、`memory=6GB`、`processors=4`、`networkingMode=mirrored`",
+      "`wsl --shutdown` 后把磁盘挪到 D 盘：`wsl --manage Ubuntu-22.04 --move D:/wsl/ubuntu2204`（旧版用 export + import 代替）",
       "`sudo apt update && sudo apt upgrade -y`，再装常用包：`vim git curl tree htop net-tools`",
       "认识三个入口：`wsl` 进入、`exit` 退出、`wsl --shutdown` 彻底关掉；Windows 盘在 `/mnt/c`、`/mnt/d`",
-      "先做一次备份：`wsl --export Ubuntu-22.04 D:\\wsl\\backup-今天.tar`",
+      "先做一次备份：`wsl --export Ubuntu-22.04 D:/wsl/backup-today.tar`",
     ],
     checks: [
       "`cat /etc/os-release` 显示 Ubuntu 22.04",
       "`free -h` 总内存约 6G（不是把 15G 全吃掉）",
       "`curl -I https://www.baidu.com` 有返回，网络正常",
-      "备份文件已经出现在 `D:\\wsl\\`",
+      "备份文件已经出现在 `D:/wsl/`",
     ],
     pass: "能说出 WSL 的磁盘在哪、怎么备份、内存上限怎么改。",
   },
@@ -31,6 +33,8 @@ const days = [
     time: "2 小时",
     title: "命令行基础：离开鼠标",
     goal: "用命令完成建目录、找文件、看日志这些日常操作。",
+    ai: "解释 ls -la 输出每一列、给 grep 与 find 的组合、按你的水平出 10 道题。",
+    human: "手指记忆：关掉 AI，能徒手把一条管线从输入到输出讲清楚。",
     tasks: [
       "导航与文件：`pwd`、`ls -la`、`cd`、`mkdir -p`、`touch`、`cp -r`、`mv`、`rm`（先别急着 `-rf`）",
       "读文件：`cat`、`less`、`head -n 5`、`tail -f`、`grep -n`、`find . -name`",
@@ -52,6 +56,8 @@ const days = [
     time: "2 小时",
     title: "包管理、编辑与传输",
     goal: "装软件、改配置、打包，并让 SSH 免密登录可用。",
+    ai: "生成 ssh config 片段、vim 快捷键速查、scp 命令。",
+    human: "密钥自己生成、自己保管；亲测免密真的免密；私钥不贴给任何模型。",
     tasks: [
       "包管理：`sudo apt install -y openssh-server`、`apt list --installed | grep`、`sudo apt remove`",
       "vim 最小集：`i` 插入、Esc、`:wq` 保存退出、`dd` 删行、`yy`/`p` 复制粘贴、`/关键词` 搜索、`u` 撤销",
@@ -73,6 +79,8 @@ const days = [
     time: "2 小时",
     title: "串口与网络：登录开发板",
     goal: "串口、SSH 两条通道都能进板子。",
+    ai: "查 USB-TTL 驱动与 COM 口、按现象给乱码的可能原因排序。",
+    human: "接线、电平、共地由你确认；只有你能看见板子的灯、发热和串口那行字。",
     tasks: [
       "接线：USB-TTL 的 TX 接板子 RX、RX 接板子 TX、GND 必接；确认 3.3V 电平，别把 5V 打上去",
       "MobaXterm 新建 Serial 会话：COM 口号、115200、8 数据位、无校验、1 停止位、无流控",
@@ -94,6 +102,8 @@ const days = [
     time: "2 小时",
     title: "认识开发板与 SDK",
     goal: "看懂启动链路，完成一次交叉编译。",
+    ai: "读 SDK 的 build 脚本与 README，指出工具链前缀和打包入口。",
+    human: "亲手编译、file 看架构、拷到板子上跑；确认 SDK 脚本不会动你的系统。",
     tasks: [
       "启动链路：BootROM → U-Boot → Kernel → rootfs → init；对着串口日志逐段认",
       "板端体检：`cat /proc/cmdline`、`lsblk`、`mount`、`cat /proc/cpuinfo`",
@@ -114,6 +124,8 @@ const days = [
     time: "2 小时",
     title: "镜像烧录：让板子跑起来",
     goal: "完整走一遍「烧录 → 启动 → 登录」。",
+    ai: "生成 dd 命令、解释 bs 与 status、给出算校验值的命令。",
+    human: "确认 of= 目标盘（lsblk 对型号和容量）、先校验再烧；失败时判断是镜像、卡还是工具。",
     tasks: [
       "向师兄/厂商要预编译镜像和校验值（md5/sha256），先校验再烧",
       "按厂商方式烧录：SD 卡 `dd if=image.img of=/dev/sdX bs=4M status=progress`（反复确认目标盘），或 USB 工具（rkdeveloptool / sunxi-fel / fastboot，以板子为准）",
@@ -133,6 +145,8 @@ const days = [
     time: "2 小时",
     title: "工具链收尾与故障速查",
     goal: "把 7 天的产出串成一条线，并留下自己的速查表。",
+    ai: "起草速查表与故障树初稿、生成每天的练习题。",
+    human: "用自己的话重写每一条并实测；小抄里不允许出现没跑过的命令。",
     tasks: [
       "VSCode 装 WSL 扩展；在 WSL 里 `code .` 直接打开项目",
       "终端、编辑、运行三合一；把交叉编译命令收进一个小脚本",
@@ -149,19 +163,27 @@ const days = [
 ];
 
 const overview = [
-  ["Day 1", "环境落地", "能用的 Ubuntu 22.04 + 一次备份"],
-  ["Day 2", "命令行基础", "15 条命令不查笔记"],
-  ["Day 3", "包管理·编辑·传输", "免密 SSH + 一个 tar 包"],
-  ["Day 4", "串口与网络", "串口、SSH 双通道登录板子"],
-  ["Day 5", "开发板与 SDK", "交叉编译的 hello 在板子上跑"],
-  ["Day 6", "镜像烧录", "板子从新镜像启动"],
-  ["Day 7", "工具链收尾", "VSCode 一体 + 故障速查"],
+  ["Day 1", "环境落地", "能用的 Ubuntu 22.04 + 一次备份", "迁移写错盘：AI 不知道你 C 盘只剩 8G"],
+  ["Day 2", "命令行基础", "15 条命令不查笔记", "参数顺序错一个，删错文件的是你"],
+  ["Day 3", "包管理·编辑·传输", "免密 SSH + 一个 tar 包", "私钥贴给 AI = 账号送人"],
+  ["Day 4", "串口与网络", "串口、SSH 双通道登录板子", "AI 看不到你的线，乱码只能你排除"],
+  ["Day 5", "开发板与 SDK", "交叉编译的 hello 在板子上跑", "会编出不存在的工具链名，以 SDK 为准"],
+  ["Day 6", "镜像烧录", "板子从新镜像启动", "dd 写错盘不可逆，全计划最高风险"],
+  ["Day 7", "工具链收尾", "VSCode 一体 + 故障速查", "没跑过的命令写进小抄，等于埋雷"],
 ];
 
 const faqs = [
   [
     "还要装 VMware 吗？",
     "这版计划不需要。WSL 里的 Ubuntu 22.04 与虚拟机里命令完全一致；除非课程或师兄明确要求提交 VMware 环境的截图，那时再补装。",
+  ],
+  [
+    "AI 都能写，为什么还要自己学？",
+    "学的是验证与判断，不是记忆。AI 给的是候选答案，你得能跑、能读输出、能说清它为什么对；它给错的时候，你要有办法发现。",
+  ],
+  [
+    "AI 给的命令不敢跑怎么办？",
+    "先让它解释每一步在动什么（哪个盘、哪个目录、是否可逆），再在可丢弃的环境里干跑一遍；不可逆操作（dd、rm -rf、改密钥）人工复核两遍。",
   ],
   [
     "WSL 和板子能互相 ping 吗？",
@@ -173,7 +195,7 @@ const faqs = [
   ],
   [
     "备份和恢复怎么做？",
-    "`wsl --export Ubuntu-22.04 D:\\wsl\\backup.tar` 备份，`wsl --import` 恢复。把它当成快照用：练破坏性命令之前先导一次。",
+    "`wsl --export Ubuntu-22.04 D:/wsl/backup.tar` 备份，`wsl --import` 恢复。把它当成快照用：练破坏性命令之前先导一次。",
   ],
   [
     "为什么不用 WSL 的图形界面？",
@@ -190,7 +212,7 @@ const faqs = [
     <title>嵌入式 Linux 七天入门 · {site.name}</title>
     <meta
       name="description"
-      content="每天 2 小时、共 14 小时的嵌入式 Linux 入门计划：用 WSL 替代虚拟机，从命令行到登录开发板。"
+      content="每天 2 小时、共 14 小时的嵌入式 Linux 入门计划：两条黄金标准（师兄的七件事 + AI 能力边界），用 WSL 替代虚拟机，从命令行到登录开发板。"
     />
     <link
       rel="icon"
@@ -206,17 +228,18 @@ const faqs = [
           <a href="/plan/embedded-linux-7days/" class="on">计划</a>
           <a href="/writings/">文章</a>
           <a href="/about/">关于</a>
+          <a href="/write/">写</a>
         </nav>
       </header>
 
       <main>
         <section class="p-hero">
-          <p class="p-kicker">学习计划 · WSL 路线</p>
+          <p class="p-kicker">学习计划 · WSL 路线 · 双标准</p>
           <h1>嵌入式 Linux<br />七天入门</h1>
           <p class="p-lede">
-            每天 2 小时，共 14 小时。不装虚拟机，用 WSL 里的 Ubuntu 22.04 完成命令行、SSH
-            与交叉编译，串口和烧录留在 Windows 侧。七天之后，你应该能自己登录一块开发板，并说出它
-            是怎么启动的。
+            每天 2 小时，共 14 小时。两条标准并行：师兄的七件事决定<em>做什么</em>，AI 能力边界决定<em>做到什么程度算会</em>。
+            用 WSL 替代虚拟机，串口和烧录留在 Windows 侧。七天之后，你能自己登录一块开发板，说出它怎么启动，
+            也说得清哪一步 AI 替不了你。
           </p>
           <div class="facts">
             <div><strong>7</strong><span>天</span></div>
@@ -227,9 +250,71 @@ const faqs = [
         </section>
 
         <section class="band">
-          <div class="band-head">
-            <h2>为什么是 WSL，不是虚拟机</h2>
+          <div class="band-head"><h2>两条黄金标准</h2></div>
+          <p class="band-lead">
+            这份计划同时服从两条标准，不分主次：<b>标准 A</b> 是师兄给的七件事，管交付；
+            <b>标准 B</b> 是 AI 能力边界，管判断。两条都满足，才算这 14 小时没白花。
+          </p>
+          <div class="stds">
+            <div class="std">
+              <p class="std-k">标准 A · 师兄的七件事</p>
+              <h3>做什么</h3>
+              <ol>
+                <li>Linux 基本指令：<code>ls</code>、<code>tar</code>、<code>cd</code>…</li>
+                <li>开发板的两层：驱动层与应用层</li>
+                <li>Ubuntu 22.04 环境、SDK、镜像编译（本计划用 WSL 落地）</li>
+                <li>FileZilla 与 MobaXterm 安装并会用</li>
+                <li>以太网与串口两种登录：SSH、串口</li>
+                <li>环境里练 <code>sudo</code>、<code>apt</code>；板子上练 <code>ls</code>、<code>cd</code>、<code>pwd</code></li>
+                <li>装 VSCode，把编辑—编译—运行串起来</li>
+              </ol>
+              <p class="std-note">七件事在 7 天里必须都出现，最低限度是「跑通过一次」，不要求精通。</p>
+            </div>
+            <div class="std">
+              <p class="std-k">标准 B · AI 能力边界</p>
+              <h3>做到什么程度算会</h3>
+              <ol>
+                <li><b>记忆交给 AI，验证留给自己。</b>不背命令，但必须能跑、能读输出、能解释。</li>
+                <li><b>AI 是副驾。</b>写、查、解释它来；决定做什么、按不按下回车，你来。</li>
+                <li><b>不可逆操作人签字。</b>烧录、删除、密钥，人工复核两遍再动手。</li>
+                <li><b>现场只有你。</b>接线、电平、指示灯、板子的反应，AI 看不见。</li>
+              </ol>
+              <p class="std-note">「会」的标准不是做过，而是：能验证、能复现、出错能兜底。</p>
+            </div>
           </div>
+          <p class="verdict">
+            冲突时这样裁决：<b>交付物按标准 A</b>——师兄要的七件事，一样不能少；<b>「学会了没有」按标准 B</b>——AI
+            替你做完但你讲不清，不算学会。两条标准同时在场，才是这份计划的样子。
+          </p>
+        </section>
+
+        <section class="band">
+          <div class="band-head"><h2>AI 能替你做什么，替不了什么</h2></div>
+          <p class="band-lead">
+            AI 把「知识获取」的成本压到接近零，代价是「验证成本」和「判断责任」被推高。所以左栏越大，右栏越值钱。
+          </p>
+          <table class="budget boundary">
+            <thead>
+              <tr><th>这件事</th><th>AI 可以代劳</th><th>你必须自己来</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>命令与参数</td><td>现查现给，逐段解释 <code>man</code></td><td>手敲到不用想；能讲清自己那条管线</td></tr>
+              <tr><td>配置文件</td><td>按目的生成 <code>.wslconfig</code>、<code>sshd_config</code></td><td>核对关键字段；知道改坏了怎么回滚</td></tr>
+              <tr><td>样板代码与脚本</td><td>Makefile、循环、小工具</td><td>定义输入输出；跑通并读懂每一行</td></tr>
+              <tr><td>报错排查</td><td>读日志，按概率给候选原因</td><td>复现、逐条排除、确认真的修好</td></tr>
+              <tr><td>SDK 与文档</td><td>读 README，指出工具链与打包入口</td><td>在本机指出实际路径；确认脚本不动系统</td></tr>
+              <tr><td>交叉编译</td><td>生成编译命令，解释 ELF 头</td><td>亲手编译、<code>file</code> 验架构、板子上跑</td></tr>
+              <tr><td>烧录与删除</td><td>生成 <code>dd</code> 命令、算校验值</td><td>确认 <code>of=</code> 目标盘；先校验再烧</td></tr>
+              <tr><td>接线与串口</td><td>查波特率，按现象给乱码原因</td><td>接线、电平、共地；看板子的灯和反应</td></tr>
+              <tr><td>密钥与账号</td><td>生成 <code>ssh config</code> 片段</td><td>私钥不出本机；不贴给任何模型</td></tr>
+              <tr><td>目标与取舍</td><td>列选项、算时间成本</td><td>决定今天做到哪、砍什么、为什么</td></tr>
+            </tbody>
+          </table>
+          <p class="muted small">一句话：AI 让你少背，但要你多验证、多判断、多负责。</p>
+        </section>
+
+        <section class="band">
+          <div class="band-head"><h2>为什么是 WSL，不是虚拟机</h2></div>
           <div class="band-body">
             <p>
               虚拟机要单独占约 20G 磁盘和 6G 常驻内存，而 WSL 复用已有的 Ubuntu
@@ -254,17 +339,27 @@ const faqs = [
           <div class="progress"><i id="progress-fill" style="width:0%"></i></div>
           <table class="budget">
             <thead>
-              <tr><th>时间</th><th>主题</th><th>当天产出</th></tr>
+              <tr><th>时间</th><th>主题</th><th>当天产出</th><th>AI 红线</th></tr>
             </thead>
             <tbody>
-              {overview.map(([d, t, o]) => (
-                <tr><td class="mono">{d}</td><td>{t}</td><td class="muted">{o}</td></tr>
+              {overview.map(([d, t, o, r]) => (
+                <tr><td class="mono">{d}</td><td>{t}</td><td class="muted">{o}</td><td class="muted">{r}</td></tr>
               ))}
             </tbody>
           </table>
           <p class="muted small">
             勾选下面每天的检查项，进度会自己记住（存在浏览器 localStorage 里）。
           </p>
+        </section>
+
+        <section class="band">
+          <div class="band-head"><h2>每天收工前，问三个问题</h2></div>
+          <ol class="q3">
+            <li><b>这件事 AI 能做吗？</b>能做就让它做，但你要能看懂它做了什么——看不懂就回去补。</li>
+            <li><b>它给的结果我验证得了吗？</b>验证不了（没环境、没硬件、看不懂输出），就换手工路径，先补验证手段。</li>
+            <li><b>万一它错了，我兜得住吗？</b>不可逆的事兜不住，就不做；要做，人工复核两遍。</li>
+          </ol>
+          <p class="muted small">三问都能回答「能」，才算今天的任务真的完成；否则只是看起来完成。</p>
         </section>
 
         <section class="band">
@@ -277,6 +372,10 @@ const faqs = [
                 <span class="day-time">{d.time}</span>
               </div>
               <p class="goal">{d.goal}</p>
+              <div class="day-io">
+                <p><b>AI 协作</b>{d.ai}</p>
+                <p><b>人来兜底</b>{d.human}</p>
+              </div>
               <ol class="tasks">
                 {d.tasks.map((t) => (
                   <li set:html={t.replace(/`([^`]+)`/g, "<code>$1</code>")} />
@@ -314,6 +413,10 @@ const faqs = [
               无论如何都保住这五样：命令行基本功、SSH 免密、串口登录、交叉编译、镜像烧录。
               这五样会贯穿你后面所有的嵌入式工作。
             </p>
+            <p>
+              还有三件事无论怎么砍都不砍——它们都在 AI 的能力边界之外：<b>亲手接线与串口</b>、<b>密钥安全</b>、
+              <b>烧录前复核目标盘</b>。
+            </p>
             <p class="muted small">
               开课前花 20 分钟挂机下载：MobaXterm、FileZilla；VSCode 在 Day 7
               之前装好就行。镜像和固件向师兄要，别自己找。
@@ -339,8 +442,8 @@ const faqs = [
       <footer class="site-foot">
         <span>{site.footer}</span>
         <span class="themes">
-          <a href="/style-b/">Style B</a>
-          <a href="/style-c/">Style C</a>
+          <a href="/about/">关于</a>
+          <a href="/writings/">文章</a>
         </span>
       </footer>
     </div>
@@ -452,6 +555,7 @@ const faqs = [
     color: #4a453d;
     font-size: 1rem;
   }
+  .p-lede em { font-style: normal; color: var(--accent); }
   .facts {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -487,6 +591,7 @@ const faqs = [
     text-transform: uppercase;
     color: var(--muted);
   }
+  .band-lead { margin: 0 0 18px; color: #33302b; font-size: 0.97rem; }
   .band-body p { margin: 0 0 1em; color: #33302b; }
   .band-body ul.plain { margin: 0 0 1em; padding-left: 1.1em; color: #33302b; }
   .band-body ul.plain li { margin-bottom: 0.45em; }
@@ -494,13 +599,32 @@ const faqs = [
   .band-body ol.cut li { margin-bottom: 0.45em; }
   .muted { color: var(--muted); }
 
-  .progress {
-    height: 3px;
-    background: var(--rule);
-    margin: 0 0 18px;
-    overflow: hidden;
+  .stds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 34px;
+    border-top: 1px solid var(--rule);
+    padding-top: 18px;
   }
-  .progress i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+  .std-k {
+    margin: 0 0 4px;
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .std h3 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 500; }
+  .std ol { margin: 0 0 8px; padding-left: 1.15em; font-size: 0.92rem; color: #33302b; }
+  .std ol li { margin-bottom: 0.4em; }
+  .std-note { margin: 0; font-size: 0.84rem; color: var(--muted); }
+  .verdict {
+    margin: 20px 0 0;
+    padding: 12px 16px;
+    border-left: 3px solid var(--accent);
+    background: #fffdf8;
+    font-size: 0.94rem;
+    color: #33302b;
+  }
 
   table.budget {
     width: 100%;
@@ -524,6 +648,22 @@ const faqs = [
     vertical-align: top;
   }
   table.budget td:first-child { white-space: nowrap; color: var(--accent); }
+  table.boundary { font-size: 0.88rem; table-layout: fixed; }
+  table.boundary th:nth-child(1), table.boundary td:nth-child(1) { width: 24%; }
+  table.boundary th:nth-child(2), table.boundary td:nth-child(2) { width: 34%; color: #33302b; }
+  table.boundary th:nth-child(3), table.boundary td:nth-child(3) { width: 42%; color: var(--ink); }
+  table.budget td:nth-child(4) { color: var(--muted); font-size: 0.84rem; }
+
+  .q3 { margin: 0 0 12px; padding-left: 1.3em; color: #33302b; }
+  .q3 li { margin-bottom: 0.6em; }
+
+  .progress {
+    height: 3px;
+    background: var(--rule);
+    margin: 0 0 18px;
+    overflow: hidden;
+  }
+  .progress i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
 
   .day {
     border-top: 1px solid var(--rule);
@@ -551,7 +691,24 @@ const faqs = [
     min-width: 240px;
   }
   .day-time { font-size: 0.78rem; color: var(--muted); }
-  .goal { margin: 10px 0 16px; color: #4a453d; font-size: 0.95rem; }
+  .goal { margin: 10px 0 12px; color: #4a453d; font-size: 0.95rem; }
+  .day-io {
+    margin: 0 0 18px;
+    padding: 10px 14px;
+    background: #fffdf8;
+    border: 1px solid var(--rule);
+    font-size: 0.9rem;
+    color: #33302b;
+    line-height: 1.7;
+  }
+  .day-io p { margin: 0; }
+  .day-io p + p { margin-top: 4px; }
+  .day-io b {
+    color: var(--accent);
+    font-weight: 600;
+    margin-right: 10px;
+    letter-spacing: 0.04em;
+  }
   ol.tasks { margin: 0 0 18px; padding-left: 1.35em; color: #33302b; font-size: 0.95rem; }
   ol.tasks li { margin-bottom: 0.55em; }
   .checks { border-left: 2px solid var(--rule); padding: 4px 0 4px 16px; }
@@ -636,9 +793,11 @@ const faqs = [
 
   @media (max-width: 600px) {
     .facts { grid-template-columns: repeat(2, 1fr); }
+    .stds { grid-template-columns: 1fr; gap: 22px; }
     .day-head h3 { min-width: 100%; }
     .site-foot { flex-direction: column; }
-    table.budget { font-size: 0.85rem; }
+    table.budget { font-size: 0.84rem; }
+    table.budget td:nth-child(4) { font-size: 0.76rem; }
     .site-head { flex-wrap: wrap; row-gap: 10px; }
     nav { flex-wrap: wrap; gap: 14px; }
     .p-hero h1 { font-size: clamp(2rem, 11vw, 2.9rem); }
