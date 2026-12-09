@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v1.1.bug-fixed — 2026-12-10 · `/write/` 没站点导航
+
+- 现象：进 `/write/` 后站头只剩站名和「未连接」，导航（首页/计划/文章/关于/写）消失。
+- 原因：v1.1 新建 `/write/` 时另写了一套独立 HTML 外壳，没复用 `Editorial.astro` 的 `.site-head`。
+- 修复：`src/pages/write.astro` 的 `.head` 补回同样 5 个导航项 + 配套样式（`.brand` / `nav` / `nav a:hover`，`flex-wrap` 供手机换行）。
+- 顺带修：`deploy/push-api.mjs` 读文件清单时没处理 Windows 的 `\r`，导致路径带上回车报 `ENOENT`。
+
 ### v1.1 — 2026-12-09 · 站内写文章
 
 - 新增 `/write/`：手机、电脑浏览器里直接写 Markdown 文章、发布、编辑、删除。

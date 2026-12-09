@@ -68,6 +68,12 @@ switch (cmd) {
     out({ status: r.status, sha: r.json?.sha?.slice(0, 7), date: r.json?.commit?.committer?.date });
     break;
   }
+  case "tag": {
+    // tag <owner/repo> <tag-name> <sha>  -> 建 tag ref（指向指定 commit）
+    const r = await api("POST", `/repos/${args[0]}/git/refs`, { ref: `refs/tags/${args[1]}`, sha: args[2] });
+    out({ status: r.status, ref: r.json?.ref, sha: r.json?.object?.sha?.slice(0, 7), message: r.json?.message });
+    break;
+  }
   case "runs": {
     const r = await api("GET", `/repos/${args[0]}/actions/runs?per_page=5`);
     out((r.json?.workflow_runs || []).map((x) => ({ name: x.name, status: x.status, conclusion: x.conclusion, created: x.created_at })));
