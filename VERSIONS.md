@@ -1,0 +1,32 @@
+# 版本记录
+
+用 git tag 管理，tag 名就是版本号；每次发布同时打 tag 推到 GitHub。
+`v1.0` 表示「上一轮对话闭环」的站点状态。
+
+## 版本号规则（由 Sherling 定）
+
+| 情况 | 版本号 | tag 示例 |
+| --- | --- | --- |
+| 新功能 / 新要求（每次对话闭环） | 二级号 +1 | `v1.1` → `v1.2` → `v1.3` |
+| 只是修 bug | 在当前二级号后加 `.bug-fixed`（不增号） | `v1.1.bug-fixed` |
+| 一级号（v2.0…） | 只由 Sherling 本人决定 | `v2.0` |
+
+要点：新功能一定进二级号；bug 修复不占二级号，用 `.bug-fixed` 后缀区分；一级号不自动升。
+
+## 历史
+
+### v1.1 — 2026-12-09 · 站内写文章
+
+- 新增 `/write/`：手机、电脑浏览器里直接写 Markdown 文章、发布、编辑、删除。
+- 发布原理：浏览器用 GitHub Contents API 改写 `src/data/posts.json`，push 后 Actions 自动重建（约 1 分钟）。
+- 文章数据从 `src/data/content.ts` 抽到 `src/data/posts.json`（唯一内容源），新增零依赖 Markdown 渲染 `src/lib/markdown.ts`。
+- 旧的三篇文章保留原 HTML 格式（`format: "html"`），新文章默认 `format: "markdown"`，互不影响。
+- 顺手修掉页脚指向已下线 `style-b` / `style-c` 的死链。
+- 发布兜底：`deploy/push-api.mjs`（GitHub 被墙时走 API 发布，`deploy/push.ps1` 自动降级）。
+
+### v1.0 — 2026-12-09 · 站点上线
+
+- Astro 静态站 + GitHub Pages + Actions 自动部署。
+- 风格 A（纸感衬线），首页 / 关于 / 文章列表 / 文章详情 / 嵌入式 Linux 七天计划页。
+- 联系方式换成 QQ 2285649616。
+- 发布脚本 `publish.cmd` / `deploy/push.ps1`。
