@@ -19,6 +19,13 @@ const BRANCH = "main";
     <div class="wrap">
       <header class="head">
         <a class="brand" href="/">{site.name}</a>
+        <nav>
+          <a href="/">首页</a>
+          <a href="/plan/embedded-linux-7days/">计划</a>
+          <a href="/writings/">文章</a>
+          <a href="/about/">关于</a>
+          <a href="/write/">写</a>
+        </nav>
         <span class="status" id="status">未连接</span>
       </header>
 
@@ -119,8 +126,11 @@ const BRANCH = "main";
   }
   a { color: inherit; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 80px; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; padding: 28px 0 18px; border-bottom: 1px solid var(--rule); }
-  .brand { text-decoration: none; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; padding: 28px 0 18px; border-bottom: 1px solid var(--rule); }
+  .brand { text-decoration: none; font-size: 1.02rem; letter-spacing: 0.02em; }
+  nav { display: flex; gap: 18px; font-size: 0.86rem; color: var(--muted); flex-wrap: wrap; }
+  nav a { text-decoration: none; }
+  nav a:hover { color: var(--accent); }
   .status { font-size: 0.8rem; color: var(--muted); }
   .status.on { color: var(--ok); }
   h1 { font-size: 2rem; font-weight: 500; margin: 28px 0 6px; }

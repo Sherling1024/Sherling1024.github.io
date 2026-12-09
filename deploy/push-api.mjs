@@ -47,8 +47,8 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 // tracked-file list and identity (see push-api.ps1 / ops_bash).
 const filesFile = process.env.FILES_FILE;
 const files = filesFile
-  ? fs.readFileSync(filesFile, "utf8").split("\n").filter(Boolean)
-  : git("ls-files").split("\n").filter(Boolean);
+  ? fs.readFileSync(filesFile, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+  : git("ls-files").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
 console.log(`tracked files: ${files.length}`);
 
 const blobs = [];
