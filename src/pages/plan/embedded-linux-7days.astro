@@ -1,0 +1,646 @@
+---
+import { site } from "../../data/content";
+
+const days = [
+  {
+    id: "d1",
+    num: "Day 1",
+    time: "2 小时",
+    title: "环境落地：一个能用的 Ubuntu 22.04",
+    goal: "得到一个文件在 D 盘、内存可控、随时能开、能上网的 WSL 环境。",
+    tasks: [
+      "`wsl -l -v` 看现有发行版；如果不是 22.04，就 `wsl --install -d Ubuntu-22.04`",
+      "`wsl --update` 升级 WSL 本体（镜像网络模式要求 2.0 以上）",
+      "新建 `C:\\Users\\22856\\.wslconfig`，写入 `[wsl2]`、`memory=6GB`、`processors=4`、`networkingMode=mirrored`",
+      "`wsl --shutdown` 后把磁盘挪到 D 盘：`wsl --manage Ubuntu-22.04 --move D:\\wsl\\ubuntu2204`（旧版 WSL 用 export + import 代替）",
+      "`sudo apt update && sudo apt upgrade -y`，再装常用包：`vim git curl tree htop net-tools`",
+      "认识三个入口：`wsl` 进入、`exit` 退出、`wsl --shutdown` 彻底关掉；Windows 盘在 `/mnt/c`、`/mnt/d`",
+      "先做一次备份：`wsl --export Ubuntu-22.04 D:\\wsl\\backup-今天.tar`",
+    ],
+    checks: [
+      "`cat /etc/os-release` 显示 Ubuntu 22.04",
+      "`free -h` 总内存约 6G（不是把 15G 全吃掉）",
+      "`curl -I https://www.baidu.com` 有返回，网络正常",
+      "备份文件已经出现在 `D:\\wsl\\`",
+    ],
+    pass: "能说出 WSL 的磁盘在哪、怎么备份、内存上限怎么改。",
+  },
+  {
+    id: "d2",
+    num: "Day 2",
+    time: "2 小时",
+    title: "命令行基础：离开鼠标",
+    goal: "用命令完成建目录、找文件、看日志这些日常操作。",
+    tasks: [
+      "导航与文件：`pwd`、`ls -la`、`cd`、`mkdir -p`、`touch`、`cp -r`、`mv`、`rm`（先别急着 `-rf`）",
+      "读文件：`cat`、`less`、`head -n 5`、`tail -f`、`grep -n`、`find . -name`",
+      "组合技：`|` 管道、`>` 覆盖、`>>` 追加、`2>/dev/null` 丢掉错误输出",
+      "权限与链接：`chmod +x`、`chmod 644`、`ln -s`",
+      "练习：建 `~/lab/{src,doc,backup}`，造三个文件，用 grep + find 找出含 todo 的行，写进 `report.txt`",
+      "随手用 `man <命令>` 或 `<命令> --help` 查用法",
+    ],
+    checks: [
+      "15 条常用命令不看笔记能敲对",
+      "能解释 `ls -la` 输出里每一列的含义",
+      "`grep` + `|` + `>` 能串起来完成一次真实操作",
+    ],
+    pass: "能在 WSL 里独立建目录、找文件、看日志、把结果重定向到文件。",
+  },
+  {
+    id: "d3",
+    num: "Day 3",
+    time: "2 小时",
+    title: "包管理、编辑与传输",
+    goal: "装软件、改配置、打包，并让 SSH 免密登录可用。",
+    tasks: [
+      "包管理：`sudo apt install -y openssh-server`、`apt list --installed | grep`、`sudo apt remove`",
+      "vim 最小集：`i` 插入、Esc、`:wq` 保存退出、`dd` 删行、`yy`/`p` 复制粘贴、`/关键词` 搜索、`u` 撤销",
+      "压缩：`tar czf lab.tar.gz lab/`、`tar xzf`、`zip -r`、`unzip -l`",
+      "SSH 密钥：`ssh-keygen -t ed25519`，再 `ssh-copy-id -i ~/.ssh/id_ed25519.pub user@host`",
+      "在 WSL 里验证免密：`sudo service ssh start`，然后 `ssh localhost` 不输密码",
+      "记住 `scp`：`scp lab.tar.gz user@host:/root/`",
+    ],
+    checks: [
+      "能说清免密原理：公钥在对方的 `~/.ssh/authorized_keys`",
+      "`scp` 传一个文件成功",
+      "tar 压缩、解压各走一遍不出错",
+    ],
+    pass: "板子一到手，密钥和传输工具都是现成的。",
+  },
+  {
+    id: "d4",
+    num: "Day 4",
+    time: "2 小时",
+    title: "串口与网络：登录开发板",
+    goal: "串口、SSH 两条通道都能进板子。",
+    tasks: [
+      "接线：USB-TTL 的 TX 接板子 RX、RX 接板子 TX、GND 必接；确认 3.3V 电平，别把 5V 打上去",
+      "MobaXterm 新建 Serial 会话：COM 口号、115200、8 数据位、无校验、1 停止位、无流控",
+      "给板子上电，盯串口日志：U-Boot → 内核 → 登录提示",
+      "板端查 IP：`ip addr`；Windows 上 `ping` 通；`ssh root@<板子IP>`",
+      "传文件：FileZilla 选 SFTP，或 WSL 里 `scp lab.tar.gz root@<IP>:/root/`",
+      "记住一句话：串口是板子网络挂掉、系统起不来时唯一还能说话的通道",
+    ],
+    checks: [
+      "串口里能敲命令、看输出",
+      "SSH 能登录板子",
+      "传过去一个文件，在板子上 `ls` 能看到",
+    ],
+    pass: "双通道都能进板子，并且知道什么时候必须靠串口。",
+  },
+  {
+    id: "d5",
+    num: "Day 5",
+    time: "2 小时",
+    title: "认识开发板与 SDK",
+    goal: "看懂启动链路，完成一次交叉编译。",
+    tasks: [
+      "启动链路：BootROM → U-Boot → Kernel → rootfs → init；对着串口日志逐段认",
+      "板端体检：`cat /proc/cmdline`、`lsblk`、`mount`、`cat /proc/cpuinfo`",
+      "看 SDK 目录：交叉工具链在哪、U-Boot 与内核源码、打包脚本、README",
+      "交叉编译：写 `hello.c`，用 SDK 的工具链编译（前缀以 SDK 为准，常见 `arm-linux-gnueabihf-gcc`）",
+      "`file hello` 应显示 ARM ELF；拷到板子上运行",
+    ],
+    checks: [
+      "能在日志里指出 U-Boot 和内核的分界",
+      "`file hello` 显示 ARM 架构",
+      "hello 在板子上打印出结果",
+    ],
+    pass: "能口述启动链路，并独立完成一次交叉编译。",
+  },
+  {
+    id: "d6",
+    num: "Day 6",
+    time: "2 小时",
+    title: "镜像烧录：让板子跑起来",
+    goal: "完整走一遍「烧录 → 启动 → 登录」。",
+    tasks: [
+      "向师兄/厂商要预编译镜像和校验值（md5/sha256），先校验再烧",
+      "按厂商方式烧录：SD 卡 `dd if=image.img of=/dev/sdX bs=4M status=progress`（反复确认目标盘），或 USB 工具（rkdeveloptool / sunxi-fel / fastboot，以板子为准）",
+      "重启并盯串口看首次启动日志，直到出现登录提示",
+      "可选：全量编译镜像放挂机（先确认磁盘空间：SDK 常见 20–50G；时间 1–4 小时）",
+    ],
+    checks: [
+      "板子从新镜像启动成功",
+      "串口日志里没有反复重启",
+      "校验值与发布方给的一致",
+    ],
+    pass: "整个流程能独立复现一遍。",
+  },
+  {
+    id: "d7",
+    num: "Day 7",
+    time: "2 小时",
+    title: "工具链收尾与故障速查",
+    goal: "把 7 天的产出串成一条线，并留下自己的速查表。",
+    tasks: [
+      "VSCode 装 WSL 扩展；在 WSL 里 `code .` 直接打开项目",
+      "终端、编辑、运行三合一；把交叉编译命令收进一个小脚本",
+      "整理 10 条速查：进 WSL、退出、备份、改内存、串口参数、SSH 免密、scp、tar、查 IP、烧录",
+      "故障速查（写在速查表里）：网络不通 → `wsl --shutdown` 重开；`/mnt` 权限怪 → 正常，别在 Windows 盘上改权限；串口乱码 → 波特率/线序/驱动，`dmesg | grep tty`；SSH 连不上 → IP 变了 / 防火墙 / 密钥权限 600；时间漂移 → `sudo hwclock -s`",
+    ],
+    checks: [
+      "VSCode 里能直接开 WSL 终端",
+      "速查表 ≥ 10 条",
+      "故障清单每条能说出一个排查动作",
+    ],
+    pass: "工具链收口，7 天的产出串成一条线。",
+  },
+];
+
+const overview = [
+  ["Day 1", "环境落地", "能用的 Ubuntu 22.04 + 一次备份"],
+  ["Day 2", "命令行基础", "15 条命令不查笔记"],
+  ["Day 3", "包管理·编辑·传输", "免密 SSH + 一个 tar 包"],
+  ["Day 4", "串口与网络", "串口、SSH 双通道登录板子"],
+  ["Day 5", "开发板与 SDK", "交叉编译的 hello 在板子上跑"],
+  ["Day 6", "镜像烧录", "板子从新镜像启动"],
+  ["Day 7", "工具链收尾", "VSCode 一体 + 故障速查"],
+];
+
+const faqs = [
+  [
+    "还要装 VMware 吗？",
+    "这版计划不需要。WSL 里的 Ubuntu 22.04 与虚拟机里命令完全一致；除非课程或师兄明确要求提交 VMware 环境的截图，那时再补装。",
+  ],
+  [
+    "WSL 和板子能互相 ping 吗？",
+    "默认 NAT 模式下，WSL 能访问板子，但板子逆向访问不到 WSL。.wslconfig 里加了 networkingMode=mirrored 之后，WSL 会像 Windows 一样出现在局域网里。",
+  ],
+  [
+    "空间不够怎么办？",
+    "把 WSL 磁盘迁到 D 盘后，C 盘大约能回收 9G；如果后面真要跑全量编译，SDK 常见 20–50G，建议外接硬盘，或直接使用师兄给的预编译镜像。",
+  ],
+  [
+    "备份和恢复怎么做？",
+    "`wsl --export Ubuntu-22.04 D:\\wsl\\backup.tar` 备份，`wsl --import` 恢复。把它当成快照用：练破坏性命令之前先导一次。",
+  ],
+  [
+    "为什么不用 WSL 的图形界面？",
+    "Win11 的 WSLg 能跑 GUI，但这轮用「终端 + Windows 侧图形工具」更省事：串口在 MobaXterm、传文件在 FileZilla、编辑器在 VSCode，各就各位。",
+  ],
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>嵌入式 Linux 七天入门 · {site.name}</title>
+    <meta
+      name="description"
+      content="每天 2 小时、共 14 小时的嵌入式 Linux 入门计划：用 WSL 替代虚拟机，从命令行到登录开发板。"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbf9f4'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' font-family='Georgia,serif' fill='%231a1a1a'%3ES%3C/text%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site-head">
+        <a class="brand" href="/">{site.name}</a>
+        <nav>
+          <a href="/">首页</a>
+          <a href="/plan/embedded-linux-7days/" class="on">计划</a>
+          <a href="/writings/">文章</a>
+          <a href="/about/">关于</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="p-hero">
+          <p class="p-kicker">学习计划 · WSL 路线</p>
+          <h1>嵌入式 Linux<br />七天入门</h1>
+          <p class="p-lede">
+            每天 2 小时，共 14 小时。不装虚拟机，用 WSL 里的 Ubuntu 22.04 完成命令行、SSH
+            与交叉编译，串口和烧录留在 Windows 侧。七天之后，你应该能自己登录一块开发板，并说出它
+            是怎么启动的。
+          </p>
+          <div class="facts">
+            <div><strong>7</strong><span>天</span></div>
+            <div><strong>14</strong><span>小时</span></div>
+            <div><strong>22.04</strong><span>Ubuntu</span></div>
+            <div><strong>WSL2</strong><span>运行环境</span></div>
+          </div>
+        </section>
+
+        <section class="band">
+          <div class="band-head">
+            <h2>为什么是 WSL，不是虚拟机</h2>
+          </div>
+          <div class="band-body">
+            <p>
+              虚拟机要单独占约 20G 磁盘和 6G 常驻内存，而 WSL 复用已有的 Ubuntu
+              环境，磁盘还能挪到 D 盘。命令层面两者完全一致，学习目标不会打折。代价是三件事需要补偿：
+            </p>
+            <ul class="plain">
+              <li><b>没有快照</b> → 用 <code>wsl --export</code> 导出 tar 当备份，练坏之前先备份。</li>
+              <li><b>默认是 NAT 网络</b> → 在 <code>.wslconfig</code> 里开 <code>networkingMode=mirrored</code>，让 WSL 出现在局域网里。</li>
+              <li><b>全量编译镜像可能踩内核限制</b> → 本轮用厂商预编译镜像，把全量编译放到最后、甚至不排。</li>
+            </ul>
+            <p class="muted small">
+              一句话：Linux 侧负责命令、SSH、交叉编译；Windows 侧负责串口、传文件、烧录。
+            </p>
+          </div>
+        </section>
+
+        <section class="band">
+          <div class="band-head">
+            <h2>总览</h2>
+            <span class="muted small" id="progress-label">0%</span>
+          </div>
+          <div class="progress"><i id="progress-fill" style="width:0%"></i></div>
+          <table class="budget">
+            <thead>
+              <tr><th>时间</th><th>主题</th><th>当天产出</th></tr>
+            </thead>
+            <tbody>
+              {overview.map(([d, t, o]) => (
+                <tr><td class="mono">{d}</td><td>{t}</td><td class="muted">{o}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="muted small">
+            勾选下面每天的检查项，进度会自己记住（存在浏览器 localStorage 里）。
+          </p>
+        </section>
+
+        <section class="band">
+          <div class="band-head"><h2>每日安排</h2></div>
+          {days.map((d) => (
+            <article class="day" id={d.id}>
+              <div class="day-head">
+                <span class="day-num">{d.num}</span>
+                <h3>{d.title}</h3>
+                <span class="day-time">{d.time}</span>
+              </div>
+              <p class="goal">{d.goal}</p>
+              <ol class="tasks">
+                {d.tasks.map((t) => (
+                  <li set:html={t.replace(/`([^`]+)`/g, "<code>$1</code>")} />
+                ))}
+              </ol>
+              <div class="checks">
+                <span class="checks-h">做完自检</span>
+                <ul>
+                  {d.checks.map((c, i) => (
+                    <li class="task">
+                      <input
+                        type="checkbox"
+                        class="chk"
+                        data-id={`${d.id}-${i}`}
+                      />
+                      <span set:html={c.replace(/`([^`]+)`/g, "<code>$1</code>")} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <p class="pass">验收：{d.pass}</p>
+            </article>
+          ))}
+        </section>
+
+        <section class="band">
+          <div class="band-head"><h2>时间不够时，按这个顺序砍</h2></div>
+          <div class="band-body">
+            <ol class="cut">
+              <li><b>先砍全量编译镜像</b>（Day 6 的可选项）—— 用预编译镜像不影响学习目标。</li>
+              <li><b>再砍自制 rootfs</b>—— 属于进阶，7 天里不做也正常。</li>
+              <li><b>最后砍驱动层实验</b>—— 需要硬件和外设配合，留到之后。</li>
+            </ol>
+            <p>
+              无论如何都保住这五样：命令行基本功、SSH 免密、串口登录、交叉编译、镜像烧录。
+              这五样会贯穿你后面所有的嵌入式工作。
+            </p>
+            <p class="muted small">
+              开课前花 20 分钟挂机下载：MobaXterm、FileZilla；VSCode 在 Day 7
+              之前装好就行。镜像和固件向师兄要，别自己找。
+            </p>
+          </div>
+        </section>
+
+        <section class="band">
+          <div class="band-head"><h2>你可能想问</h2></div>
+          {faqs.map(([q, a]) => (
+            <details class="faq">
+              <summary>{q}</summary>
+              <p set:html={a.replace(/`([^`]+)`/g, "<code>$1</code>")} />
+            </details>
+          ))}
+        </section>
+
+        <p class="p-foot muted small">
+          计划写于 2026 年 12 月 · 每天 2 小时 · 可根据板子型号调整串口参数与烧录方式
+        </p>
+      </main>
+
+      <footer class="site-foot">
+        <span>{site.footer}</span>
+        <span class="themes">
+          <a href="/style-b/">Style B</a>
+          <a href="/style-c/">Style C</a>
+        </span>
+      </footer>
+    </div>
+
+    <script is:inline>
+      (() => {
+        const KEY = "sherling-plan-embedded-linux-7d";
+        let saved = {};
+        try {
+          saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+        } catch (e) {
+          saved = {};
+        }
+        const boxes = document.querySelectorAll(".chk");
+        const fill = document.getElementById("progress-fill");
+        const label = document.getElementById("progress-label");
+
+        function updateProgress() {
+          const done = document.querySelectorAll(".chk:checked").length;
+          const total = boxes.length;
+          const pct = total ? Math.round((done / total) * 100) : 0;
+          if (fill) fill.style.width = pct + "%";
+          if (label) label.textContent = pct + "%";
+        }
+
+        boxes.forEach((b) => {
+          if (saved[b.dataset.id]) {
+            b.checked = true;
+            b.closest(".task")?.classList.add("done");
+          }
+          b.addEventListener("change", () => {
+            if (b.checked) saved[b.dataset.id] = 1;
+            else delete saved[b.dataset.id];
+            b.closest(".task")?.classList.toggle("done", b.checked);
+            localStorage.setItem(KEY, JSON.stringify(saved));
+            updateProgress();
+          });
+        });
+        updateProgress();
+      })();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --paper: #fbf9f4;
+    --ink: #1b1a17;
+    --muted: #6f6a60;
+    --rule: #e2dbcd;
+    --accent: #9c3b2b;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+      "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+    font-size: 17px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 28px; }
+  code {
+    font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 0.84em;
+    background: #f1ebdd;
+    border-radius: 3px;
+    padding: 0.1em 0.35em;
+    color: #6b3a2c;
+  }
+  .mono { font-variant-numeric: tabular-nums; }
+  .small { font-size: 0.84rem; }
+
+  .site-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 34px 0 22px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .brand { font-size: 1.02rem; letter-spacing: 0.02em; }
+  nav { display: flex; gap: 20px; font-size: 0.86rem; color: var(--muted); }
+  nav a:hover { color: var(--accent); }
+  nav a.on { color: var(--ink); border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
+
+  .p-hero { padding: 64px 0 40px; }
+  .p-kicker {
+    margin: 0 0 18px;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .p-hero h1 {
+    margin: 0;
+    font-size: clamp(2.4rem, 6.4vw, 3.9rem);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .p-lede {
+    margin: 26px 0 0;
+    max-width: 34em;
+    color: #4a453d;
+    font-size: 1rem;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin-top: 40px;
+  }
+  .facts > div {
+    background: var(--paper);
+    padding: 16px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .facts strong { font-weight: 500; font-size: 1.30rem; letter-spacing: -0.01em; }
+  .facts span { font-size: 0.74rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .band { padding: 40px 0 8px; }
+  .band-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-top: 1px solid var(--rule);
+    padding-top: 18px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .band-body p { margin: 0 0 1em; color: #33302b; }
+  .band-body ul.plain { margin: 0 0 1em; padding-left: 1.1em; color: #33302b; }
+  .band-body ul.plain li { margin-bottom: 0.45em; }
+  .band-body ol.cut { margin: 0 0 1em; padding-left: 1.3em; color: #33302b; }
+  .band-body ol.cut li { margin-bottom: 0.45em; }
+  .muted { color: var(--muted); }
+
+  .progress {
+    height: 3px;
+    background: var(--rule);
+    margin: 0 0 18px;
+    overflow: hidden;
+  }
+  .progress i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+
+  table.budget {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    margin-bottom: 14px;
+  }
+  table.budget th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--rule);
+    padding: 0 10px 8px 0;
+  }
+  table.budget td {
+    border-bottom: 1px solid #eee7d8;
+    padding: 10px 10px 10px 0;
+    vertical-align: top;
+  }
+  table.budget td:first-child { white-space: nowrap; color: var(--accent); }
+
+  .day {
+    border-top: 1px solid var(--rule);
+    padding: 30px 0 26px;
+    scroll-margin-top: 24px;
+  }
+  .day-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .day-num {
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .day-head h3 {
+    margin: 0;
+    font-size: 1.26rem;
+    font-weight: 500;
+    line-height: 1.4;
+    flex: 1;
+    min-width: 240px;
+  }
+  .day-time { font-size: 0.78rem; color: var(--muted); }
+  .goal { margin: 10px 0 16px; color: #4a453d; font-size: 0.95rem; }
+  ol.tasks { margin: 0 0 18px; padding-left: 1.35em; color: #33302b; font-size: 0.95rem; }
+  ol.tasks li { margin-bottom: 0.55em; }
+  .checks { border-left: 2px solid var(--rule); padding: 4px 0 4px 16px; }
+  .checks-h {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .checks ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  .task {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    font-size: 0.92rem;
+    color: #33302b;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .task input {
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    flex: none;
+    margin-top: 0.36em;
+    border: 1px solid #c9bfa9;
+    border-radius: 2px;
+    background: #fffdf8;
+    cursor: pointer;
+  }
+  .task input:checked { background: var(--accent); border-color: var(--accent); position: relative; }
+  .task input:checked::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid #fbf9f4;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .task.done span { color: var(--muted); text-decoration: line-through; }
+  .pass {
+    margin: 16px 0 0;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+  .pass::before { content: "✓ "; color: var(--accent); }
+
+  details.faq {
+    border-top: 1px solid var(--rule);
+    padding: 14px 0;
+  }
+  details.faq summary {
+    cursor: pointer;
+    font-size: 0.98rem;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary::after { content: "+"; color: var(--muted); }
+  details.faq[open] summary::after { content: "–"; }
+  details.faq p { margin: 10px 0 0; color: #4a453d; font-size: 0.93rem; }
+
+  .p-foot { border-top: 1px solid var(--rule); padding: 18px 0 0; margin-top: 44px; }
+
+  .site-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--rule);
+    padding: 26px 0 44px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 26px;
+  }
+  .themes { display: flex; gap: 14px; }
+  .themes a:hover { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .facts { grid-template-columns: repeat(2, 1fr); }
+    .day-head h3 { min-width: 100%; }
+    .site-foot { flex-direction: column; }
+    table.budget { font-size: 0.85rem; }
+    .site-head { flex-wrap: wrap; row-gap: 10px; }
+    nav { flex-wrap: wrap; gap: 14px; }
+    .p-hero h1 { font-size: clamp(2rem, 11vw, 2.9rem); }
+  }
+</style>
