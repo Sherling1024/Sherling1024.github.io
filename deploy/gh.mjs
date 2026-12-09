@@ -63,6 +63,33 @@ switch (cmd) {
     out({ status: r.status, json: r.json });
     break;
   }
+  case "commit": {
+    const r = await api("GET", `/repos/${args[0]}/commits/main`);
+    out({ status: r.status, sha: r.json?.sha?.slice(0, 7), date: r.json?.commit?.committer?.date });
+    break;
+  }
+  case "runs": {
+    const r = await api("GET", `/repos/${args[0]}/actions/runs?per_page=5`);
+    out((r.json?.workflow_runs || []).map((x) => ({ name: x.name, status: x.status, conclusion: x.conclusion, created: x.created_at })));
+    break;
+  }
+  case "pages-workflow": {
+    const r = await api("POST", `/repos/${args[0]}/pages`, { build_type: "workflow" });
+    out({ status: r.status, html_url: r.json?.html_url, build_type: r.json?.build_type, message: r.json?.message });
+    break;
+  }
+  case "pages-set": {
+    // pages-set <owner/repo> workflow|legacy
+    const r = await api("PUT", `/repos/${args[0]}/pages`, { build_type: args[1] });
+    out({ status: r.status, build_type: r.json?.build_type, message: r.json?.message });
+    break;
+  }
+  case "run-workflow": {
+    // run-workflow <owner/repo> <workflow-file> <ref>
+    const r = await api("POST", `/repos/${args[0]}/actions/workflows/${args[1]}/dispatches`, { ref: args[2] || "main" });
+    out({ status: r.status, message: r.json?.message });
+    break;
+  }
   case "pages-enable": {
     // pages-enable <owner/repo> <branch> <path>
     const r = await api("POST", `/repos/${args[0]}/pages`, { source: { branch: args[1] || "main", path: args[2] || "/" } });
