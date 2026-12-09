@@ -35,7 +35,18 @@ try {
   [IO.File]::WriteAllText($msgFile, $Message, (New-Object Text.UTF8Encoding($false)))
   & $git commit -F $msgFile 2>&1 | ForEach-Object { $_ }
   Remove-Item $msgFile -ErrorAction SilentlyContinue
-  & $git -c http.sslBackend=openssl -c "http.extraheader=AUTHORIZATION: basic $b64" push origin main 2>&1 | ForEach-Object { $_ }
-  Write-Output ("exit=" + $LASTEXITCODE)
+  $pushOut = (& $git -c http.sslBackend=openssl -c "http.extraheader=AUTHORIZATION: basic $b64" push origin main 2>&1 | Out-String)
+  Write-Output $pushOut.Trim()
+  if ($pushOut -match 'main -> main' -or $pushOut -match 'Everything up-to-date') {
+    Write-Output 'push ok'
+  }
+  else {
+    Write-Output 'git push failed (github.com blocked?), falling back to GitHub API'
+    $url = (& $git remote get-url origin).Trim()
+    if ($url -match 'github\.com[:/](?<o>[^/]+)/(?<r>[^/]+?)(\.git)?$') {
+      & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'push-api.ps1') "$($Matches.o)/$($Matches.r)" $Message
+    }
+    else { Write-Output 'cannot derive repo from remote url' }
+  }
 }
 finally { Pop-Location }
