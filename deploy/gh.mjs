@@ -1,0 +1,85 @@
+// Minimal GitHub API helper for deploys. Auth via env GH_TOKEN (never printed).
+import https from "node:https";
+
+const TOKEN = process.env.GH_TOKEN;
+if (!TOKEN) { console.error("missing GH_TOKEN"); process.exit(1); }
+
+function api(method, path, body) {
+  return new Promise((resolve, reject) => {
+    const payload = body ? JSON.stringify(body) : null;
+    const req = https.request({
+      host: "api.github.com",
+      path,
+      method,
+      headers: {
+        "User-Agent": "dsh-deploy",
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${TOKEN}`,
+        ...(payload ? { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) } : {}),
+      },
+    }, (res) => {
+      let data = "";
+      res.on("data", (c) => (data += c));
+      res.on("end", () => {
+        let json = null;
+        try { json = data ? JSON.parse(data) : null; } catch { json = data; }
+        resolve({ status: res.statusCode, json });
+      });
+    });
+    req.on("error", reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+const [cmd, ...args] = process.argv.slice(2);
+const out = (o) => console.log(JSON.stringify(o, null, 2));
+
+switch (cmd) {
+  case "whoami": {
+    const r = await api("GET", "/user");
+    out({ status: r.status, login: r.json?.login, plan: r.json?.plan?.name });
+    break;
+  }
+  case "repos": {
+    const r = await api("GET", "/user/repos?per_page=100&affiliation=owner");
+    out(r.json.map((x) => ({ name: x.name, private: x.private, pages: x.has_pages, default: x.default_branch })));
+    break;
+  }
+  case "repo": {
+    const r = await api("GET", `/repos/${args[0]}`);
+    out({ status: r.status, full: r.json?.full_name, private: r.json?.private, pages: r.json?.has_pages, default: r.json?.default_branch });
+    break;
+  }
+  case "create": {
+    // create <name> [private]
+    const r = await api("POST", "/user/repos", { name: args[0], private: args[1] === "private", auto_init: false });
+    out({ status: r.status, full: r.json?.full_name, message: r.json?.message });
+    break;
+  }
+  case "pages": {
+    // pages <owner/repo>  -> current pages config / or enable
+    const r = await api("GET", `/repos/${args[0]}/pages`);
+    out({ status: r.status, json: r.json });
+    break;
+  }
+  case "pages-enable": {
+    // pages-enable <owner/repo> <branch> <path>
+    const r = await api("POST", `/repos/${args[0]}/pages`, { source: { branch: args[1] || "main", path: args[2] || "/" } });
+    out({ status: r.status, json: r.json });
+    break;
+  }
+  case "pages-build": {
+    const r = await api("POST", `/repos/${args[0]}/pages/builds`);
+    out({ status: r.status, json: r.json });
+    break;
+  }
+  case "pages-status": {
+    const r = await api("GET", `/repos/${args[0]}/pages`);
+    out({ status: r.status, html_url: r.json?.html_url, status: r.json?.status, cname: r.json?.cname });
+    break;
+  }
+  default:
+    console.error(`unknown cmd: ${cmd}`);
+    process.exit(2);
+}

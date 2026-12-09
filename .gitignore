@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.tmp/
+.edge*/
+.npm-cache/
+previews/
+.astro/
+_unpublished/

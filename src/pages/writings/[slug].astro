@@ -1,0 +1,9 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import { posts } from "../../data/content";
+export function getStaticPaths() {
+  return posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+const { post } = Astro.props;
+---
+<Editorial kind="post" post={post} />
