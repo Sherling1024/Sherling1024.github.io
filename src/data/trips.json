@@ -92,7 +92,8 @@
       "date": "2025-10-05",
       "when": "10.5–10.7",
       "city": "南京",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20251005-20251008092337.webp"
     },
     {
       "id": "t20251003-12",
@@ -179,7 +180,8 @@
       "date": "2024-07-11",
       "when": "7.10–7.11",
       "city": "东莞",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20240711-20240712093714.webp"
     },
     {
       "id": "t20240705-27",
