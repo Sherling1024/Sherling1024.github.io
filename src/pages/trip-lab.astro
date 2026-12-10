@@ -160,7 +160,8 @@ for (const t of trips) {
   }
   .when { text-align: right; color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
   .note { font-size: 0.86rem; color: var(--muted); white-space: nowrap; }
-  .stack { display: flex; flex-direction: column; gap: 2px; line-height: 1.4; }
+  .stack { display: flex; flex-direction: column; gap: 0; }
+  .stack > span { display: block; line-height: 1.6rem; }
   .stack .city { font-size: 1.12rem; }
   .stack .note { font-size: 0.8rem; }
   .stack .when-line { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
