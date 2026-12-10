@@ -40,12 +40,12 @@ const planned = trips.filter((t) => t.status === "plan").length;
   {years.map((group) => (
     <div class="year">
       <h2 class="year-h">{group.year}</h2>
-      <div class="rows">
+      <div class="t-rows">
         {group.items.map((t) => (
-          <div class={`row st-${t.status}`}>
+          <div class={`t-row st-${t.status}`}>
             <span class="when">{t.when}</span>
             <i class="dot" aria-hidden="true"></i>
-            <span class="city-wrap">
+            <span class="t-city-wrap">
               <span class="city">{t.city}</span>
               <span class={`badge badge-${t.status}`}>{labels[t.status] || t.status}</span>
             </span>
@@ -66,8 +66,8 @@ const planned = trips.filter((t) => t.status === "plan").length;
     padding-bottom: 8px;
     margin: 0 0 20px;
   }
-  .rows { position: relative; }
-  .rows::before {
+  .t-rows { position: relative; }
+  .t-rows::before {
     content: "";
     position: absolute;
     left: calc(88px + 11px);
@@ -76,7 +76,7 @@ const planned = trips.filter((t) => t.status === "plan").length;
     width: 1px;
     background: var(--rule);
   }
-  .row {
+  .t-row {
     display: grid;
     grid-template-columns: 88px 22px 1fr;
     align-items: center;
@@ -97,15 +97,15 @@ const planned = trips.filter((t) => t.status === "plan").length;
     background: var(--accent);
     box-shadow: 0 0 0 4px var(--paper);
   }
-  .row.st-plan .dot {
+  .t-row.st-plan .dot {
     background: var(--paper);
     border: 2px solid var(--accent);
     width: 11px;
     height: 11px;
   }
-  .city-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-left: 18px; }
+  .t-city-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-left: 18px; }
   .city { font-size: 1.22rem; font-weight: 600; letter-spacing: 0.02em; }
-  .row.st-plan .city { color: var(--muted); font-weight: 500; }
+  .t-row.st-plan .city { color: var(--muted); font-weight: 500; }
   .badge {
     font-size: 0.72rem;
     letter-spacing: 0.04em;
@@ -117,9 +117,9 @@ const planned = trips.filter((t) => t.status === "plan").length;
   .badge-visited { color: var(--accent); border-color: var(--accent); }
 
   @media (max-width: 480px) {
-    .rows::before { left: calc(72px + 10px); }
-    .row { grid-template-columns: 72px 20px 1fr; }
+    .t-rows::before { left: calc(72px + 10px); }
+    .t-row { grid-template-columns: 72px 20px 1fr; }
     .city { font-size: 1.1rem; }
-    .city-wrap { padding-left: 14px; }
+    .t-city-wrap { padding-left: 14px; }
   }
 </style>
