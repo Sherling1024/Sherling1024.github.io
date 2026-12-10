@@ -54,12 +54,19 @@ for (const t of trips) {
         <h2 class="year-h">{group.year}</h2>
         <div class="t-rows">
           {group.items.map((t) => (
-            <div class={`t-row st-${t.status}`}>
+            <div class={`t-row st-${t.status}` + (t.note ? " has-note" : "")}>
               <span class="when">{t.when}</span>
               <i class="dot" aria-hidden="true"></i>
               <span class="t-city-wrap">
-                {t.note && <><span class="note">{t.note}</span><span class="sep" aria-hidden="true">·</span></>}
-                <span class="city">{t.city}</span>
+                {t.note ? (
+                  <span class="stack">
+                    <span class="city">{t.city}</span>
+                    <span class="note">{t.note}</span>
+                    <span class="when-line">{t.when}</span>
+                  </span>
+                ) : (
+                  <span class="city">{t.city}</span>
+                )}
                 <span class={`badge badge-${t.status}`}>{labels[t.status] || t.status}</span>
               </span>
               <span class="ph" data-city={t.city}>
@@ -153,7 +160,11 @@ for (const t of trips) {
   }
   .when { text-align: right; color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
   .note { font-size: 0.86rem; color: var(--muted); white-space: nowrap; }
-  .sep { color: var(--rule); margin: 0 2px; }
+  .stack { display: flex; flex-direction: column; gap: 2px; line-height: 1.4; }
+  .stack .city { font-size: 1.12rem; }
+  .stack .note { font-size: 0.8rem; }
+  .stack .when-line { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .t-row.has-note > .when { visibility: hidden; }
   .dot { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); justify-self: center; position: relative; z-index: 1; }
   .st-plan .dot { background: var(--bg); border: 2px solid var(--accent); }
   .t-city-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-left: 18px; }
