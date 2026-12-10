@@ -1,0 +1,86 @@
+---
+// 本地预览用：首页桌面版实验（左侧大标题，右侧「计划 + 最近写的」两栏）
+import Editorial from "../../themes/Editorial.astro";
+import { posts, site } from "../../data/content.ts";
+
+const sorted = [...posts].sort((a, b) => (a.date < b.date ? 1 : -1));
+---
+
+<Editorial kind="custom" wide>
+  <div class="lh">
+    <section class="lh-hero">
+      <p class="lh-kicker">Personal site · Est. 2026</p>
+      <h1 class="lh-h1">欢迎来到<br />Sherling的个人网站！</h1>
+      <p class="lh-lede">{site.intro}</p>
+    </section>
+
+    <div class="lh-side">
+      <section class="lh-block">
+        <div class="lh-head"><h2>计划</h2><a class="lh-more" href="/plan/embedded-linux-7days/">打开 →</a></div>
+        <a class="lh-row" href="/plan/embedded-linux-7days/">
+          <time>7 天</time>
+          <div>
+            <h3>嵌入式 Linux 七天入门</h3>
+            <p>每天 2 小时，用 WSL 替代虚拟机，从命令行一路到登录开发板。</p>
+          </div>
+        </a>
+      </section>
+
+      <section class="lh-block">
+        <div class="lh-head"><h2>最近写的</h2><a class="lh-more" href="/writings/">全部 →</a></div>
+        {sorted.map((p) => (
+          <a class="lh-row" href={`/writings/${p.slug}/`}>
+            <time>{p.date}</time>
+            <div>
+              <h3>{p.title}</h3>
+              <p>{p.excerpt}</p>
+            </div>
+          </a>
+        ))}
+      </section>
+    </div>
+  </div>
+</Editorial>
+
+<style is:global>
+  .lh {
+    display: grid;
+    gap: clamp(28px, 4vw, 64px);
+    padding: clamp(24px, 4vw, 56px) 0 clamp(36px, 5vw, 72px);
+  }
+  @media (min-width: 1000px) {
+    .lh { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); align-items: start; }
+  }
+  .lh-hero { max-width: 34em; }
+  .lh-kicker {
+    margin: 0 0 clamp(12px, 1.6vw, 20px);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .lh-h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 5.6vw, 4.6rem);
+    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .lh-lede { margin: clamp(18px, 2.4vw, 30px) 0 0; color: #4a453d; font-size: clamp(1rem, 1.1vw, 1.12rem); }
+
+  .lh-side { display: flex; flex-direction: column; gap: clamp(28px, 3.4vw, 48px); }
+  .lh-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    border-top: 1px solid var(--rule); padding-top: 14px; margin-bottom: 6px;
+  }
+  .lh-head h2 { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .lh-more { font-size: 0.82rem; color: var(--accent); }
+  .lh-row {
+    display: grid; grid-template-columns: clamp(78px, 8vw, 96px) 1fr; gap: clamp(14px, 1.8vw, 24px);
+    padding: clamp(16px, 2vw, 24px) 0; border-bottom: 1px solid var(--rule);
+  }
+  .lh-row time { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 0.42em; }
+  .lh-row h3 { margin: 0; font-size: clamp(1.06rem, 1.2vw, 1.24rem); font-weight: 500; line-height: 1.35; }
+  .lh-row p { margin: 6px 0 0; color: var(--muted); font-size: 0.93rem; line-height: 1.65; max-width: 40em; }
+  .lh-row:hover h3 { color: var(--accent); }
+</style>

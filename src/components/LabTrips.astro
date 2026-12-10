@@ -1,0 +1,180 @@
+---
+// 桌面版轨迹页的四个实验版式：a 信息块+大图 / b 相册卡片墙 / c 时间轴+图叠字 / d 左右交替
+import tripsData from "../data/trips.json";
+
+interface Trip {
+  id: string;
+  date: string;
+  when: string;
+  city: string;
+  status: "plan" | "booked" | "visited";
+  cover?: string;
+}
+const { variant } = Astro.props as { variant: "a" | "b" | "c" | "d" };
+const labels: Record<string, string> = { plan: "计划中", booked: "已定", visited: "去过" };
+
+const trips = (tripsData.trips as Trip[])
+  .filter((t) => t && t.city)
+  .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+const years: { year: string; items: typeof trips }[] = [];
+for (const t of trips) {
+  const year = (t.date || "").slice(0, 4) || "未定";
+  const last = years[years.length - 1];
+  if (last && last.year === year) last.items.push(t);
+  else years.push({ year, items: [t] });
+}
+---
+
+<div class={`lab lab-${variant}`}>
+  {variant === "b" && (
+    <>
+      {years.map((g) => (
+        <section class="lb-year">
+          <h2 class="lb-year-h">{g.year}</h2>
+          <div class="lb-grid">
+            {g.items.map((t) => (
+              <a class="lb-card" href="#">
+                <span class="lb-ph">
+                  {t.cover ? <img src={t.cover} alt={`${t.city} 的照片`} loading="eager" decoding="async" /> : <span class="lb-empty">{t.city}</span>}
+                </span>
+                <span class="lb-meta">
+                  <span class="lb-city">{t.city}</span>
+                  <span class="lb-sub">{t.when} · {labels[t.status]}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  )}
+
+  {variant !== "b" && years.map((g) => (
+    <section class="lv-year">
+      <h2 class="lv-year-h">{g.year}</h2>
+      <div class="lv-rows">
+        {g.items.map((t, i) => (
+          <div class={`lv-row st-${t.status} ${variant === "d" && i % 2 ? "lv-flip" : ""}`}>
+            <span class="lv-when">{t.when}</span>
+            <i class="lv-dot" aria-hidden="true"></i>
+            <div class="lv-info">
+              <span class="lv-city">{t.city}</span>
+              <span class="lv-badge">{labels[t.status]}</span>
+            </div>
+            <span class="lv-ph">
+              {t.cover ? <img src={t.cover} alt={`${t.city} 的照片`} loading="eager" decoding="async" /> : <span class="lv-empty">{t.city}</span>}
+              {variant === "c" && (
+                <span class="lv-overlay">{t.city}<em class="lv-ov-badge">{labels[t.status]}</em></span>
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  ))}
+</div>
+
+<style is:global>
+  /* 通用：手机/窄屏统一退回单列时间轴 */
+  .lab { --lab-gap: clamp(14px, 2vw, 26px); }
+  .lv-year, .lb-year { margin-top: clamp(28px, 4vw, 48px); }
+  .lv-year-h, .lb-year-h {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-size: clamp(1.15rem, 1.5vw, 1.45rem);
+    font-weight: 600;
+    margin: 0 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .lv-rows { position: relative; }
+  .lv-row {
+    display: grid;
+    grid-template-columns: clamp(60px, 7vw, 92px) 22px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 var(--lab-gap);
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .lv-rows::before {
+    content: ""; position: absolute; top: 14px; bottom: 14px;
+    left: calc(clamp(60px, 7vw, 92px) + 11px); width: 1px; background: var(--rule);
+  }
+  .lv-when { text-align: right; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lv-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); justify-self: center; position: relative; z-index: 1; }
+  .st-plan .lv-dot { background: var(--bg); border: 2px solid var(--accent); }
+  .lv-info { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-left: 10px; }
+  .lv-city { font-size: clamp(1.05rem, 1.2vw, 1.25rem); font-weight: 500; }
+  .st-plan .lv-city { color: var(--muted); }
+  .lv-badge { font-size: 0.72rem; border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; color: var(--accent); }
+  .st-plan .lv-badge { color: var(--muted); }
+  .lv-ph { display: none; }
+  .lv-empty { display: grid; place-items: center; width: 100%; height: 100%; font-size: 0.76rem; color: var(--muted); }
+
+  /* A：信息块 + 大图 */
+  @media (min-width: 1000px) {
+    .lab-a .lv-row {
+      grid-template-columns: clamp(70px, 6vw, 84px) 22px minmax(0, 1fr) clamp(300px, 30vw, 380px);
+      padding: clamp(14px, 1.6vw, 20px) 0;
+    }
+    .lab-a .lv-info { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .lab-a .lv-ph { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: #e8e2d6; }
+    .lab-a .lv-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  }
+
+  /* B：相册卡片墙 */
+  .lb-grid { display: grid; gap: clamp(16px, 2.2vw, 30px); grid-template-columns: 1fr; }
+  .lb-card { display: block; }
+  .lb-ph { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: #e8e2d6; }
+  .lb-ph img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
+  .lb-card:hover .lb-ph img { transform: scale(1.02); }
+  .lb-meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 10px 2px 0; }
+  .lb-city { font-size: clamp(1.05rem, 1.2vw, 1.2rem); font-weight: 500; }
+  .lb-sub { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (min-width: 700px) { .lb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1200px) { .lb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  /* C：时间轴 + 图叠字 */
+  @media (min-width: 1000px) {
+    .lab-c .lv-row {
+      grid-template-columns: clamp(70px, 6vw, 84px) 22px minmax(0, 1fr);
+      padding: clamp(14px, 1.6vw, 20px) 0;
+    }
+    .lab-c .lv-ph { grid-column: 3; justify-self: center; width: min(440px, 100%); }
+    .lab-c .lv-ph {
+      display: block; position: relative;
+      aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: #e8e2d6;
+    }
+    .lab-c .lv-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .lab-c .lv-info { display: none; }
+    .lab-c .lv-overlay {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 26px 14px 10px;
+      font-size: 1.02rem; font-weight: 500; color: #fdfbf7;
+      display: flex; align-items: baseline; gap: 10px;
+      background: linear-gradient(to top, rgba(28, 24, 18, 0.72), rgba(28, 24, 18, 0));
+    }
+  }
+
+  .lab-c .lv-ov-badge { font-style: normal; font-size: 0.72rem; border: 1px solid rgba(253,251,247,0.72); border-radius: 999px; padding: 0 8px; }
+
+  /* D：左右交替 */
+  @media (min-width: 1000px) {
+    .lab-d .lv-rows { max-width: 980px; margin: 0 auto; }
+    .lab-d .lv-rows::before { display: none; }
+    .lab-d .lv-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(24px, 4vw, 56px);
+      border-bottom: 0;
+      padding: clamp(18px, 2.4vw, 34px) 0;
+    }
+    .lab-d .lv-flip { flex-direction: row-reverse; }
+    .lab-d .lv-when { display: none; }
+    .lab-d .lv-dot { display: none; }
+    .lab-d .lv-info { flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; padding-left: 0; }
+    .lab-d .lv-flip .lv-info { text-align: right; align-items: flex-end; }
+    .lab-d .lv-ph { display: block; flex: 0 0 clamp(260px, 30vw, 360px); width: clamp(260px, 30vw, 360px); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: #e8e2d6; }
+    .lab-d .lv-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  }
+</style>

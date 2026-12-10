@@ -35,26 +35,26 @@ const visited = trips.filter((t) => t.status === "visited").length;
 const planned = trips.filter((t) => t.status === "plan").length;
 ---
 
-<Editorial kind="custom" heading="轨迹">
-  <p class="lede">一站一图，按时间倒序。图上是你去过或想去的地方。</p>
+<Editorial kind="custom" heading="轨迹" wide>
+  <p class="lede">一站一图，按时间倒序。照片是去的理由，日期是去过的证据。</p>
   <p class="muted small">共 {total} 段 · 计划中 {planned} · 去过 {visited}</p>
 
   {years.map((group) => (
     <div class="year">
       <h2 class="year-h">{group.year}</h2>
-      <div class="t-rows">
+      <div class="t-wall">
         {group.items.map((t) => (
-          <div class={`t-row st-${t.status}`}>
+          <div class={`t-card st-${t.status}`}>
             {t.cover ? (
-              <span class="ph"><img src={t.cover} alt={`${t.city} 的照片`} loading="lazy" decoding="async" /></span>
+              <span class="ph" data-city={t.city}><img src={t.cover} alt={`${t.city} 的照片`} loading="lazy" decoding="async" /></span>
             ) : (
               <span class="ph empty" data-city={t.city}>{t.city}</span>
             )}
-            <span class="t-city-wrap">
+            <span class="t-meta">
               <span class="city">{t.city}</span>
               <span class={`badge badge-${t.status}`}>{labels[t.status] || t.status}</span>
+              <span class="when">{t.when}</span>
             </span>
-            <span class="when">{t.when}</span>
           </div>
         ))}
       </div>
@@ -74,48 +74,39 @@ const planned = trips.filter((t) => t.status === "plan").length;
 </Editorial>
 
 <style is:global>
+  .lede, .muted.small { max-width: 40em; }
   .year { margin-top: 38px; }
   .year-h {
     font-family: "Iowan Old Style", Georgia, serif;
     font-size: 1.4rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    margin: 0 0 20px;
+    margin: 0 0 18px;
     padding-bottom: 8px;
     border-bottom: 1px solid var(--rule);
   }
-  .t-rows { display: flex; flex-direction: column; }
-  .t-row {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    padding: 8px 0 26px;
-  }
+  .t-wall { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 2.4vw, 30px); }
+  @media (min-width: 700px) { .t-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1200px) { .t-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .t-card { display: flex; flex-direction: column; }
   .ph {
     display: block;
-    order: 1;
     width: 100%;
     aspect-ratio: 4 / 3;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: 5px;
     background: #e8e2d6;
   }
   .ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .ph.empty {
-    display: grid;
-    place-items: center;
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
-  .t-city-wrap {
-    order: 2;
+  .ph.empty { display: grid; place-items: center; font-size: 0.8rem; color: var(--muted); }
+  .t-meta {
     display: flex;
     align-items: baseline;
     gap: 10px;
     flex-wrap: wrap;
-    padding-top: 12px;
+    padding-top: 11px;
   }
-  .city { font-size: 1.12rem; font-weight: 500; }
+  .city { font-size: 1.1rem; font-weight: 500; }
   .st-plan .city { color: var(--muted); }
   .badge {
     font-size: 0.72rem;
@@ -125,15 +116,8 @@ const planned = trips.filter((t) => t.status === "plan").length;
     color: var(--accent);
   }
   .badge-plan { color: var(--muted); }
-  .when {
-    order: 3;
-    color: var(--muted);
-    font-size: 0.82rem;
-    font-variant-numeric: tabular-nums;
-    padding-top: 6px;
-  }
+  .when { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
   @media (max-width: 420px) {
-    .t-row { padding: 6px 0 22px; }
     .city { font-size: 1.04rem; }
     .when { font-size: 0.76rem; }
   }

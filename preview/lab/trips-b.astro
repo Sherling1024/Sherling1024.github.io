@@ -1,0 +1,12 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import LabTrips from "../../components/LabTrips.astro";
+---
+<Editorial kind="custom" heading="轨迹 · 方案 B（相册卡片墙）" wide>
+  <p class="lab-note">宽屏 2–3 列卡片，图在上、城市和日期在下。本地预览，正式页未动。<a href="/lab/">← 回到四个方案的入口</a></p>
+  <LabTrips variant="b" />
+</Editorial>
+<style is:global>
+  .lab-note { font-size: 0.86rem; color: var(--muted); margin: 0 0 18px; }
+  .lab-note a { color: var(--accent); }
+</style>

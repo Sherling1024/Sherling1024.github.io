@@ -1,0 +1,120 @@
+---
+// 本地预览用：轨迹页桌面版实验（左时间轴信息，右大图）
+import Editorial from "../../themes/Editorial.astro";
+import tripsData from "../../data/trips.json";
+
+interface Trip {
+  id: string;
+  date: string;
+  when: string;
+  city: string;
+  status: "plan" | "booked" | "visited";
+  cover?: string;
+}
+const labels: Record<string, string> = { plan: "计划中", booked: "已定", visited: "去过" };
+
+const trips = (tripsData.trips as Trip[])
+  .filter((t) => t && t.city)
+  .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+const years: { year: string; items: typeof trips }[] = [];
+for (const t of trips) {
+  const year = (t.date || "").slice(0, 4) || "未定";
+  const last = years[years.length - 1];
+  if (last && last.year === year) last.items.push(t);
+  else years.push({ year, items: [t] });
+}
+---
+
+<Editorial kind="custom" heading="轨迹（桌面版实验）" wide>
+  <p class="td-note">本地预览：桌面宽屏改成「左信息、右大图」两列；窄屏自动退回单列。正式页未改动。</p>
+
+  {years.map((group) => (
+    <div class="td-year">
+      <h2 class="td-year-h">{group.year}</h2>
+      <div class="td-rows">
+        {group.items.map((t) => (
+          <div class={`td-row st-${t.status}`}>
+            <span class="td-when">{t.when}</span>
+            <i class="td-dot" aria-hidden="true"></i>
+            <div class="td-info">
+              <span class="td-city">{t.city}</span>
+              <span class={`td-badge td-badge-${t.status}`}>{labels[t.status] || t.status}</span>
+            </div>
+            {t.cover ? (
+              <span class="td-ph"><img src={t.cover} alt={`${t.city} 的照片`} loading="eager" decoding="async" /></span>
+            ) : (
+              <span class="td-ph td-empty">{t.city}</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  ))}
+</Editorial>
+
+<style is:global>
+  .td-note { font-size: 0.86rem; color: var(--muted); margin: 0 0 26px; }
+  .td-year { margin-top: clamp(30px, 4vw, 52px); }
+  .td-year-h {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+    font-weight: 600;
+    margin: 0 0 18px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .td-rows { position: relative; }
+  .td-rows::before {
+    content: "";
+    position: absolute;
+    top: 14px; bottom: 14px; left: calc(var(--td-c1) + 11px);
+    width: 1px; background: var(--rule);
+  }
+  .td-row {
+    --td-c1: clamp(64px, 7vw, 96px);
+    display: grid;
+    grid-template-columns: var(--td-c1) 22px 1fr;
+    align-items: center;
+    gap: 0 clamp(14px, 2vw, 26px);
+    padding: clamp(12px, 1.6vw, 18px) 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .td-when { text-align: right; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .td-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); justify-self: center; position: relative; z-index: 1;
+  }
+  .st-plan .td-dot { background: var(--bg); border: 2px solid var(--accent); }
+  .td-info { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-left: 10px; }
+  .td-city { font-size: clamp(1.1rem, 1.3vw, 1.3rem); font-weight: 500; }
+  .st-plan .td-city { color: var(--muted); }
+  .td-badge { font-size: 0.72rem; border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; color: var(--accent); }
+  .td-badge-plan { color: var(--muted); }
+
+  .td-ph { display: none; }
+
+  /* 中等宽度（平板 / 半窗）：右小图，别在中段丢掉照片 */
+  @media (min-width: 640px) and (max-width: 999px) {
+    .td-row { grid-template-columns: var(--td-c1) 22px minmax(0, 1fr) 128px; gap: 0 clamp(14px, 2vw, 22px); }
+    .td-ph { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 5px; background: #e8e2d6; }
+    .td-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .td-empty { display: grid; place-items: center; font-size: 0.72rem; color: var(--muted); }
+  }
+
+  @media (min-width: 1000px) {
+    .td-row {
+      grid-template-columns: var(--td-c1) 22px minmax(0, 1fr) clamp(220px, 24vw, 320px);
+      gap: 0 clamp(16px, 2.4vw, 32px);
+    }
+    .td-ph {
+      display: block;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border-radius: 6px;
+      background: #e8e2d6;
+    }
+    .td-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .td-empty { display: grid; place-items: center; font-size: 0.76rem; color: var(--muted); }
+  }
+</style>

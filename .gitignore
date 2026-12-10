@@ -5,3 +5,6 @@ dist/
 .npm-cache/
 previews/
 .astro/
+
+# 本地截图
+.shots/

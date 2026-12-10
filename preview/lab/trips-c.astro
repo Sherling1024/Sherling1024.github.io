@@ -1,0 +1,12 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import LabTrips from "../../components/LabTrips.astro";
+---
+<Editorial kind="custom" heading="轨迹 · 方案 C（时间轴 + 图叠字）" wide>
+  <p class="lab-note">保留时间轴，城市名压在图片左下角。本地预览，正式页未动。<a href="/lab/">← 回到四个方案的入口</a></p>
+  <LabTrips variant="c" />
+</Editorial>
+<style is:global>
+  .lab-note { font-size: 0.86rem; color: var(--muted); margin: 0 0 18px; }
+  .lab-note a { color: var(--accent); }
+</style>

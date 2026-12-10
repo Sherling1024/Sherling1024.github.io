@@ -1,0 +1,28 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+const items = [
+  ["a", "A · 信息块 + 大图", "左列竖排信息块，右列大图，改动最小"],
+  ["b", "B · 相册卡片墙", "宽屏 2–3 列卡片，照片是主角"],
+  ["c", "C · 时间轴 + 图叠字", "保留时间轴，城市名叠在图片左下角"],
+  ["d", "D · 左右交替", "图文交错，杂志感最强"],
+];
+---
+<Editorial kind="custom" heading="轨迹桌面版 · 四个方案（本地预览）" wide>
+  <p class="lab-note">同一批真实数据，四种桌面版式。窄屏都会退回单列时间轴。看完告诉我选哪个，或哪两个的组合。</p>
+  <ul class="lab-list">
+    {items.map(([k, t, d]) => (
+      <li><a href={"/lab/trips-" + k + "/"}><strong>{t}</strong><span>{d}</span></a></li>
+    ))}
+  </ul>
+  <p class="lab-note">另外：<a href="/lab/trips/">旧的中段/手机预览</a> · <a href="/lab/home/">首页两栏实验</a></p>
+</Editorial>
+<style is:global>
+  .lab-note { font-size: 0.86rem; color: var(--muted); margin: 0 0 20px; }
+  .lab-note a { color: var(--accent); }
+  .lab-list { list-style: none; padding: 0; margin: 0; }
+  .lab-list li { border-bottom: 1px solid var(--rule); }
+  .lab-list a { display: flex; gap: 16px; align-items: baseline; padding: 18px 0; flex-wrap: wrap; }
+  .lab-list a:hover strong { color: var(--accent); }
+  .lab-list strong { font-size: 1.1rem; font-weight: 500; min-width: 15em; }
+  .lab-list span { color: var(--muted); font-size: 0.9rem; }
+</style>
