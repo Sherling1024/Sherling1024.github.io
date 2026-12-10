@@ -10,6 +10,12 @@ interface Trip {
   status: "plan" | "booked" | "visited";
 }
 
+const labels: Record<string, string> = {
+  plan: "计划中",
+  booked: "已定",
+  visited: "去过",
+};
+
 const trips = (tripsData.trips as Trip[])
   .filter((t) => t && t.city)
   .sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -24,87 +30,68 @@ for (const t of trips) {
 
 const total = trips.length;
 const visited = trips.filter((t) => t.status === "visited").length;
+const planned = trips.filter((t) => t.status === "plan").length;
 ---
 
 <Editorial kind="custom" heading="轨迹">
-  <p class="lede">红点左边是时间，右边是城市。一个城市一段，按时间倒序。</p>
-  <p class="muted small">共 {total} 段 · 去过 {visited}</p>
+  <p class="lede">走过的和想去的。按时间倒序，一段一个城市。</p>
+  <p class="muted small">共 {total} 段 · 计划中 {planned} · 去过 {visited}</p>
 
   {years.map((group) => (
-    <section class="year-block">
-      <h2 class="year">{group.year}</h2>
-      <div class="rows">
-        {group.items.map((t) => (
-          <div class={`row st-${t.status}`}>
-            <span class="when">{t.when}</span>
-            <i class="dot" aria-hidden="true"></i>
-            <span class="city">{t.city}</span>
+    <div class="year">
+      <h2 class="year-h">{group.year}</h2>
+      {group.items.map((t) => (
+        <article class={`trip st-${t.status}`}>
+          <div class="trip-head">
+            <h3>{t.city}</h3>
+            <span class={`badge badge-${t.status}`}>{labels[t.status] || t.status}</span>
           </div>
-        ))}
-      </div>
-    </section>
+          <p class="trip-meta">{t.when}</p>
+        </article>
+      ))}
+    </div>
   ))}
 </Editorial>
 
 <style is:global>
-  .year-block { margin-top: 34px; }
-  .year {
-    margin: 0 0 6px;
-    font-size: 0.8rem;
-    letter-spacing: 0.14em;
+  .year { margin-top: 36px; }
+  .year-h {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-size: 1.4rem;
     color: var(--muted);
     border-bottom: 1px solid var(--rule);
     padding-bottom: 8px;
-    font-weight: 400;
+    margin: 0 0 20px;
   }
-  .rows { position: relative; }
-  .rows::before {
+  .trip {
+    border-left: 2px solid var(--rule);
+    padding: 2px 0 2px 20px;
+    margin: 0 0 26px;
+    position: relative;
+  }
+  .trip::before {
     content: "";
     position: absolute;
-    left: calc(104px + 11px);
-    top: 14px;
-    bottom: 14px;
-    width: 1px;
-    background: var(--rule);
-  }
-  .row {
-    display: grid;
-    grid-template-columns: 104px 22px 1fr;
-    align-items: center;
-    padding: 13px 0;
-  }
-  .when {
-    text-align: right;
-    font-size: 0.86rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
-  }
-  .dot {
-    justify-self: center;
-    width: 9px;
-    height: 9px;
+    left: -6px;
+    top: 8px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: #b3261e;
-    box-shadow: 0 0 0 4px var(--paper);
-  }
-  .row.st-plan .dot {
     background: var(--paper);
-    border: 2px solid #b3261e;
-    width: 11px;
-    height: 11px;
+    border: 2px solid var(--muted);
   }
-  .city {
-    padding-left: 18px;
-    font-size: 1.22rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-  }
-  .row.st-plan .city { color: var(--muted); font-weight: 500; }
+  .trip.st-visited::before { border-color: var(--accent); background: var(--accent); }
 
-  @media (max-width: 480px) {
-    .rows::before { left: calc(80px + 10px); }
-    .row { grid-template-columns: 80px 20px 1fr; }
-    .city { font-size: 1.1rem; padding-left: 14px; }
+  .trip-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .trip-head h3 { margin: 0; font-size: 1.12rem; font-weight: 600; }
+  .badge {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    color: var(--muted);
   }
+  .badge-visited { color: var(--accent); border-color: var(--accent); }
+  .trip-meta { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
 </style>
