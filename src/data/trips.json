@@ -12,70 +12,80 @@
       "date": "2026-07-28",
       "when": "7.28",
       "city": "武汉",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260728-20260728203128.webp"
     },
     {
       "id": "t20260721-2",
       "date": "2026-07-21",
       "when": "7.21–7.27",
       "city": "青海",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260721-20260723162719.webp"
     },
     {
       "id": "t20260719-3",
       "date": "2026-07-19",
       "when": "7.19–7.20",
       "city": "九寨沟",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260719-20260720111808.webp"
     },
     {
       "id": "t20260716-4",
       "date": "2026-07-16",
       "when": "7.16–7.18",
       "city": "成都",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260716-20260717111821.webp"
     },
     {
       "id": "t20260629-5",
       "date": "2026-06-29",
       "when": "6.29–7.1",
       "city": "沈阳",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260629-20260629161845.webp"
     },
     {
       "id": "t20260626-6",
       "date": "2026-06-26",
       "when": "6.26–6.28",
       "city": "大连",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260626-20260628182817.webp"
     },
     {
       "id": "t20260503-7",
       "date": "2026-05-03",
       "when": "5.3–5.4",
       "city": "香港",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260503-20260503141117.webp"
     },
     {
       "id": "t20260501-8",
       "date": "2026-05-01",
       "when": "5.1–5.2",
       "city": "深圳",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260501-20260502094759.webp"
     },
     {
       "id": "t20260422-9",
       "date": "2026-04-22",
       "when": "4.22",
       "city": "中山",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20260422-20260422135648.webp"
     },
     {
       "id": "t20251008-10",
       "date": "2025-10-08",
       "when": "10.8",
       "city": "上海",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20251008-20251008092337.webp"
     },
     {
       "id": "t20251005-11",
@@ -89,70 +99,80 @@
       "date": "2025-10-03",
       "when": "10.3–10.4",
       "city": "杭州",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20251003-20251004114823.webp"
     },
     {
       "id": "t20250531-13",
       "date": "2025-05-31",
       "when": "5.31–6.2",
       "city": "上海",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20250531-20250601180806.webp"
     },
     {
       "id": "t20250111-14",
       "date": "2025-01-11",
       "when": "1.10–1.11",
       "city": "惠州",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20250111-20250111111140.webp"
     },
     {
       "id": "t20241207-16",
       "date": "2024-12-07",
       "when": "12.7",
       "city": "深圳",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20241207-20241207140838.webp"
     },
     {
       "id": "t20241103-17",
       "date": "2024-11-03",
       "when": "11.3",
       "city": "佛山",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20241103-20241103180015.webp"
     },
     {
       "id": "t20241019-18",
       "date": "2024-10-19",
       "when": "10.19",
       "city": "广州",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20241019-20241019150449.webp"
     },
     {
       "id": "t20241013-19",
       "date": "2024-10-13",
       "when": "10.13",
       "city": "佛山",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20241013-20241013145849.webp"
     },
     {
       "id": "t20240917-20",
       "date": "2024-09-17",
       "when": "9.17",
       "city": "佛山",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20240917-20240917134602.webp"
     },
     {
       "id": "t20240731-21",
       "date": "2024-07-31",
       "when": "7.30–7.31",
       "city": "柳州",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20240731-20240730213804.webp"
     },
     {
       "id": "t20240712-24",
       "date": "2024-07-12",
       "when": "7.12–7.13",
       "city": "深圳",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20240712-20240712093714.webp"
     },
     {
       "id": "t20240711-x",
@@ -166,7 +186,8 @@
       "date": "2024-07-05",
       "when": "7.5",
       "city": "佛山",
-      "status": "visited"
+      "status": "visited",
+      "cover": "/trips/20240705-20240705153723.webp"
     }
   ]
 }

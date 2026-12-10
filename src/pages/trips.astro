@@ -20,11 +20,7 @@ const labels: Record<string, string> = {
 const trips = (tripsData.trips as Trip[])
   .filter((t) => t && t.city)
   .sort((a, b) => (a.date < b.date ? 1 : -1))
-  .map((t) => ({
-    ...t,
-    // 有 cover 用自己的照片；没有就先用占位图，方便先看版面
-    cover: t.cover || `https://picsum.photos/seed/${encodeURIComponent(t.city + t.date)}/960/720`,
-  }));
+  ;
 
 const years: { year: string; items: typeof trips }[] = [];
 for (const t of trips) {
@@ -49,9 +45,11 @@ const planned = trips.filter((t) => t.status === "plan").length;
       <div class="t-rows">
         {group.items.map((t) => (
           <div class={`t-row st-${t.status}`}>
-            <span class="ph" data-city={t.city}>
-              <img src={t.cover} alt={`${t.city} 的照片`} loading="lazy" decoding="async" />
-            </span>
+            {t.cover ? (
+              <span class="ph"><img src={t.cover} alt={`${t.city} 的照片`} loading="lazy" decoding="async" /></span>
+            ) : (
+              <span class="ph empty" data-city={t.city}>{t.city}</span>
+            )}
             <span class="t-city-wrap">
               <span class="city">{t.city}</span>
               <span class={`badge badge-${t.status}`}>{labels[t.status] || t.status}</span>
