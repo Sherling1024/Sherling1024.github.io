@@ -11,7 +11,7 @@ const days = [
     ai: "让 AI 写 .wslconfig、生成迁移与备份命令、解释 wsl --help 里你看不懂的选项。",
     human: "磁盘放哪、内存给多少、什么时候备份是取舍；动手去资源管理器确认 vhdx 真的到了 D 盘。",
     tasks: [
-      "`wsl -l -v` 看现有发行版；如果不是 22.04，就 `wsl --install -d Ubuntu-22.04`",
+      "`wsl -l -v` 看现有发行版；不是 22.04 就 `wsl --install -d Ubuntu-22.04`。沿用已有发行版（如你的 26.04）时，把下面命令里的 `Ubuntu-22.04` 换成 `wsl -l -v` 显示的名字",
       "`wsl --update` 升级 WSL 本体（镜像网络模式要求 2.0 以上）",
       "新建 `C:/Users/22856/.wslconfig`，写入 `[wsl2]`、`memory=6GB`、`processors=4`、`networkingMode=mirrored`",
       "`wsl --shutdown` 后把磁盘挪到 D 盘：`wsl --manage Ubuntu-22.04 --move D:/wsl/ubuntu2204`（旧版用 export + import 代替）",
@@ -446,6 +446,40 @@ const faqs = [
           ))}
         </section>
 
+        <section class="band">
+          <div class="band-head"><h2>学完之后：收尾清理</h2></div>
+          <div class="band-body">
+            <p>
+              第一件事是把 Day 1 的备份删掉，换回约 7.6GB 磁盘空间。删之前先确认下面三条——
+              这是唯一「删了就回不来」的动作（重做环境可以，旧备份不行）。
+            </p>
+            <div class="checks">
+              <span class="checks-h">删备份前自检</span>
+              <ul>
+                <li class="task">
+                  <input type="checkbox" class="chk-clean" data-id="cleanup-1" />
+                  <span><code>wsl -l -v</code> 显示 Ubuntu 正常；<code>wsl</code> 能进、<code>exit</code> 能出</span>
+                </li>
+                <li class="task">
+                  <input type="checkbox" class="chk-clean" data-id="cleanup-2" />
+                  <span>Ubuntu 里的文件都还在（<code>ls ~</code>、<code>ls /mnt/d</code> 有东西）</span>
+                </li>
+                <li class="task">
+                  <input type="checkbox" class="chk-clean" data-id="cleanup-3" />
+                  <span>不需要再回滚到搬盘前，或已经另存了一份新备份</span>
+                </li>
+              </ul>
+            </div>
+            <pre class="cmd"><code># 在 Windows PowerShell 里执行
+Get-Item D:\wsl\backup-today.tar | Select-Object Length   # 确认是那个约 7.6GB 的文件
+Remove-Item D:\wsl\backup-today.tar                        # 删除
+Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</code></pre>
+            <p class="muted small">
+              删完 D 盘应多出约 7.6GB。以后要备份，用 <code>wsl --export Ubuntu D:\wsl\backup-日期.tar</code> 另存一份。
+            </p>
+          </div>
+        </section>
+
         <p class="p-foot muted small">
           计划写于 2026 年 12 月 · 每天 2 小时 · 可根据板子型号调整串口参数与烧录方式
         </p>
@@ -492,6 +526,19 @@ const faqs = [
             b.closest(".task")?.classList.toggle("done", b.checked);
             localStorage.setItem(KEY, JSON.stringify(saved));
             updateProgress();
+          });
+        });
+        // 收尾清理的三个勾：与自检共用一份存储，但不计入进度条
+        document.querySelectorAll(".chk-clean").forEach((b) => {
+          if (saved[b.dataset.id]) {
+            b.checked = true;
+            b.closest(".task")?.classList.add("done");
+          }
+          b.addEventListener("change", () => {
+            if (b.checked) saved[b.dataset.id] = 1;
+            else delete saved[b.dataset.id];
+            b.closest(".task")?.classList.toggle("done", b.checked);
+            localStorage.setItem(KEY, JSON.stringify(saved));
           });
         });
         // 踩坑笔记：输入即存（防抖 400ms），存本机 localStorage，不上传
@@ -577,6 +624,13 @@ const faqs = [
     color: #6b3a2c;
   }
   .mono { font-variant-numeric: tabular-nums; }
+  pre.cmd {
+    margin: 14px 0 10px; padding: 12px 14px; overflow-x: auto;
+    background: #f7f2e6; border: 1px solid var(--rule); border-radius: 6px;
+    font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 0.82rem; line-height: 1.7; color: #3d382f;
+  }
+  pre.cmd code { background: none; padding: 0; color: inherit; font-size: 1em; }
   .small { font-size: 0.84rem; }
 
   .site-head {
