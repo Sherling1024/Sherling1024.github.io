@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v1.4 — 2026-12-10 · 计划页进度与便签跨设备同步
+
+- 计划页「总览」下新增同步条：一个 PAT 输入框 + 「立即同步」按钮 + 状态文字；手机和电脑登录同一 GitHub 账号、各粘贴一次 token 即可共享勾选与便签。
+- 同步落地在公开仓库的 `plan-state/embedded-linux-7days.json`（GitHub Contents API 读写）：勾选走并集、便签按时间戳取新；本机 localStorage 仍作离线缓存。
+- 防抖 2.5s 自动推送，遇 409/422 自动重读 sha 重试；`.github/workflows/deploy.yml` 加 `paths-ignore: plan-state/**`，同步提交不会触发站点重建。
+- 注意：该 JSON 在公开仓库，任何人都能读到便签内容；不填 token 则完全只存本机。
+
 ### v1.3 — 2026-12-10 · 计划页收尾清理提醒
 
 - 计划页最后新增「学完之后：收尾清理」区块：三个删备份前自检勾（与自检同一套 localStorage，但不计入进度条）+ 一段可直接复制的 PowerShell 命令（确认大小 → 删除 → 看空间回来）。

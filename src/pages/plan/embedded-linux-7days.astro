@@ -337,6 +337,21 @@ const faqs = [
             <span class="muted small" id="progress-label">0%</span>
           </div>
           <div class="progress"><i id="progress-fill" style="width:0%"></i></div>
+          <div class="sync-bar">
+            <span class="sync-state" id="sync-state">仅本机</span>
+            <input
+              class="sync-token"
+              id="sync-token"
+              type="password"
+              autocomplete="off"
+              placeholder="粘贴有 Contents 写权限的 PAT，就能跨设备同步"
+            />
+            <button class="sync-btn" id="sync-now" type="button">立即同步</button>
+          </div>
+          <p class="muted small sync-note">
+            同步会把勾选和踩坑笔记写进公开仓库的 <code>plan-state/embedded-linux-7days.json</code>（任何人都能读到）；
+            不填 token 就只存本机。
+          </p>
           <table class="budget">
             <thead>
               <tr><th>时间</th><th>主题</th><th>当天产出</th><th>AI 红线</th></tr>
@@ -525,6 +540,7 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
             else delete saved[b.dataset.id];
             b.closest(".task")?.classList.toggle("done", b.checked);
             localStorage.setItem(KEY, JSON.stringify(saved));
+            queue();
             updateProgress();
           });
         });
@@ -539,13 +555,19 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
             else delete saved[b.dataset.id];
             b.closest(".task")?.classList.toggle("done", b.checked);
             localStorage.setItem(KEY, JSON.stringify(saved));
+            queue();
           });
         });
-        // 踩坑笔记：输入即存（防抖 400ms），存本机 localStorage，不上传
+        // 踩坑笔记：{ id: { v, t } }，本地缓存 + 可选云端同步
         const NKEY = "sherling-plan-notes-embedded-linux-7d";
         let notes = {};
         try {
-          notes = JSON.parse(localStorage.getItem(NKEY) || "{}");
+          const raw = JSON.parse(localStorage.getItem(NKEY) || "{}");
+          Object.keys(raw).forEach((k) => {
+            const n = raw[k];
+            if (typeof n === "string") notes[k] = { v: n, t: 0 };
+            else if (n && typeof n.v === "string") notes[k] = { v: n.v, t: n.t || 0 };
+          });
         } catch (e) {
           notes = {};
         }
@@ -558,15 +580,16 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
         document.querySelectorAll("textarea.note").forEach((a) => {
           const id = a.dataset.day;
           const state = document.querySelector('.notes-state[data-state="' + id + '"]');
-          if (notes[id]) a.value = notes[id];
+          if (notes[id]) a.value = notes[id].v;
           const show = (t) => { if (state) state.textContent = t; };
           const save = () => {
-            notes[id] = a.value;
+            notes[id] = { v: a.value, t: Date.now() };
             try {
               localStorage.setItem(NKEY, JSON.stringify(notes));
             } catch (e) {}
             a.classList.remove("saving");
             show(a.value.trim() ? "已保存 " + stamp() : "自动保存在本机");
+            queue();
           };
           a.addEventListener("input", () => {
             a.classList.add("saving");
@@ -581,12 +604,156 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
         });
         window.addEventListener("beforeunload", () => {
           document.querySelectorAll("textarea.note").forEach((a) => {
-            if (timers.has(a.dataset.day)) notes[a.dataset.day] = a.value;
+            if (timers.has(a.dataset.day)) notes[a.dataset.day] = { v: a.value, t: Date.now() };
           });
           try {
             localStorage.setItem(NKEY, JSON.stringify(notes));
           } catch (e) {}
         });
+
+        // ---------- 跨设备同步（GitHub Contents API）----------
+        const TOKEN_KEY = "sherling_gh_token";
+        const REPO = "Sherling1024/Sherling1024.github.io";
+        const FILE = "plan-state/embedded-linux-7days.json";
+        const API = "https://api.github.com/repos/" + REPO + "/contents/" + FILE;
+        const syncEl = document.getElementById("sync-state");
+        const tokEl = document.getElementById("sync-token");
+        const btn = document.getElementById("sync-now");
+        let remoteSha = null;
+        let pushTimer = null;
+        let pushing = false;
+        let pending = false;
+
+        function tok() { return (localStorage.getItem(TOKEN_KEY) || "").trim(); }
+        function setState(t) { if (syncEl) syncEl.textContent = t; }
+        function b64enc(s) {
+          const bytes = new TextEncoder().encode(s);
+          let bin = "";
+          bytes.forEach((b) => { bin += String.fromCharCode(b); });
+          return btoa(bin);
+        }
+        function b64dec(s) {
+          const bin = atob(String(s).replace(/\s/g, ""));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return new TextDecoder().decode(bytes);
+        }
+        function gh(method, url, body) {
+          const headers = { Accept: "application/vnd.github+json" };
+          if (tok()) headers.Authorization = "Bearer " + tok();
+          if (body) headers["Content-Type"] = "application/json";
+          return fetch(url, {
+            method,
+            cache: "no-store",
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
+          });
+        }
+        function snapshot() {
+          const chk = {};
+          const clean = {};
+          Object.keys(saved).forEach((k) => {
+            if (!saved[k]) return;
+            if (k.indexOf("cleanup-") === 0) clean[k] = 1;
+            else chk[k] = 1;
+          });
+          const ns = {};
+          Object.keys(notes).forEach((k) => {
+            const n = notes[k];
+            if (n && n.v !== "") ns[k] = { v: n.v, t: n.t || 0 };
+          });
+          return { chk, clean, notes: ns, updatedAt: new Date().toISOString() };
+        }
+        function applyState(doc) {
+          if (!doc || typeof doc !== "object") return;
+          Object.assign(saved, doc.chk || {});
+          Object.assign(saved, doc.clean || {});
+          const ns = doc.notes || {};
+          Object.keys(ns).forEach((k) => {
+            const n = ns[k];
+            if (!n || typeof n.v !== "string") return;
+            if (!notes[k] || (n.t || 0) >= (notes[k].t || 0)) notes[k] = { v: n.v, t: n.t || 0 };
+          });
+          try {
+            localStorage.setItem(KEY, JSON.stringify(saved));
+            localStorage.setItem(NKEY, JSON.stringify(notes));
+          } catch (e) {}
+          document.querySelectorAll(".chk, .chk-clean").forEach((b) => {
+            if (saved[b.dataset.id]) {
+              b.checked = true;
+              b.closest(".task")?.classList.add("done");
+            }
+          });
+          document.querySelectorAll("textarea.note").forEach((a) => {
+            const n = notes[a.dataset.day];
+            if (n) a.value = n.v;
+          });
+          updateProgress();
+        }
+        async function pull() {
+          try {
+            const r = await gh("GET", API + "?ref=main&t=" + Date.now());
+            if (r.status === 404) { setState("云端暂无记录"); return; }
+            if (!r.ok) { setState("读取失败 " + r.status); return; }
+            const j = await r.json();
+            remoteSha = j.sha;
+            applyState(JSON.parse(b64dec(j.content)));
+            setState("已载入云端记录");
+          } catch (e) {
+            setState("离线，仅本机");
+          }
+        }
+        async function push() {
+          if (!tok()) { setState("仅本机：没填 token"); return; }
+          if (pushing) { pending = true; return; }
+          pushing = true;
+          try {
+            const make = () => ({
+              message: "state: 计划页进度同步",
+              content: b64enc(JSON.stringify(snapshot(), null, 2)),
+              ...(remoteSha ? { sha: remoteSha } : {}),
+            });
+            let r = await gh("PUT", API, make());
+            if (r.status === 409 || r.status === 422) {
+              const g = await gh("GET", API + "?ref=main&t=" + Date.now());
+              if (g.ok) { const j = await g.json(); remoteSha = j.sha; }
+              r = await gh("PUT", API, make());
+            }
+            if (!r.ok) { setState("同步失败 " + r.status); return; }
+            const j = await r.json();
+            if (j && j.content && j.content.sha) remoteSha = j.content.sha;
+            const d = new Date();
+            const p = (n) => String(n).padStart(2, "0");
+            setState("已同步 " + p(d.getHours()) + ":" + p(d.getMinutes()));
+          } catch (e) {
+            setState("同步失败，稍后重试");
+          } finally {
+            pushing = false;
+            if (pending) { pending = false; setTimeout(push, 600); }
+          }
+        }
+        function queue() {
+          clearTimeout(pushTimer);
+          setState(tok() ? "待同步…" : "仅本机：没填 token");
+          pushTimer = setTimeout(push, 2500);
+        }
+        if (tok() && tokEl) tokEl.value = tok();
+        if (tokEl) {
+          tokEl.addEventListener("change", () => {
+            localStorage.setItem(TOKEN_KEY, tokEl.value.trim());
+            if (tok()) { pull().then(push); } else { setState("仅本机：没填 token"); }
+          });
+        }
+        if (btn) {
+          btn.addEventListener("click", async () => {
+            if (tokEl) localStorage.setItem(TOKEN_KEY, tokEl.value.trim());
+            if (!tok()) { setState("先粘贴 token"); return; }
+            await pull();
+            await push();
+          });
+        }
+        pull();
+
         updateProgress();
       })();
     </script>
@@ -624,6 +791,18 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
     color: #6b3a2c;
   }
   .mono { font-variant-numeric: tabular-nums; }
+  .sync-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 6px; }
+  .sync-state { font-size: 0.8rem; color: var(--muted); min-width: 9em; }
+  .sync-token {
+    flex: 1 1 240px; min-width: 0; padding: 7px 10px; border: 1px solid var(--rule);
+    border-radius: 5px; background: #fffdf6; font: inherit; font-size: 0.82rem; color: var(--ink);
+  }
+  .sync-btn {
+    padding: 7px 14px; border: 1px solid var(--rule); border-radius: 5px; background: #f6efe0;
+    font: inherit; font-size: 0.82rem; color: var(--ink); cursor: pointer; white-space: nowrap;
+  }
+  .sync-btn:hover { background: #efe6d3; }
+  .sync-note { margin: 0 0 16px; }
   pre.cmd {
     margin: 14px 0 10px; padding: 12px 14px; overflow-x: auto;
     background: #f7f2e6; border: 1px solid var(--rule); border-radius: 6px;
