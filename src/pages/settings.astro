@@ -1,6 +1,6 @@
 ---
 import Editorial from "../themes/Editorial.astro";
-import pkg from "../../package.json";
+import ver from "../data/version.json";
 ---
 
 <Editorial kind="custom" heading="设置">
@@ -49,7 +49,7 @@ import pkg from "../../package.json";
 
   <section class="set-card">
     <h2>说明</h2>
-    <p class="small muted">站点版本 <b>v{pkg.version}</b>（版本历史见仓库 <code>VERSIONS.md</code>）。</p>
+    <p class="small muted">站点版本 <b>v{ver.version}</b>（版本历史见仓库 <code>VERSIONS.md</code>）。</p>
     <ul class="small muted set-list">
       <li>token 存在浏览器 localStorage，换设备 / 清缓存后需要重新填一次。</li>
       <li>计划页同步会写进公开仓库的 <code>plan-state/embedded-linux-7days.json</code>，任何人都能读到。</li>
