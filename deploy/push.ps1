@@ -35,9 +35,13 @@ try {
   [IO.File]::WriteAllText($msgFile, $Message, (New-Object Text.UTF8Encoding($false)))
   & $git commit -F $msgFile 2>&1 | ForEach-Object { $_ }
   Remove-Item $msgFile -ErrorAction SilentlyContinue
+  $savedEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
   $pushOut = (& $git -c http.sslBackend=openssl -c "http.extraheader=AUTHORIZATION: basic $b64" push origin main 2>&1 | Out-String)
+  $pushCode = $LASTEXITCODE
+  $ErrorActionPreference = $savedEap
   Write-Output $pushOut.Trim()
-  if ($pushOut -match 'main -> main' -or $pushOut -match 'Everything up-to-date') {
+  if ($pushCode -eq 0 -or $pushOut -match 'Everything up-to-date') {
     Write-Output 'push ok'
   }
   else {

@@ -1,17 +1,6 @@
 {
   "posts": [
     {
-      "slug": "post-20261210",
-      "title": "用 VSCode 把本地改动发到 GitHub Pages",
-      "date": "2026-12-10",
-      "tags": [
-        "教程"
-      ],
-      "excerpt": "D:\\Users\\22856\\Documents\\deepseek-harness\\default-workspace\\",
-      "format": "markdown",
-      "body": "D:\\Users\\22856\\Documents\\deepseek-harness\\default-workspace\\VSCode发布教程.md\n\n请在24:00前观看，预计阅读时间？分钟。"
-    },
-    {
       "slug": "hello-world",
       "title": "开始写点东西",
       "date": "2026-12-09",

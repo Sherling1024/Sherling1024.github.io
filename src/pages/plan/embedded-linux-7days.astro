@@ -381,6 +381,18 @@ const faqs = [
                   <li set:html={t.replace(/`([^`]+)`/g, "<code>$1</code>")} />
                 ))}
               </ol>
+              <div class="notes">
+                <div class="notes-head">
+                  <span>踩坑笔记</span>
+                  <span class="notes-state" data-state={d.id}>自动保存在本机</span>
+                </div>
+                <textarea
+                  class="note"
+                  data-day={d.id}
+                  rows="3"
+                  placeholder="今天踩的坑，随手写；停下来约半秒自动存进这台机器的浏览器，不上传"
+                ></textarea>
+              </div>
               <div class="checks">
                 <span class="checks-h">做完自检</span>
                 <ul>
@@ -481,6 +493,52 @@ const faqs = [
             localStorage.setItem(KEY, JSON.stringify(saved));
             updateProgress();
           });
+        });
+        // 踩坑笔记：输入即存（防抖 400ms），存本机 localStorage，不上传
+        const NKEY = "sherling-plan-notes-embedded-linux-7d";
+        let notes = {};
+        try {
+          notes = JSON.parse(localStorage.getItem(NKEY) || "{}");
+        } catch (e) {
+          notes = {};
+        }
+        const timers = new Map();
+        const stamp = () => {
+          const dt = new Date();
+          const p = (n) => String(n).padStart(2, "0");
+          return p(dt.getHours()) + ":" + p(dt.getMinutes()) + ":" + p(dt.getSeconds());
+        };
+        document.querySelectorAll("textarea.note").forEach((a) => {
+          const id = a.dataset.day;
+          const state = document.querySelector('.notes-state[data-state="' + id + '"]');
+          if (notes[id]) a.value = notes[id];
+          const show = (t) => { if (state) state.textContent = t; };
+          const save = () => {
+            notes[id] = a.value;
+            try {
+              localStorage.setItem(NKEY, JSON.stringify(notes));
+            } catch (e) {}
+            a.classList.remove("saving");
+            show(a.value.trim() ? "已保存 " + stamp() : "自动保存在本机");
+          };
+          a.addEventListener("input", () => {
+            a.classList.add("saving");
+            show("…");
+            clearTimeout(timers.get(id));
+            timers.set(id, setTimeout(save, 400));
+          });
+          a.addEventListener("blur", () => {
+            clearTimeout(timers.get(id));
+            save();
+          });
+        });
+        window.addEventListener("beforeunload", () => {
+          document.querySelectorAll("textarea.note").forEach((a) => {
+            if (timers.has(a.dataset.day)) notes[a.dataset.day] = a.value;
+          });
+          try {
+            localStorage.setItem(NKEY, JSON.stringify(notes));
+          } catch (e) {}
         });
         updateProgress();
       })();
@@ -711,6 +769,12 @@ const faqs = [
   }
   ol.tasks { margin: 0 0 18px; padding-left: 1.35em; color: #33302b; font-size: 0.95rem; }
   ol.tasks li { margin-bottom: 0.55em; }
+  .notes { margin: 16px 0 20px; padding: 12px 14px; border: 1px dashed #d9cdb3; border-radius: 8px; background: #fffdf4; }
+  .notes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 0.76rem; letter-spacing: 0.12em; color: var(--muted); }
+  .notes-state { font-variant-numeric: tabular-nums; letter-spacing: 0; color: #8a8378; }
+  .note { display: block; width: 100%; min-height: 72px; padding: 9px 11px; border: 1px solid #e7ddc7; border-radius: 6px; background: #fffef9; color: var(--ink); font: inherit; font-size: 0.92rem; line-height: 1.6; resize: vertical; }
+  .note:focus { outline: 2px solid rgba(156, 59, 43, 0.16); outline-offset: 1px; border-color: #cbbfa6; }
+  .note.saving { border-style: dashed; }
   .checks { border-left: 2px solid var(--rule); padding: 4px 0 4px 16px; }
   .checks-h {
     font-size: 0.72rem;
