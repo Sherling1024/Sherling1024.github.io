@@ -8,6 +8,7 @@ interface Trip {
   title: string;
   place: string;
   date: string;
+  when?: string;
   status: "plan" | "booked" | "visited";
   body: string;
 }
@@ -57,7 +58,7 @@ const counts = trips.reduce(
             <h3>{t.title}</h3>
             <span class={`badge badge-${t.status}`}>{labels[t.status] || t.status}</span>
           </div>
-          <p class="trip-meta">{t.place} · {t.date}</p>
+          <p class="trip-meta">{t.place ? `${t.place} · ` : ""}{t.when || t.date}</p>
           <div class="trip-body" set:html={t.html} />
         </article>
       ))}
