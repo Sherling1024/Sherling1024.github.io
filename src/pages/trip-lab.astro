@@ -9,7 +9,13 @@ interface Trip {
   city: string;
   status: "plan" | "booked" | "visited";
   cover?: string;
+  note?: string;
 }
+
+// 测试用：只在本页生效，不写进真实数据
+const TEST_NOTES: Record<string, string> = {
+  "t20241019-18": "从化白水寨",
+};
 
 const labels: Record<string, string> = { plan: "计划中", booked: "已定", visited: "去过" };
 
@@ -18,6 +24,7 @@ const trips = (tripsData.trips as Trip[])
   .sort((a, b) => (a.date < b.date ? 1 : -1))
   .map((t) => ({
     ...t,
+    note: TEST_NOTES[t.id] || t.note,
     // 测试图：按城市+日期取固定的随机风景图；以后换成自己的照片就写 cover 字段
     cover: t.cover || `https://picsum.photos/seed/${encodeURIComponent(t.city + t.date)}/720/540`,
   }));
@@ -48,7 +55,10 @@ for (const t of trips) {
         <div class="t-rows">
           {group.items.map((t) => (
             <div class={`t-row st-${t.status}`}>
-              <span class="when">{t.when}</span>
+              <span class="when-cell">
+                <span class="when">{t.when}</span>
+                {t.note && <span class="note">{t.note}</span>}
+              </span>
               <i class="dot" aria-hidden="true"></i>
               <span class="t-city-wrap">
                 <span class="city">{t.city}</span>
@@ -143,7 +153,9 @@ for (const t of trips) {
     align-items: center;
     padding: 14px 0;
   }
+  .when-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; }
   .when { text-align: right; color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+  .note { font-size: 0.72rem; color: var(--muted); line-height: 1.35; white-space: nowrap; }
   .dot { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); justify-self: center; position: relative; z-index: 1; }
   .st-plan .dot { background: var(--bg); border: 2px solid var(--accent); }
   .t-city-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-left: 18px; }
@@ -158,7 +170,8 @@ for (const t of trips) {
 
   /* 变体 1：小图贴在城市名前（一行：时间 点 图 城市） */
   .v-inline .t-row { display: flex; align-items: center; gap: 10px; }
-  .v-inline .when { width: 62px; flex: none; }
+  .v-inline .when-cell { width: 62px; flex: none; }
+  .v-inline .when { width: auto; }
   .v-inline .dot { flex: none; }
   .v-inline .ph { width: 44px; height: 44px; flex: none; border-radius: 4px; }
   .v-inline .t-city-wrap { padding-left: 0; flex: 1; }
@@ -172,13 +185,14 @@ for (const t of trips) {
   /* 变体 3：大图在上，图下一行时间+城市 */
   .v-hero .t-rows::before { display: none; }
   .v-hero .t-row { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 0 24px; }
-  .v-hero .when { order: 3; text-align: left; padding-top: 8px; }
+  .v-hero .when-cell { order: 3; align-items: flex-start; padding-top: 8px; }
   .v-hero .t-city-wrap { order: 2; padding: 10px 0 0; }
   .v-hero .dot { display: none; }
   .v-hero .ph { order: 1; width: 100%; aspect-ratio: 4 / 3; }
 
   @media (max-width: 420px) {
-    .v-inline .when { width: 54px; font-size: 0.76rem; }
+    .v-inline .when-cell { width: 54px; }
+    .v-inline .when { font-size: 0.76rem; }
     .v-inline .t-rows::before { left: calc(54px + 10px + 5px); }
     .v-right .t-row { grid-template-columns: 60px 20px 1fr 76px; }
     .v-right .ph { width: 76px; height: 52px; }
