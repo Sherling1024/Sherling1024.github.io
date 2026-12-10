@@ -518,6 +518,19 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
         } catch (e) {
           saved = {};
         }
+        // 每个勾的修改时间：用于同步时判断谁更新
+        let chkTs = {};
+        try {
+          chkTs = JSON.parse(localStorage.getItem(KEY + "-ts") || "{}");
+        } catch (e) {
+          chkTs = {};
+        }
+        const saveChecks = () => {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(saved));
+            localStorage.setItem(KEY + "-ts", JSON.stringify(chkTs));
+          } catch (e) {}
+        };
         const boxes = document.querySelectorAll(".chk");
         const fill = document.getElementById("progress-fill");
         const label = document.getElementById("progress-label");
@@ -536,10 +549,10 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
             b.closest(".task")?.classList.add("done");
           }
           b.addEventListener("change", () => {
-            if (b.checked) saved[b.dataset.id] = 1;
-            else delete saved[b.dataset.id];
+            saved[b.dataset.id] = b.checked ? 1 : 0;
+            chkTs[b.dataset.id] = Date.now();
             b.closest(".task")?.classList.toggle("done", b.checked);
-            localStorage.setItem(KEY, JSON.stringify(saved));
+            saveChecks();
             queue();
             updateProgress();
           });
@@ -551,10 +564,10 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
             b.closest(".task")?.classList.add("done");
           }
           b.addEventListener("change", () => {
-            if (b.checked) saved[b.dataset.id] = 1;
-            else delete saved[b.dataset.id];
+            saved[b.dataset.id] = b.checked ? 1 : 0;
+            chkTs[b.dataset.id] = Date.now();
             b.closest(".task")?.classList.toggle("done", b.checked);
-            localStorage.setItem(KEY, JSON.stringify(saved));
+            saveChecks();
             queue();
           });
         });
@@ -653,36 +666,43 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
           const chk = {};
           const clean = {};
           Object.keys(saved).forEach((k) => {
-            if (!saved[k]) return;
-            if (k.indexOf("cleanup-") === 0) clean[k] = 1;
-            else chk[k] = 1;
+            const item = { v: saved[k] ? 1 : 0, t: chkTs[k] || 0 };
+            if (k.indexOf("cleanup-") === 0) clean[k] = item;
+            else chk[k] = item;
           });
           const ns = {};
           Object.keys(notes).forEach((k) => {
             const n = notes[k];
-            if (n && n.v !== "") ns[k] = { v: n.v, t: n.t || 0 };
+            if (n) ns[k] = { v: n.v, t: n.t || 0 };
           });
           return { chk, clean, notes: ns, updatedAt: new Date().toISOString() };
         }
         function applyState(doc) {
           if (!doc || typeof doc !== "object") return;
-          Object.assign(saved, doc.chk || {});
-          Object.assign(saved, doc.clean || {});
+          ["chk", "clean"].forEach((g) => {
+            const items = doc[g] || {};
+            Object.keys(items).forEach((k) => {
+              const n = items[k];
+              if (!n || typeof n !== "object") return;
+              if (!chkTs[k] || (n.t || 0) >= chkTs[k]) {
+                saved[k] = n.v ? 1 : 0;
+                chkTs[k] = n.t || 0;
+              }
+            });
+          });
           const ns = doc.notes || {};
           Object.keys(ns).forEach((k) => {
             const n = ns[k];
             if (!n || typeof n.v !== "string") return;
             if (!notes[k] || (n.t || 0) >= (notes[k].t || 0)) notes[k] = { v: n.v, t: n.t || 0 };
           });
+          saveChecks();
           try {
-            localStorage.setItem(KEY, JSON.stringify(saved));
             localStorage.setItem(NKEY, JSON.stringify(notes));
           } catch (e) {}
           document.querySelectorAll(".chk, .chk-clean").forEach((b) => {
-            if (saved[b.dataset.id]) {
-              b.checked = true;
-              b.closest(".task")?.classList.add("done");
-            }
+            b.checked = !!saved[b.dataset.id];
+            b.closest(".task")?.classList.toggle("done", b.checked);
           });
           document.querySelectorAll("textarea.note").forEach((a) => {
             const n = notes[a.dataset.day];
