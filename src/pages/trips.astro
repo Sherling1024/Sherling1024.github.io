@@ -1,0 +1,112 @@
+---
+import Editorial from "../themes/Editorial.astro";
+import tripsData from "../data/trips.json";
+import { renderMarkdown } from "../lib/markdown";
+
+interface Trip {
+  id: string;
+  title: string;
+  place: string;
+  date: string;
+  status: "plan" | "booked" | "visited";
+  body: string;
+}
+
+const labels: Record<string, string> = {
+  plan: "计划中",
+  booked: "已定",
+  visited: "去过",
+};
+
+const trips = (tripsData.trips as Trip[])
+  .filter((t) => t && t.title)
+  .sort((a, b) => (a.date < b.date ? 1 : -1));
+
+const years: { year: string; items: (Trip & { html: string })[] }[] = [];
+for (const t of trips) {
+  const year = (t.date || "").slice(0, 4) || "未定";
+  const last = years[years.length - 1];
+  const item = { ...t, html: renderMarkdown(t.body || "") };
+  if (last && last.year === year) last.items.push(item);
+  else years.push({ year, items: [item] });
+}
+
+const counts = trips.reduce(
+  (acc, t) => {
+    acc[t.status] = (acc[t.status] || 0) + 1;
+    return acc;
+  },
+  {} as Record<string, number>
+);
+---
+
+<Editorial kind="custom" heading="轨迹">
+  <p class="lede">
+    走过的和想去的。计划中的会慢慢变成「已定」，再变成「去过」。
+  </p>
+  <p class="muted small">
+    共 {trips.length} 条 · 计划中 {counts.plan || 0} · 已定 {counts.booked || 0} · 去过 {counts.visited || 0}
+  </p>
+
+  {years.map((group) => (
+    <div class="year">
+      <h2 class="year-h">{group.year}</h2>
+      {group.items.map((t) => (
+        <article class={`trip st-${t.status}`}>
+          <div class="trip-head">
+            <h3>{t.title}</h3>
+            <span class={`badge badge-${t.status}`}>{labels[t.status] || t.status}</span>
+          </div>
+          <p class="trip-meta">{t.place} · {t.date}</p>
+          <div class="trip-body" set:html={t.html} />
+        </article>
+      ))}
+    </div>
+  ))}
+</Editorial>
+
+<style is:global>
+  .year { margin-top: 34px; }
+  .year-h {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-size: 1.4rem;
+    color: var(--muted);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 8px;
+    margin: 0 0 20px;
+  }
+  .trip {
+    border-left: 2px solid var(--rule);
+    padding: 2px 0 2px 20px;
+    margin: 0 0 26px;
+    position: relative;
+  }
+  .trip::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 8px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--muted);
+  }
+  .trip.st-visited::before { border-color: var(--accent); background: var(--accent); }
+  .trip-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .trip-head h3 { margin: 0; font-size: 1.12rem; font-weight: 600; }
+  .badge {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    color: var(--muted);
+  }
+  .badge-visited { color: var(--accent); border-color: var(--accent); }
+  .trip-meta { margin: 4px 0 8px; font-size: 0.82rem; color: var(--muted); }
+  .trip-body { font-size: 0.95rem; }
+  .trip-body p { margin: 0 0 8px; }
+  .trip-body ul { margin: 0 0 8px; padding-left: 20px; }
+  .trip-body li { margin: 2px 0; }
+</style>

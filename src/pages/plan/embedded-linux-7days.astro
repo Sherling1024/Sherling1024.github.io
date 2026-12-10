@@ -337,22 +337,9 @@ const faqs = [
             <span class="muted small" id="progress-label">0%</span>
           </div>
           <div class="progress"><i id="progress-fill" style="width:0%"></i></div>
-          <div class="sync-bar">
-            <span class="sync-state" id="sync-state">仅本机</span>
-            <input
-              class="sync-token"
-              id="sync-token"
-              type="password"
-              autocomplete="off"
-              placeholder="粘贴有 Contents 写权限的 PAT，就能跨设备同步"
-            />
-            <button class="sync-btn" id="sync-now" type="button">立即同步</button>
-            <button class="sync-btn" id="sync-peek" type="button" title="显示 / 隐藏 token">👁</button>
-            <button class="sync-btn" id="sync-copy" type="button" title="复制 token 以便传到别的设备">复制</button>
-          </div>
-          <p class="muted small sync-note">
-            同步会把勾选和踩坑笔记写进公开仓库的 <code>plan-state/embedded-linux-7days.json</code>（任何人都能读到）；
-            不填 token 就只存本机。
+          <p class="sync-line">
+            <span id="sync-state">仅本机</span>
+            <a href="/settings/">连接 / 设置</a>
           </p>
           <table class="budget">
             <thead>
@@ -632,8 +619,6 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
         const FILE = "plan-state/embedded-linux-7days.json";
         const API = "https://api.github.com/repos/" + REPO + "/contents/" + FILE;
         const syncEl = document.getElementById("sync-state");
-        const tokEl = document.getElementById("sync-token");
-        const btn = document.getElementById("sync-now");
         let remoteSha = null;
         let pushTimer = null;
         let pushing = false;
@@ -713,6 +698,7 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
           updateProgress();
         }
         async function pull() {
+          if (!tok()) { setState("仅本机 · 未连接"); return; }
           try {
             const r = await gh("GET", API + "?ref=main&t=" + Date.now());
             if (r.status === 404) { setState("云端暂无记录"); return; }
@@ -759,42 +745,11 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
           setState(tok() ? "待同步…" : "仅本机：没填 token");
           pushTimer = setTimeout(push, 2500);
         }
-        if (tok() && tokEl) tokEl.value = tok();
-        if (tokEl) {
-          tokEl.addEventListener("change", () => {
-            localStorage.setItem(TOKEN_KEY, tokEl.value.trim());
-            if (tok()) { pull().then(push); } else { setState("仅本机：没填 token"); }
-          });
-        }
-        if (btn) {
-          btn.addEventListener("click", async () => {
-            if (tokEl) localStorage.setItem(TOKEN_KEY, tokEl.value.trim());
-            if (!tok()) { setState("先粘贴 token"); return; }
-            await pull();
-            await push();
-          });
-        }
-        const peekEl = document.getElementById("sync-peek");
-        const copyEl = document.getElementById("sync-copy");
-        if (peekEl) {
-          peekEl.addEventListener("click", () => {
-            if (!tokEl) return;
-            tokEl.type = tokEl.type === "password" ? "text" : "password";
-          });
-        }
-        if (copyEl) {
-          copyEl.addEventListener("click", async () => {
-            const t = (tokEl ? tokEl.value : tok()) || "";
-            if (!t.trim()) { setState("还没有 token"); return; }
-            try {
-              await navigator.clipboard.writeText(t.trim());
-              setState("已复制 token");
-            } catch (e) {
-              if (tokEl) { tokEl.type = "text"; tokEl.focus(); tokEl.select(); }
-              setState("已选中，按 Ctrl+C 复制");
-            }
-          });
-        }
+        window.addEventListener("focus", () => {
+          // 从设置页改过 token 回来后自动刷新状态
+          if (tok() && !remoteSha) pull();
+        });
+        if (!tok()) setState("仅本机 · 未连接");
         pull();
 
         updateProgress();
@@ -834,18 +789,12 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
     color: #6b3a2c;
   }
   .mono { font-variant-numeric: tabular-nums; }
-  .sync-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 6px; }
-  .sync-state { font-size: 0.8rem; color: var(--muted); min-width: 9em; }
-  .sync-token {
-    flex: 1 1 240px; min-width: 0; padding: 7px 10px; border: 1px solid var(--rule);
-    border-radius: 5px; background: #fffdf6; font: inherit; font-size: 0.82rem; color: var(--ink);
+  .sync-line {
+    display: flex; gap: 10px; align-items: baseline; margin: 10px 0 16px;
+    font-size: 0.78rem; color: var(--muted);
   }
-  .sync-btn {
-    padding: 7px 14px; border: 1px solid var(--rule); border-radius: 5px; background: #f6efe0;
-    font: inherit; font-size: 0.82rem; color: var(--ink); cursor: pointer; white-space: nowrap;
-  }
-  .sync-btn:hover { background: #efe6d3; }
-  .sync-note { margin: 0 0 16px; }
+  .sync-line a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+  .sync-line a:hover { color: var(--accent); }
   pre.cmd {
     margin: 14px 0 10px; padding: 12px 14px; overflow-x: auto;
     background: #f7f2e6; border: 1px solid var(--rule); border-radius: 6px;

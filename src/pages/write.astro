@@ -42,15 +42,12 @@ const BRANCH = "main";
         </div>
         <div id="auth-form">
           <p class="small">
-            去 GitHub 生成一个 <b>Fine-grained token</b>（只给这个仓库的 Contents 读写权限）：
-            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">生成页面</a>。
-            Repository access 只选 <code>{OWNER}/{REPO}</code>，Permissions → Contents → Read and write。
+            这台设备还没有 GitHub token —— 到 <a href="/settings/">设置</a> 填一次，之后打开这里会自动连接。
+            token 只存在浏览器里，不会上传，也不会进仓库。
           </p>
           <div class="row">
-            <input id="token" type="password" placeholder="粘贴 token（github_pat_ 或 ghp_ 开头）" autocomplete="off" />
-            <button id="btn-connect" type="button">连接</button>
+            <button id="btn-connect" type="button">重新读取</button>
           </div>
-          <p class="small muted">Token 只存在这台设备的浏览器里，不会上传到别处，也不会进仓库。</p>
         </div>
       </section>
 
@@ -253,15 +250,14 @@ const BRANCH = "main";
   }
 
   async function connect() {
-    const token = $("token").value.trim();
-    if (!token) { msg("先粘贴 token", "bad"); return; }
+    const token = (localStorage.getItem(TOKEN_KEY) || "").trim();
+    if (!token) { msg("还没配置 token，去「设置」填一次", "bad"); return; }
     state.token = token;
     try {
       const user = await api("/user");
       localStorage.setItem(TOKEN_KEY, token);
       setConnected(user.login);
       msg("连接成功", "good");
-      $("token").value = "";
       await loadPosts();
     } catch (e) {
       state.token = "";

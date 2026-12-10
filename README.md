@@ -2,18 +2,26 @@
 
 线上地址：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
-Astro 静态站，当前用 A 风格（纸感 Editorial）。文章内容在 `src/data/posts.json`，站点信息在 `src/data/content.ts`。
-版本记录见 [VERSIONS.md](VERSIONS.md)（当前 v1.1）。
+Astro 静态站，当前用 A 风格（纸感 Editorial）。文章在 `src/data/posts.json`，轨迹（旅行）在 `src/data/trips.json`，站点信息在 `src/data/content.ts`。
+版本记录见 [VERSIONS.md](VERSIONS.md)（当前 v2.0）。
 
 ## 在网站上写文章（推荐）
 
 打开 <https://sherling1024.github.io/write/>，手机、电脑都能用：
 
-1. 第一次进入粘贴 GitHub token（Fine-grained，只给这个仓库的 Contents 读写），之后记在这台设备里。
+1. 第一次先到 <https://sherling1024.github.io/settings/> 粘贴 GitHub token（Fine-grained，只给这个仓库的 Contents 读写），之后记在这台设备里，全站共用。
 2. 填标题、日期、正文（Markdown），点「发布」。会提交到仓库，Actions 约 1 分钟后重建，文章就出现在 `/writings/`。
 3. 同一页可以编辑、删除已有文章；正文会自动存草稿，手机上误关页面不丢。
 
 原理：浏览器用 GitHub Contents API 改写 `src/data/posts.json`，不需要服务器，也不需要电脑开机。
+
+## 栏目（v2.0）
+
+- `/` `/about/` `/writings/`：首页、关于、文章。
+- `/plan/embedded-linux-7days/`：嵌入式 Linux 七天计划（勾选与便签可跨设备同步）。
+- `/trips/`：轨迹，时间轴卡片；改 `src/data/trips.json` 即可，状态 `plan` / `booked` / `visited`。
+- `/settings/`：token 与数据管理，全站唯一入口。
+- `/write/`：站内写文章。
 
 ## 改站点信息
 
