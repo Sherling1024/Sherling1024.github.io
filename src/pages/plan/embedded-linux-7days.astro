@@ -347,6 +347,8 @@ const faqs = [
               placeholder="粘贴有 Contents 写权限的 PAT，就能跨设备同步"
             />
             <button class="sync-btn" id="sync-now" type="button">立即同步</button>
+            <button class="sync-btn" id="sync-peek" type="button" title="显示 / 隐藏 token">👁</button>
+            <button class="sync-btn" id="sync-copy" type="button" title="复制 token 以便传到别的设备">复制</button>
           </div>
           <p class="muted small sync-note">
             同步会把勾选和踩坑笔记写进公开仓库的 <code>plan-state/embedded-linux-7days.json</code>（任何人都能读到）；
@@ -770,6 +772,27 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
             if (!tok()) { setState("先粘贴 token"); return; }
             await pull();
             await push();
+          });
+        }
+        const peekEl = document.getElementById("sync-peek");
+        const copyEl = document.getElementById("sync-copy");
+        if (peekEl) {
+          peekEl.addEventListener("click", () => {
+            if (!tokEl) return;
+            tokEl.type = tokEl.type === "password" ? "text" : "password";
+          });
+        }
+        if (copyEl) {
+          copyEl.addEventListener("click", async () => {
+            const t = (tokEl ? tokEl.value : tok()) || "";
+            if (!t.trim()) { setState("还没有 token"); return; }
+            try {
+              await navigator.clipboard.writeText(t.trim());
+              setState("已复制 token");
+            } catch (e) {
+              if (tokEl) { tokEl.type = "text"; tokEl.focus(); tokEl.select(); }
+              setState("已选中，按 Ctrl+C 复制");
+            }
           });
         }
         pull();
