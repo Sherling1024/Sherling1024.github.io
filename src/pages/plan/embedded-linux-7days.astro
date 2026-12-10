@@ -242,12 +242,6 @@ const faqs = [
             用 WSL 替代虚拟机，串口和烧录留在 Windows 侧。七天之后，你能自己登录一块开发板，说出它怎么启动，
             也说得清哪一步 AI 替不了你。
           </p>
-          <div class="facts">
-            <div><strong>7</strong><span>天</span></div>
-            <div><strong>14</strong><span>小时</span></div>
-            <div><strong>22.04</strong><span>Ubuntu</span></div>
-            <div><strong>WSL2</strong><span>运行环境</span></div>
-          </div>
         </section>
 
         <section class="band">
@@ -312,24 +306,6 @@ const faqs = [
             </tbody>
           </table>
           <p class="muted small">一句话：AI 让你少背，但要你多验证、多判断、多负责。</p>
-        </section>
-
-        <section class="band">
-          <div class="band-head"><h2>为什么是 WSL，不是虚拟机</h2></div>
-          <div class="band-body">
-            <p>
-              虚拟机要单独占约 20G 磁盘和 6G 常驻内存，而 WSL 复用已有的 Ubuntu
-              环境，磁盘还能挪到 D 盘。命令层面两者完全一致，学习目标不会打折。代价是三件事需要补偿：
-            </p>
-            <ul class="plain">
-              <li><b>没有快照</b> → 用 <code>wsl --export</code> 导出 tar 当备份，练坏之前先备份。</li>
-              <li><b>默认是 NAT 网络</b> → 在 <code>.wslconfig</code> 里开 <code>networkingMode=mirrored</code>，让 WSL 出现在局域网里。</li>
-              <li><b>全量编译镜像可能踩内核限制</b> → 本轮用厂商预编译镜像，把全量编译放到最后、甚至不排。</li>
-            </ul>
-            <p class="muted small">
-              一句话：Linux 侧负责命令、SSH、交叉编译；Windows 侧负责串口、传文件、烧录。
-            </p>
-          </div>
         </section>
 
         <section class="band">
