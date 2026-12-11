@@ -24,9 +24,9 @@
       "t": 0
     },
     "d2": {
-      "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n——\n",
-      "t": 1796992335352
+      "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n—— ls -l：\n",
+      "t": 1796992343976
     }
   },
-  "updatedAt": "2026-12-11T12:32:17.859Z"
+  "updatedAt": "2026-12-11T12:32:26.490Z"
 }
