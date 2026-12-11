@@ -24,9 +24,9 @@
       "t": 0
     },
     "d2": {
-      "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n—— ls -l： -l参数表示long format “长格式” ，这句指令的意思是：用长格式列出目录内容。长格式解析见笔记（给出链接@......@）\n—— ls -la：a代表包括隐藏文件\ncd ：Change Directory 切换目录\nmkdir -p ：创建目录 -p ：关键选项",
-      "t": 1796997146358
+      "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n—— ls -l： -l参数表示long format “长格式” ，这句指令的意思是：用长格式列出目录内容。长格式解析见笔记（给出链接@......@）\n—— ls -la：a代表包括隐藏文件\ncd ：Change Directory 切换目录\nmkdir -p ：创建目录 -p ：关键选项\ncp：复制 用法：cp yuan",
+      "t": 1796997163605
     }
   },
-  "updatedAt": "2026-12-11T13:52:28.860Z"
+  "updatedAt": "2026-12-11T13:52:46.118Z"
 }
