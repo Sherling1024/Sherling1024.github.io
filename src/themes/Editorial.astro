@@ -12,7 +12,7 @@ const { kind, post, base = "", heading, wide = false } = Astro.props;
 const sorted = [...posts].sort((a, b) => (a.date < b.date ? 1 : -1));
 const navItems = [
   { href: `${base}/`, label: "首页" },
-  { href: `${base}/plan/embedded-linux-7days/`, label: "计划" },
+  { href: `${base}/plan/`, label: "计划" },
   { href: `${base}/trips/`, label: "轨迹" },
   { href: `${base}/writings/`, label: "文章" },
   { href: `${base}/about/`, label: "关于" },
