@@ -1,4 +1,5 @@
 import data from "./posts.json";
+import nowData from "./now.json";
 import { renderMarkdown } from "../lib/markdown";
 
 export type PostFormat = "html" | "markdown";
@@ -63,3 +64,9 @@ export const nav = [
   { href: "/writings/", label: "文章" },
   { href: "/write/", label: "写" },
 ];
+
+export type NowItem = { label: string; text: string };
+export const now = {
+  updated: String(nowData.updated || ""),
+  items: (Array.isArray(nowData.items) ? nowData.items : []).filter((i) => i && i.label && i.text),
+};

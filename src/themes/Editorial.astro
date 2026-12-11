@@ -1,5 +1,5 @@
 ---
-import { site, posts, type Post } from "../data/content";
+import { site, posts, now, type Post } from "../data/content";
 
 interface Props {
   kind: "home" | "about" | "list" | "post" | "custom";
@@ -18,6 +18,12 @@ const navItems = [
   { href: `${base}/about/`, label: "关于" },
   { href: `${base}/write/`, label: "写" },
 ];
+const description = post
+  ? (post.excerpt || post.body.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).trim().slice(0, 110)
+  : site.intro;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL("/og-cover.jpg", Astro.site).href;
+const ogType = kind === "post" ? "article" : "website";
 const pageTitle =
   kind === "post" && post
     ? `${post.title} · ${site.name}`
@@ -34,7 +40,21 @@ const pageTitle =
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
-    <meta name="description" content={site.intro} />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="alternate" type="application/rss+xml" title={site.name} href={new URL("/rss.xml", Astro.site).href} />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbf9f4'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' font-family='Georgia,serif' fill='%231a1a1a'%3ES%3C/text%3E%3C/svg%3E" />
   </head>
   <body>
@@ -53,6 +73,15 @@ const pageTitle =
               <p class="kicker">Personal site · Est. 2026</p>
               <h1>欢迎来到<br />Sherling的个人网站！</h1>
               <p class="lede">{site.intro}</p>
+              {now.items.length > 0 && (
+                <p class="now-line" id="now-line">
+                  <span class="now-k">现在</span>
+                  {now.items.map((it, i) => (
+                    <span class="now-item">{i > 0 ? " · " : " "}{it.label}：<span class="now-text" tabindex="0" spellcheck="false" data-label={it.label} data-index={i}>{it.text}</span></span>
+                  ))}
+                  <span class="now-hint" id="now-hint" role="status"></span>
+                </p>
+              )}
             </section>
 
             <div class="home-side">
@@ -132,10 +161,117 @@ const pageTitle =
       <footer class="site-foot">
         <span>{site.footer}</span>
         <span class="themes">
-          <a href="/trip-lab/">图测</a> · <a href="/settings/">设置</a>
+          <a href="/rss.xml">RSS</a> · <a href="/trip-lab/">图测</a> · <a href="/settings/">设置</a>
         </span>
       </footer>
     </div>
+
+  <script is:inline>
+  (() => {
+    const line = document.getElementById("now-line");
+    if (!line) return;
+    const hint = document.getElementById("now-hint");
+    const TOKEN_KEY = "sherling_gh_token";
+    const api = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/now.json";
+    let editing = null;
+    let saving = false;
+
+    const token = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
+    const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+    const say = (t, bad) => {
+      if (!hint) return;
+      hint.textContent = t || "";
+      hint.className = "now-hint" + (bad ? " err" : "");
+      if (t && !bad) setTimeout(() => { if (hint.textContent === t) hint.textContent = ""; }, 2000);
+    };
+
+    const startEdit = (el) => {
+      if (editing === el) return;
+      if (editing) commit(editing);
+      say("");
+      editing = el;
+      el.contentEditable = "true";
+      el.classList.add("editing");
+      el.focus({ preventScroll: true });
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    };
+
+    const stopEdit = (el) => {
+      el.contentEditable = "false";
+      el.classList.remove("editing");
+      if (editing === el) editing = null;
+    };
+
+    async function commit(el) {
+      if (!el) return;
+      const before = el.dataset.before || "";
+      const text = el.textContent.replace(/\s+/g, " ").trim();
+      stopEdit(el);
+      if (text === before) { say(""); return; }
+      if (!text) { el.textContent = before; say("不能为空", true); return; }
+      const t = token();
+      if (!t) { el.textContent = before; say("先到「设置」里连接一次", true); return; }
+      if (saving) { el.textContent = before; say("上一次还没保存完", true); return; }
+      saving = true;
+      el.classList.add("saving");
+      say("保存中…");
+      try {
+        const headers = { Authorization: "Bearer " + t, Accept: "application/vnd.github+json" };
+        const getRes = await fetch(api + "?ref=main&t=" + Date.now(), { headers, cache: "no-store" });
+        if (!getRes.ok) throw new Error(getRes.status === 401 ? "token 无效或已过期" : "读取失败 " + getRes.status);
+        const cur = await getRes.json();
+        const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))));
+        const label = el.dataset.label;
+        const idx = Number(el.dataset.index);
+        const items = Array.isArray(json.items) ? json.items.slice() : [];
+        let hit = false;
+        items.forEach((it) => { if (it && it.label === label) { it.text = text; hit = true; } });
+        if (!hit) {
+          if (items[idx]) items[idx].text = text;
+          else items.push({ label, text });
+        }
+        const body = { updated: new Date().toISOString().slice(0, 10), items };
+        const put = await fetch(api, {
+          method: "PUT",
+          headers: Object.assign({}, headers, { "Content-Type": "application/json" }),
+          body: JSON.stringify({
+            message: "now: " + label + " → " + text.slice(0, 30),
+            content: b64(JSON.stringify(body, null, 2) + "\n"),
+            sha: cur.sha,
+            branch: "main",
+          }),
+        });
+        if (!put.ok) throw new Error(put.status === 409 ? "有冲突，刷新再试" : "写入失败 " + put.status);
+        el.dataset.before = text;
+        say("已保存");
+      } catch (err) {
+        el.textContent = before;
+        say(String((err && err.message) || err), true);
+      } finally {
+        saving = false;
+        el.classList.remove("saving");
+      }
+    }
+
+    line.querySelectorAll(".now-text").forEach((el) => {
+      el.dataset.before = el.textContent;
+      el.addEventListener("click", (ev) => { ev.preventDefault(); startEdit(el); });
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); el.blur(); }
+        else if (ev.key === "Escape") { el.textContent = el.dataset.before || ""; stopEdit(el); }
+      });
+      el.addEventListener("blur", () => { if (editing === el) commit(el); });
+    });
+
+    document.addEventListener("mousedown", (ev) => {
+      if (editing && !editing.contains(ev.target)) commit(editing);
+    }, true);
+  })();
+  </script>
   </body>
 </html>
 
@@ -199,6 +335,22 @@ const pageTitle =
   @media (min-width: 980px) {
     .home-grid .hero h1 { font-size: clamp(2rem, 2.9vw, 3.2rem); line-height: 1.24; }
   }
+  .now-line { margin: 14px 0 0; font-size: 0.84rem; color: var(--muted); letter-spacing: 0.02em; }
+  .now-text {
+    cursor: text;
+    border-bottom: 1px dotted transparent;
+    border-radius: 2px;
+    padding: 0 1px;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .now-text:hover { border-bottom-color: var(--rule); }
+  .now-text:focus { outline: none; }
+  .now-text.editing { background: #f3ece0; border-bottom-color: var(--accent); }
+  .now-text.saving { opacity: 0.55; }
+  .now-hint { margin-left: 8px; font-size: 0.74rem; color: var(--muted); }
+  .now-hint.err { color: #a33; }
+  .now-k { color: var(--accent); }
+  .now-item { }
   .kicker {
     margin: 0 0 18px;
     font-size: 0.72rem;
@@ -306,5 +458,11 @@ const pageTitle =
     .site-foot { flex-direction: column; }
     .site-head { flex-wrap: wrap; row-gap: 10px; }
     nav { flex-wrap: wrap; gap: 14px; }
+  }
+  @media (max-width: 1200px) {
+    .now-line { margin-top: 6px; }
+    .home-grid { gap: 38px; }
+    .home-grid .hero { padding-bottom: 6px; }
+    .site-foot { padding-top: 18px; padding-bottom: 30px; }
   }
 </style>

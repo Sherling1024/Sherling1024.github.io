@@ -5,7 +5,7 @@ import ver from "../data/version.json";
 
 <Editorial kind="custom" heading="设置" wide>
   <p class="lede">
-    token 只存在这台设备的浏览器里，不会上传，也不会进仓库。站点上所有需要 GitHub 的地方（写文章、计划页同步）都用这一个。
+    token 只存在这台设备的浏览器里，不会上传，也不会进仓库。站点上所有需要 GitHub 的地方（写文章、计划页同步、首页「现在」）都用这一个。
   </p>
 
   <section class="set-card">
@@ -78,7 +78,7 @@ import ver from "../data/version.json";
       $("view").hidden = !t;
       $("form").hidden = !!t;
       $("masked").textContent = t ? "••••••••  " + t.slice(-6) : "";
-      if (!t) $("conn").textContent = "未连接：填写 token 后，写文章和计划同步会一起生效。";
+      if (!t) $("conn").textContent = "未连接：填写 token 后，写文章、计划同步、首页「现在」会一起生效。";
     }
 
     async function verify(t) {
