@@ -32,10 +32,10 @@ const fmt = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return
       每节按「目标 → 课堂安排 → 作业」推进，备课时可直接用每节的提示词。
     </p>
 
-    <div class="viewswitch" id="viewswitch">
+    <div class="viewswitch" id="viewswitch" hidden>
       <a href={`${base}/plan/foshan-tutoring/`}>按课次</a>
       <a href={`${base}/plan/foshan-tutoring/?v=2`}>按模块</a>
-      <span class="viewhint">正在测试两种组织方式，定稿后只留一种</span>
+      <span class="viewhint">仅本机测试：localhost:4321 加 ?v=2 看按模块</span>
     </div>
 
     {modules.map((m) => (
@@ -74,8 +74,10 @@ const fmt = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return
 
   <script is:inline>
     (() => {
+      // 设计阶段的备选结构只在本机调试时可见，线上永远只出定稿版
+      const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
       const v = new URLSearchParams(location.search).get("v");
-      const byModule = v === "2";
+      const byModule = isLocal && v === "2";
       document.documentElement.dataset.view = byModule ? "modules" : "sessions";
 
       const KEY = "sherling-tutoring-foshan-v1";
@@ -129,7 +131,8 @@ const fmt = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return
         });
       });
       const sw = document.getElementById("viewswitch");
-      if (sw) {
+      if (sw && isLocal) {
+        sw.hidden = false;
         const links = [...sw.querySelectorAll("a")];
         (byModule ? links[1] : links[0])?.classList.add("on");
       }
