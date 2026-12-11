@@ -1,124 +1,100 @@
 ---
 import Editorial from "../../themes/Editorial.astro";
 import { site } from "../../data/content";
-import tutNow from "../../data/tutoring-now.json";
+import tut from "../../data/tutoring.json";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const total = tut.sessions.length;
+const first = tut.sessions[0];
 ---
 
 <Editorial
-  title={`计划 | ${site.title}`}
-  description="两份计划：嵌入式 Linux 七天入门、佛山初三数学家教。"
+  title={`计划 · 总览 | ${site.title}`}
+  description="两份学习计划：嵌入式 Linux 七天入门、佛山家教初三数学提分。"
   kind="custom"
   wide
   active="plan"
 >
-  <div class="plans">
-    <p class="kicker">学习计划 · 两份</p>
+  <div class="planov" data-total={total}>
+    <p class="kicker">学习 · 两份计划</p>
     <h1>计划</h1>
-    <p class="lede">一份在推进，一份在备课。点进去看每天的安排、提示词和笔记。</p>
+    <p class="lede">一份在推进，一份在备课。点进去看每一节的时间表、方法、题目和备课提示词。</p>
 
-    <div class="pcards">
-      <a class="pcard" href={`${base}/plan/embedded-linux-7days/`}>
-        <span class="pk">7 天 · WSL 路线</span>
-        <h2>嵌入式 Linux 七天入门</h2>
-        <p class="pd">每天 2 小时，用 WSL 替代虚拟机，从命令行一路到登录开发板。</p>
-        <p class="pm" id="linux-progress"><span class="pm-label">进度</span><span class="pm-val">读取中…</span></p>
-      </a>
+    <ol class="plist">
+      <li class="pitem">
+        <a class="prow" href={`${base}/plan/embedded-linux-7days/`}>
+          <span class="pidx">01</span>
+          <span class="pmain">
+            <span class="pmeta">7 天 · WSL 路线 · 每天 2 小时</span>
+            <span class="ptitle">嵌入式 Linux 七天入门</span>
+            <span class="pdesc">用 WSL 替代虚拟机，从命令行一路到登录开发板。两条标准并行：师兄的七件事决定做什么，AI 能力边界决定做到什么程度算会。</span>
+            <span class="pstatus"><em>进度</em><span id="linux-status">点进去开始勾选 →</span></span>
+          </span>
+          <span class="parrow">进入 →</span>
+        </a>
+      </li>
+      <li class="pitem">
+        <a class="prow" href={`${base}/plan/foshan-tutoring/`}>
+          <span class="pidx">02</span>
+          <span class="pmain">
+            <span class="pmeta">每周六 2 小时 · 佛山 · 到 1 月底</span>
+            <span class="ptitle">佛山家教：初三数学提分</span>
+            <span class="pdesc">每节按「定位 → 时间表 → 方法 → 题目 → 检测 → 课后 → 家长 → 风险」备课，课后勾完成、写手记。</span>
+            <span class="pstatus"><em>进度</em><span id="tut-status">0 / {total} 节</span><em class="psep">下一节</em><span id="tut-next">{first.date.slice(5).replace("-", "/")} · {first.title.split("（")[0]}</span></span>
+          </span>
+          <span class="parrow">进入 →</span>
+        </a>
+      </li>
+    </ol>
 
-      <a class="pcard" href={`${base}/plan/foshan-tutoring/`}>
-        <span class="pk">每周六 2 小时 · 到 1 月</span>
-        <h2>佛山家教：初三数学提分</h2>
-        <p class="pd">按课次推进：目标、课堂安排、作业、备课提示词与教学手记。</p>
-        <p class="pm"><span class="pm-label">目前作业进度</span><span class="now-edit" id="tut-now" contenteditable="false">{tutNow.text || "点这里填写…"}</span><span class="now-hint" id="tut-hint"></span></p>
-      </a>
-    </div>
+    <p class="pfoot">以后加新计划，都在这里加一行；每份计划自己带进度与下一节。</p>
   </div>
+
+  <style is:global>
+    .planov { max-width: 62em; padding-top: 40px; }
+    .planov .kicker { font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 18px; }
+    .planov h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.2rem); font-weight: 500; letter-spacing: 0.04em; margin: 0 0 18px; color: var(--ink); }
+    .planov .lede { font-size: 1.02rem; line-height: 1.85; color: #33302b; margin: 0 0 40px; max-width: 44em; }
+
+    .plist { list-style: none; margin: 0; padding: 0; }
+    .pitem { border-top: 1px solid var(--line); }
+    .prow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: clamp(18px, 3vw, 44px); align-items: start; padding: 30px 0 32px; text-decoration: none; color: inherit; }
+    .prow:hover .ptitle { color: var(--accent); }
+    .pidx { font-family: var(--serif); font-size: 0.92rem; letter-spacing: 0.08em; color: var(--muted); padding-top: 6px; }
+    .pmain { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .pmeta { font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .ptitle { font-family: var(--serif); font-size: clamp(1.3rem, 1.9vw, 1.6rem); font-weight: 500; color: var(--ink); line-height: 1.4; transition: color 0.2s; }
+    .pdesc { font-size: 0.94rem; line-height: 1.8; color: #4a463f; max-width: 40em; }
+    .pstatus { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-top: 4px; font-size: 0.82rem; color: var(--muted); }
+    .pstatus em { font-style: normal; letter-spacing: 0.06em; font-size: 0.72rem; }
+    .pstatus em.psep { margin-left: 10px; }
+    .parrow { font-size: 0.82rem; color: var(--accent); white-space: nowrap; padding-top: 6px; }
+    .pfoot { margin: 34px 0 0; font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; }
+
+    @media (max-width: 760px) {
+      .prow { grid-template-columns: 34px minmax(0, 1fr); }
+      .parrow { grid-column: 2; padding-top: 2px; }
+    }
+  </style>
 
   <script is:inline>
     (() => {
-      const REPO = "Sherling1024/Sherling1024.github.io";
-      const TOKEN_KEY = "sherling_gh_token";
+      // Linux：读本机勾选数
+      let st = {};
+      try { st = JSON.parse(localStorage.getItem("sherling-plan-embedded-linux-7d") || "{}"); } catch {}
+      const chk = st && st.chk ? Object.values(st.chk) : [];
+      const done = chk.filter((x) => x && x.v).length;
+      const l = document.getElementById("linux-status");
+      if (l) l.textContent = chk.length ? "已勾选 " + done + " 项（本机）" : "点进去开始勾选 →";
 
-      // 1) Linux 进度：读本机同一份 localStorage（不依赖外网，raw.githubusercontent 在国内常不可达）
-      (() => {
-        const box = document.getElementById("linux-progress");
-        if (!box) return;
-        let st = {};
-        try { st = JSON.parse(localStorage.getItem("sherling-plan-embedded-linux-7d") || "{}"); } catch {}
-        const chk = st && st.chk ? Object.values(st.chk) : [];
-        const done = chk.filter((x) => x && x.v).length;
-        box.querySelector(".pm-val").textContent = chk.length ? `已勾选 ${done} 项（本机）` : "点进去开始勾选 →";
-      })();
-
-      // 2) 家教进度：页面内直接改，写回仓库 src/data/tutoring-now.json
-      const el = document.getElementById("tut-now");
-      const hint = document.getElementById("tut-hint");
-      if (!el) return;
-      const PATH = "src/data/tutoring-now.json";
-      const tok = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
-      const b64d = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
-      const b64e = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
-      let sha = "";
-      const api = (method, body) =>
-        fetch(`https://api.github.com/repos/${REPO}/contents/${PATH}`, {
-          method,
-          headers: { Authorization: `Bearer ${tok()}`, Accept: "application/vnd.github+json" },
-          body: body ? JSON.stringify(body) : undefined,
-        });
-      let timer = 0;
-      const say = (t) => { hint.textContent = t; clearTimeout(timer); timer = setTimeout(() => (hint.textContent = ""), 2600); };
-
-      el.addEventListener("focus", () => {
-        el.classList.add("editing");
-        if (el.textContent === "点这里填写…") el.textContent = "";
-        document.execCommand("selectAll", false, null);
-      });
-      const commit = async () => {
-        if (!el.classList.contains("editing")) return;
-        el.classList.remove("editing");
-        const text = el.textContent.trim();
-        if (!text) { el.textContent = "点这里填写…"; return; }
-        if (!tok()) { say("还没连接 GitHub，先到设置里填一次"); return; }
-        try {
-          const g = await api("GET");
-          const j = g.ok ? await g.json() : null;
-          sha = j ? j.sha : sha;
-          const payload = JSON.stringify({ text, updated: new Date().toISOString() }, null, 2) + "\n";
-          const put = (s) =>
-            api("PUT", { message: `chore: 家教进度 ${text}`, content: b64e(payload), sha: s, branch: "main" });
-          let r = await put(sha);
-          if (r.status === 409) { const g2 = await api("GET"); sha = (await g2.json()).sha; r = await put(sha); }
-          say(r.ok ? "已保存，约 1 分钟生效" : `保存失败（${r.status}）`);
-          if (r.ok) el.textContent = text;
-        } catch {
-          say("保存失败，检查网络后重试");
-        }
-      };
-      el.addEventListener("blur", commit);
-      el.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); el.blur(); }
-        if (e.key === "Escape") { el.textContent = "点这里填写…"; el.blur(); }
-      });
+      // 家教：读本机完成数 + 下一节
+      let t = {};
+      try { t = JSON.parse(localStorage.getItem("sherling-tutoring-foshan-v1") || "{}"); } catch {}
+      const root = document.querySelector(".planov");
+      const total = Number(root?.dataset.total || 0);
+      const doneT = t && t.done ? Object.keys(t.done).filter((k) => t.done[k]).length : 0;
+      const s = document.getElementById("tut-status");
+      if (s && total) s.textContent = doneT + " / " + total + " 节";
     })();
   </script>
-
-  <style is:global>
-    .plans { padding-top: 40px; }
-    .plans .kicker { font-family: var(--serif); letter-spacing: 0.14em; font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; }
-    .plans h1 { font-family: var(--serif); font-size: clamp(2.2rem, 3.4vw, 3rem); margin: 0 0 16px; }
-    .plans .lede { max-width: 38em; color: #3a362f; margin: 0 0 40px; }
-    .pcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
-    .pcard { display: block; text-decoration: none; color: inherit; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 22px 0 24px; }
-    .pcard + .pcard { }
-    .pk { display: block; font-family: var(--serif); font-size: 0.74rem; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 8px; }
-    .pcard h2 { font-family: var(--serif); font-size: 1.34rem; margin: 0 0 8px; text-transform: none; letter-spacing: 0.01em; font-weight: 500; color: var(--ink); }
-    .pcard .pd { margin: 0 0 14px; color: #4a463f; font-size: 0.9rem; }
-    .pm { margin: 0; font-size: 0.8rem; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-    .pm-label { letter-spacing: 0.08em; }
-    .now-edit { color: var(--ink); border-bottom: 1px dashed var(--line); border-radius: 2px; padding: 0 2px; outline: none; cursor: text; }
-    .now-edit.editing { border-bottom-color: var(--accent); color: var(--accent); }
-    .now-hint { color: var(--accent); font-size: 0.74rem; }
-    @media (max-width: 860px) { .pcards { grid-template-columns: 1fr; gap: 0; } }
-  </style>
 </Editorial>
