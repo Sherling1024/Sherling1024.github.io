@@ -88,13 +88,20 @@ const pageTitle =
             <section class="list">
               <div class="list-head">
                 <h2>计划</h2>
-                <a class="more" href={`${base}/plan/embedded-linux-7days/`}>打开 →</a>
+                <a class="more" href={`${base}/plan/`}>全部 →</a>
               </div>
               <a class="row" href={`${base}/plan/embedded-linux-7days/`}>
                 <time>7 天</time>
                 <div>
                   <h3>嵌入式 Linux 七天入门</h3>
                   <p>每天 2 小时，用 WSL 替代虚拟机，从命令行一路到登录开发板。</p>
+                </div>
+              </a>
+              <a class="row" href={`${base}/plan/foshan-tutoring/`}>
+                <time>每周六</time>
+                <div>
+                  <h3>佛山家教：初三数学提分</h3>
+                  <p>每周六 2 小时，按课次推进，备课提示词与教学手记都在里面。</p>
                 </div>
               </a>
             </section>
@@ -104,7 +111,7 @@ const pageTitle =
                 <h2>最近写的</h2>
                 <a class="more" href={`${base}/writings/`}>全部 →</a>
               </div>
-              {sorted.slice(0, 3).map((p) => (
+              {sorted.slice(0, 2).map((p) => (
                 <a class="row" href={`${base}/writings/${p.slug}/`}>
                   <time>{p.date}</time>
                   <div>
@@ -324,6 +331,7 @@ const pageTitle =
     --ink: #1b1a17;
     --muted: #6f6a60;
     --rule: #e2dbcd;
+    --line: #e2dbcd;
     --accent: #9c3b2b;
   }
   * { box-sizing: border-box; }

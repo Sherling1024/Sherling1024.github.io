@@ -1,0 +1,175 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import { site } from "../../data/content";
+import data from "../../data/tutoring.json";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const sessions = data.sessions as Array<{
+  n: number; date: string; module: string; title: string; goal: string;
+  plan: string[]; homework: string; prompt: string;
+}>;
+const modules: Array<{ name: string; items: typeof sessions }> = [];
+for (const s of sessions) {
+  const last = modules[modules.length - 1];
+  if (last && last.name === s.module) last.items.push(s);
+  else modules.push({ name: s.module, items: [s] });
+}
+const fmt = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return `${m}/${dd}`; };
+---
+
+<Editorial
+  title={`佛山家教 · 初三数学提分计划 | ${site.title}`}
+  description="每周六 2 小时，初三数学提分计划：课次、备课提示词、教学手记与作业。"
+  kind="custom"
+  wide
+  active="plan"
+>
+  <div class="tut">
+    <p class="kicker">学习计划 · 佛山 · 每周六 2 小时</p>
+    <h1>佛山家教：<br/>初三数学提分计划</h1>
+    <p class="lede">
+      {data.startDate.replaceAll("-", "/")} 起，每周六 2 小时，到 1 月底。目标：提分。
+      每节按「目标 → 课堂安排 → 作业」推进，备课时可直接用每节的提示词。
+    </p>
+
+    <div class="viewswitch" id="viewswitch">
+      <a href={`${base}/plan/foshan-tutoring/`}>按课次</a>
+      <a href={`${base}/plan/foshan-tutoring/?v=2`}>按模块</a>
+      <span class="viewhint">正在测试两种组织方式，定稿后只留一种</span>
+    </div>
+
+    {modules.map((m) => (
+      <section class="tmodule" data-module={m.name}>
+        <h2 class="mtitle">{m.name}</h2>
+        {m.items.map((s) => (
+          <article class="tsession" id={`s${s.n}`} data-session={s.n}>
+            <header>
+              <span class="tn">第 {s.n} 节</span>
+              <span class="tdate">{fmt(s.date)}</span>
+              <span class="tmod">{s.module}</span>
+            </header>
+            <h3>{s.title}</h3>
+            <dl>
+              <dt>目标</dt><dd>{s.goal}</dd>
+              <dt>课堂</dt><dd><ul>{s.plan.map((x) => <li>{x}</li>)}</ul></dd>
+              <dt>作业</dt><dd>{s.homework}</dd>
+            </dl>
+            <div class="trow">
+              <label class="tcheck"><input type="checkbox" data-done={s.n} /> 本节完成</label>
+              <button type="button" class="dp-toggle" data-prompt={s.n} aria-expanded="false">备课提示词 ▾</button>
+            </div>
+            <div class="dp-box" id={`prompt-${s.n}`} hidden>
+              <div class="dp-head"><span>可直接复制给 AI</span><button type="button" class="dp-copy" data-copy={s.n}>复制</button></div>
+              <pre class="dp-text">{s.prompt}</pre>
+            </div>
+            <label class="tnote">
+              <span>教学手记（本机保存）</span>
+              <textarea class="tnote-ta" data-note={s.n} rows={2} placeholder="这节课的观察、学生卡在哪、下次要注意什么"></textarea>
+            </label>
+          </article>
+        ))}
+      </section>
+    ))}
+  </div>
+
+  <script is:inline>
+    (() => {
+      const v = new URLSearchParams(location.search).get("v");
+      const byModule = v === "2";
+      document.documentElement.dataset.view = byModule ? "modules" : "sessions";
+
+      const KEY = "sherling-tutoring-foshan-v1";
+      const state = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } })();
+      const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+      document.querySelectorAll("input[data-done]").forEach((el) => {
+        const k = "done-" + el.dataset.done;
+        el.checked = !!state[k];
+        el.addEventListener("change", () => { state[k] = el.checked; save(); updateProgress(); });
+      });
+      document.querySelectorAll("textarea[data-note]").forEach((el) => {
+        const k = "note-" + el.dataset.note;
+        el.value = state[k] || "";
+        let t = 0;
+        el.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { state[k] = el.value; save(); }, 400); });
+        el.addEventListener("blur", () => { state[k] = el.value; save(); });
+      });
+
+      const bar = document.createElement("div");
+      bar.className = "tprogress";
+      bar.innerHTML = '<span class="tp-text"></span><span class="tp-bar"><i></i></span>';
+      document.querySelector(".lede")?.after(bar);
+      const updateProgress = () => {
+        const all = [...document.querySelectorAll("input[data-done]")];
+        const done = all.filter((x) => x.checked).length;
+        bar.querySelector(".tp-text").textContent = `已完成 ${done} / ${all.length} 节`;
+        bar.querySelector("i").style.width = (all.length ? (done / all.length) * 100 : 0) + "%";
+      };
+      updateProgress();
+
+      document.querySelectorAll(".dp-toggle").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const box = document.getElementById("prompt-" + btn.dataset.prompt);
+          if (!box) return;
+          box.hidden = !box.hidden;
+          btn.setAttribute("aria-expanded", String(!box.hidden));
+        });
+      });
+      document.querySelectorAll(".dp-copy").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const pre = document.querySelector(`#prompt-${btn.dataset.copy} .dp-text`);
+          if (!pre) return;
+          try { await navigator.clipboard.writeText(pre.textContent.trim()); btn.textContent = "已复制"; }
+          catch {
+            const r = document.createRange(); r.selectNodeContents(pre);
+            const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+            btn.textContent = "已选中";
+          }
+          setTimeout(() => { btn.textContent = "复制"; }, 1500);
+        });
+      });
+      const sw = document.getElementById("viewswitch");
+      if (sw) {
+        const links = [...sw.querySelectorAll("a")];
+        (byModule ? links[1] : links[0])?.classList.add("on");
+      }
+    })();
+  </script>
+
+  <style is:global>
+    .tut { padding-top: 36px; max-width: 62em; }
+    .tut .kicker { font-family: var(--serif); letter-spacing: 0.14em; font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; }
+    .tut h1 { font-family: var(--serif); font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.18; margin: 0 0 18px; letter-spacing: 0.01em; }
+    .tut .lede { max-width: 40em; color: #3a362f; margin: 0 0 18px; }
+    .viewswitch { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 6px 0 26px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .viewswitch a { text-decoration: none; color: var(--muted); border-bottom: 1px solid transparent; padding-bottom: 2px; }
+    .viewswitch a.on { color: var(--accent); border-color: var(--accent); }
+    .viewhint { color: var(--muted); font-size: 0.76rem; margin-left: auto; }
+    .tprogress { display: flex; align-items: center; gap: 12px; margin: 0 0 30px; color: var(--muted); font-size: 0.82rem; }
+    .tprogress .tp-bar { flex: 1; max-width: 260px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+    .tprogress .tp-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
+    .mtitle { font-family: var(--serif); font-size: 0.86rem; letter-spacing: 0.16em; color: var(--muted); margin: 34px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+    html[data-view="sessions"] .mtitle { display: none; }
+    html[data-view="sessions"] .tmodule { margin: 0; }
+    .tsession { border-bottom: 1px solid var(--line); padding: 18px 0 20px; }
+    .tsession header { display: flex; gap: 14px; align-items: baseline; color: var(--muted); font-size: 0.8rem; }
+    .tn { color: var(--accent); font-family: var(--serif); letter-spacing: 0.06em; }
+    .tmod { margin-left: auto; font-size: 0.74rem; }
+    .tsession h3 { font-family: var(--serif); font-size: 1.12rem; margin: 8px 0 10px; }
+    .tsession dl { margin: 0 0 10px; display: grid; grid-template-columns: 3.2em 1fr; gap: 4px 10px; }
+    .tsession dt { color: var(--muted); font-size: 0.8rem; }
+    .tsession dd { margin: 0; font-size: 0.92rem; color: #33302b; }
+    .tsession dd ul { margin: 0; padding-left: 1.1em; }
+    .trow { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 6px 0 4px; }
+    .tcheck { display: inline-flex; gap: 6px; align-items: center; font-size: 0.84rem; color: var(--muted); }
+    .tcheck input { width: 16px; height: 16px; accent-color: var(--accent); }
+    .dp-toggle { appearance: none; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 0.82rem; color: var(--accent); cursor: pointer; }
+    .dp-box { background: #f3ede0; border-left: 2px solid var(--accent); padding: 10px 14px; margin: 8px 0 10px; }
+    .dp-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.76rem; margin-bottom: 6px; }
+    .dp-copy { appearance: none; border: 1px solid var(--line); background: #fffdf8; padding: 1px 8px; font: inherit; font-size: 0.74rem; cursor: pointer; }
+    .dp-text { margin: 0; white-space: pre-wrap; font-family: var(--serif); font-size: 0.85rem; line-height: 1.75; color: #2c2924; }
+    .tnote { display: block; margin-top: 8px; }
+    .tnote span { color: var(--muted); font-size: 0.76rem; letter-spacing: 0.06em; }
+    .tnote-ta { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 0.85rem; padding: 6px 8px; border: 1px dashed var(--line); background: transparent; color: #33302b; resize: vertical; }
+  </style>
+</Editorial>

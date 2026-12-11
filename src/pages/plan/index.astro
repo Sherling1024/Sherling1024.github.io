@@ -1,0 +1,130 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import { site } from "../../data/content";
+import tutNow from "../../data/tutoring-now.json";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<Editorial
+  title={`计划 | ${site.title}`}
+  description="两份计划：嵌入式 Linux 七天入门、佛山初三数学家教。"
+  kind="custom"
+  wide
+  active="plan"
+>
+  <div class="plans">
+    <p class="kicker">学习计划 · 两份</p>
+    <h1>计划</h1>
+    <p class="lede">一份在推进，一份在备课。点进去看每天的安排、提示词和笔记。</p>
+
+    <div class="pcards">
+      <a class="pcard" href={`${base}/plan/embedded-linux-7days/`}>
+        <span class="pk">7 天 · WSL 路线</span>
+        <h2>嵌入式 Linux 七天入门</h2>
+        <p class="pd">每天 2 小时，用 WSL 替代虚拟机，从命令行一路到登录开发板。</p>
+        <p class="pm" id="linux-progress"><span class="pm-label">进度</span><span class="pm-val">读取中…</span></p>
+      </a>
+
+      <a class="pcard" href={`${base}/plan/foshan-tutoring/`}>
+        <span class="pk">每周六 2 小时 · 到 1 月</span>
+        <h2>佛山家教：初三数学提分</h2>
+        <p class="pd">按课次推进：目标、课堂安排、作业、备课提示词与教学手记。</p>
+        <p class="pm"><span class="pm-label">目前作业进度</span><span class="now-edit" id="tut-now" contenteditable="false">{tutNow.text || "点这里填写…"}</span><span class="now-hint" id="tut-hint"></span></p>
+      </a>
+    </div>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const REPO = "Sherling1024/Sherling1024.github.io";
+      const TOKEN_KEY = "sherling_gh_token";
+
+      // 1) Linux 进度：公开的 plan-state 文件（只读、匿名可见）
+      fetch(`https://raw.githubusercontent.com/${REPO}/main/plan-state/embedded-linux-7days.json?t=${Date.now()}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const box = document.getElementById("linux-progress");
+          if (!box) return;
+          const chk = d && d.chk ? Object.values(d.chk) : [];
+          const done = chk.filter((x) => x && x.v).length;
+          box.querySelector(".pm-val").textContent = chk.length
+            ? `已勾选 ${done} 项 / 共 ${chk.length} 项`
+            : "尚未同步进度";
+        })
+        .catch(() => {
+          const box = document.getElementById("linux-progress");
+          if (box) box.querySelector(".pm-val").textContent = "进度读取失败";
+        });
+
+      // 2) 家教进度：页面内直接改，写回仓库 src/data/tutoring-now.json
+      const el = document.getElementById("tut-now");
+      const hint = document.getElementById("tut-hint");
+      if (!el) return;
+      const PATH = "src/data/tutoring-now.json";
+      const tok = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
+      const b64d = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, "")), (c) => c.charCodeAt(0)));
+      const b64e = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+      let sha = "";
+      const api = (method, body) =>
+        fetch(`https://api.github.com/repos/${REPO}/contents/${PATH}`, {
+          method,
+          headers: { Authorization: `Bearer ${tok()}`, Accept: "application/vnd.github+json" },
+          body: body ? JSON.stringify(body) : undefined,
+        });
+      let timer = 0;
+      const say = (t) => { hint.textContent = t; clearTimeout(timer); timer = setTimeout(() => (hint.textContent = ""), 2600); };
+
+      el.addEventListener("focus", () => {
+        el.classList.add("editing");
+        if (el.textContent === "点这里填写…") el.textContent = "";
+        document.execCommand("selectAll", false, null);
+      });
+      const commit = async () => {
+        if (!el.classList.contains("editing")) return;
+        el.classList.remove("editing");
+        const text = el.textContent.trim();
+        if (!text) { el.textContent = "点这里填写…"; return; }
+        if (!tok()) { say("还没连接 GitHub，先到设置里填一次"); return; }
+        try {
+          const g = await api("GET");
+          const j = g.ok ? await g.json() : null;
+          sha = j ? j.sha : sha;
+          const payload = JSON.stringify({ text, updated: new Date().toISOString() }, null, 2) + "\n";
+          const put = (s) =>
+            api("PUT", { message: `chore: 家教进度 ${text}`, content: b64e(payload), sha: s, branch: "main" });
+          let r = await put(sha);
+          if (r.status === 409) { const g2 = await api("GET"); sha = (await g2.json()).sha; r = await put(sha); }
+          say(r.ok ? "已保存，约 1 分钟生效" : `保存失败（${r.status}）`);
+          if (r.ok) el.textContent = text;
+        } catch {
+          say("保存失败，检查网络后重试");
+        }
+      };
+      el.addEventListener("blur", commit);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); el.blur(); }
+        if (e.key === "Escape") { el.textContent = "点这里填写…"; el.blur(); }
+      });
+    })();
+  </script>
+
+  <style is:global>
+    .plans { padding-top: 40px; }
+    .plans .kicker { font-family: var(--serif); letter-spacing: 0.14em; font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; }
+    .plans h1 { font-family: var(--serif); font-size: clamp(2.2rem, 3.4vw, 3rem); margin: 0 0 16px; }
+    .plans .lede { max-width: 38em; color: #3a362f; margin: 0 0 40px; }
+    .pcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+    .pcard { display: block; text-decoration: none; color: inherit; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 22px 0 24px; }
+    .pcard + .pcard { }
+    .pk { display: block; font-family: var(--serif); font-size: 0.74rem; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 8px; }
+    .pcard h2 { font-family: var(--serif); font-size: 1.34rem; margin: 0 0 8px; text-transform: none; letter-spacing: 0.01em; font-weight: 500; color: var(--ink); }
+    .pcard .pd { margin: 0 0 14px; color: #4a463f; font-size: 0.9rem; }
+    .pm { margin: 0; font-size: 0.8rem; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .pm-label { letter-spacing: 0.08em; }
+    .now-edit { color: var(--ink); border-bottom: 1px dashed var(--line); border-radius: 2px; padding: 0 2px; outline: none; cursor: text; }
+    .now-edit.editing { border-bottom-color: var(--accent); color: var(--accent); }
+    .now-hint { color: var(--accent); font-size: 0.74rem; }
+    @media (max-width: 860px) { .pcards { grid-template-columns: 1fr; gap: 0; } }
+  </style>
+</Editorial>
