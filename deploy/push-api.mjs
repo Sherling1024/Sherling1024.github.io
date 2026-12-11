@@ -63,6 +63,21 @@ for (const path of files) {
 
 const remoteHead = await api("GET", `/repos/${REPO}/git/ref/heads/${BRANCH}`);
 const parent = remoteHead.object.sha;
+
+// 防覆盖：远端如果比上次同步时更新（比如手机上改过「现在」），必须停下，
+// 否则用本地旧树整树覆盖会把别人的提交冲掉。
+const BASE_FILE = ".git/api-base";
+let base = "";
+try { base = fs.readFileSync(BASE_FILE, "utf8").trim(); } catch {}
+if (base && base !== parent) {
+  console.error(`远端已有新提交（${base.slice(0, 7)} → ${parent.slice(0, 7)}），可能来自手机端；已停止，避免覆盖。`);
+  console.error("等 github.com 可访问时先 git fetch && git rebase origin/main，再重推。");
+  process.exit(4);
+}
+if (!base && process.env.LOCAL_TREE && process.env.LOCAL_TREE !== (await api("GET", `/repos/${REPO}/git/commits/${parent}`)).tree.sha) {
+  console.error("本地没有同步基线且本地树与远端不同，已停止，避免覆盖远端改动。");
+  process.exit(4);
+}
 const tree = await api("POST", `/repos/${REPO}/git/trees`, { tree: blobs });
 console.log(`tree ${tree.sha} (local ${process.env.LOCAL_TREE || "?"})`);
 
@@ -81,3 +96,5 @@ console.log(`commit ${commit.sha}`);
 
 await api("PATCH", `/repos/${REPO}/git/refs/heads/${BRANCH}`, { sha: commit.sha, force: false });
 console.log(`ref ${BRANCH} -> ${commit.sha} (was ${parent})`);
+fs.writeFileSync(BASE_FILE, commit.sha);
+console.log(`base ${BASE_FILE} -> ${commit.sha.slice(0, 7)}`);
