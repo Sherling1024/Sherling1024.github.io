@@ -1,6 +1,17 @@
 {
   "posts": [
     {
+      "slug": "post-20261211",
+      "title": "埋坑",
+      "date": "2026-12-11",
+      "tags": [
+        "待办"
+      ],
+      "excerpt": "这里放放平常能用DeepSeek Harness实现的一些想法",
+      "format": "markdown",
+      "body": "第一个🕳️  建设属于自己的个人网盘\n第二个🕳️  给同学的圣诞树礼物"
+    },
+    {
       "slug": "post-20261210",
       "title": "用 VSCode 把本地改动发到 GitHub Pages",
       "date": "2026-12-10",
