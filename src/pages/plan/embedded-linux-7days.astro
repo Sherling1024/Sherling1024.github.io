@@ -248,7 +248,7 @@ const faqs = [
         </nav>
       </header>
 
-      <nav class="mtoc" id="mtoc" data-v="1" aria-label="手机目录">
+      <nav class="mtoc" id="mtoc" aria-label="手机目录">
         <button type="button" class="mtoc-btn" id="mtoc-btn" aria-expanded="false" aria-controls="mtoc-panel">
           目录 <span class="mtoc-caret">▾</span>
         </button>
@@ -558,10 +558,6 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
 
       <footer class="site-foot">
         <span>{site.footer}</span>
-        <span class="themes">
-          <a href="/about/">关于</a>
-          <a href="/writings/">文章</a>
-        </span>
       </footer>
     </div>
 
@@ -1078,46 +1074,37 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
           await navigator.clipboard.writeText(text);
           toast("已复制提示词");
         } catch {
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          ta.style.cssText = "position:fixed;top:0;left:-9999px";
-          document.body.appendChild(ta);
-          ta.select();
-          ta.select();
-          const ok = document.execCommand("copy");
-          document.body.removeChild(ta);
-          if (!ok) {
-            const range = document.createRange();
-            range.selectNodeContents(pre);
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(range);
-          }
-          toast(ok ? "已复制提示词" : "已选中，按 Ctrl+C 复制");
+          const range = document.createRange();
+          range.selectNodeContents(pre);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          toast("已选中，按 Ctrl+C 复制");
         }
       });
     });
 
-    // 手机目录：?toc=1|2|3 切换样式
+    // 手机目录：折叠条
     const mtoc = document.getElementById("mtoc");
-    if (mtoc) {
-      const v = new URLSearchParams(location.search).get("toc");
-      if (v === "2" || v === "3") mtoc.dataset.v = v;
-      const mbtn = document.getElementById("mtoc-btn");
-      const mpanel = document.getElementById("mtoc-panel");
-      if (mtoc.dataset.v === "2" && mpanel) mpanel.hidden = false;
-      mbtn?.addEventListener("click", () => {
-        if (!mpanel) return;
-        mpanel.hidden = !mpanel.hidden;
-        mbtn.setAttribute("aria-expanded", String(!mpanel.hidden));
-      });
-      mpanel?.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => {
-        if (mtoc.dataset.v !== "2") {
-          mpanel.hidden = true;
-          mbtn?.setAttribute("aria-expanded", "false");
-        }
-      }));
-    }
+    const mbtn = document.getElementById("mtoc-btn");
+    const mpanel = document.getElementById("mtoc-panel");
+    const closePanel = () => {
+      if (!mpanel) return;
+      mpanel.hidden = true;
+      mbtn?.setAttribute("aria-expanded", "false");
+    };
+    mbtn?.addEventListener("click", () => {
+      if (!mpanel) return;
+      mpanel.hidden = !mpanel.hidden;
+      mbtn.setAttribute("aria-expanded", String(!mpanel.hidden));
+    });
+    document.addEventListener("click", (e) => {
+      if (!mtoc || !mpanel || mpanel.hidden) return;
+      if (!mtoc.contains(e.target)) closePanel();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePanel();
+    });
 
     const links = [...document.querySelectorAll(".side a[href^='#'], .mtoc-panel a[href^='#']")];
     links.forEach((a) => {
@@ -1127,6 +1114,7 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
         if (!t) return;
         e.preventDefault();
         if (a.dataset.day) openPrompt(a.dataset.day);
+        closePanel();
         t.scrollIntoView({ behavior: "smooth", block: "start" });
         history.replaceState(null, "", "#" + id);
       });
@@ -1190,14 +1178,9 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
     .mtoc-panel { position: absolute; left: 0; right: 0; top: 100%; background: #fbf9f4; z-index: 30; border-bottom: 1px solid var(--line); box-shadow: 0 14px 28px rgba(30, 27, 22, 0.10); padding: 6px 2px 10px; display: flex; flex-direction: column; gap: 1px; max-height: 62vh; overflow-y: auto; }
     .mtoc-panel a { padding: 6px 2px 6px 10px; color: var(--muted); text-decoration: none; font-size: 0.86rem; border-left: 2px solid transparent; }
     .mtoc-panel a.on { color: var(--ink); border-left-color: var(--accent); }
-    .mtoc[data-v="2"] .mtoc-btn { display: none; }
-    .mtoc[data-v="2"] .mtoc-panel { flex-direction: row; overflow-x: auto; gap: 14px; white-space: nowrap; padding: 8px 2px; }
-    .mtoc[data-v="2"] .mtoc-panel a { border-left: 0; padding: 2px 0; border-bottom: 2px solid transparent; }
-    .mtoc[data-v="2"] .mtoc-panel a.on { border-bottom-color: var(--accent); }
-    .mtoc[data-v="3"] { position: fixed; right: 14px; bottom: 18px; top: auto; left: auto; margin: 0; z-index: 40; }
-    .mtoc[data-v="3"] .mtoc-btn { width: auto; background: var(--ink); color: #fbf9f4; border: 0; border-radius: 22px; padding: 9px 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
-    .mtoc[data-v="3"] .mtoc-caret { color: #c9c2b4; }
-    .mtoc[data-v="3"] .mtoc-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 60vh; overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.12); padding: 12px 16px 20px; }
+
+
+
   }
   @media (max-width: 1180px) {
     .layout { grid-template-columns: minmax(0, 1fr); }

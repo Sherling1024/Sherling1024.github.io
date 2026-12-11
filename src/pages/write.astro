@@ -31,12 +31,9 @@ const BRANCH = "main";
       </header>
 
       <h1>写文章</h1>
-      <p class="hint">
-        写在这里直接存进仓库，约 1 分钟自动上线。手机、电脑都能用，各自在「设置」里连接一次即可。
-      </p>
 
       <section class="card" id="auth-card">
-        <h2>1. 连接 GitHub</h2>
+        <h2>连接 GitHub</h2>
         <div id="auth-connected" hidden></div>
         <div id="auth-form">
           <p class="small">
@@ -50,7 +47,7 @@ const BRANCH = "main";
       </section>
 
       <section class="card" id="editor-card">
-        <h2>2. 内容</h2>
+        <h2>内容</h2>
         <div class="row">
           <label class="field">
             <span>标题</span>
@@ -90,7 +87,7 @@ const BRANCH = "main";
       </section>
 
       <section class="card">
-        <h2>3. 已有文章</h2>
+        <h2>已有文章</h2>
         <p class="small muted" id="list-note">连接后会从仓库读取最新列表。</p>
         <ul class="posts" id="post-list"></ul>
       </section>
