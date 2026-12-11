@@ -1,6 +1,13 @@
-import data from "./posts.json";
 import nowData from "./now.json";
 import { renderMarkdown } from "../lib/markdown";
+
+// 每篇文章一个 Markdown 文件：src/content/posts/<slug>.md
+// 站点编辑器 /write/ 只改/建单个文件，任何一次发布都不会顺带覆盖别的文章。
+const files = import.meta.glob("../content/posts/*.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
 
 export type PostFormat = "html" | "markdown";
 
@@ -24,25 +31,57 @@ export type Post = {
   body: string; // 渲染后的 HTML
 };
 
-// posts.json 由站内编辑器 /write/ 直接改写（GitHub Contents API），
-// 它是唯一的内容源；这里只做校验 + 渲染。
-function normalize(raw: RawPost): Post {
-  const format: PostFormat = raw.format === "markdown" ? "markdown" : "html";
-  const tags = Array.isArray(raw.tags) ? raw.tags.filter(Boolean) : [];
+function unquote(v: string): string {
+  const s = v.trim();
+  if (s.startsWith('"') && s.endsWith('"')) {
+    try { return JSON.parse(s); } catch { return s.slice(1, -1); }
+  }
+  return s;
+}
+
+// 极简 frontmatter：--- 包住的 key: value，tags 支持逗号或 [a, b]
+function splitFrontmatter(raw: string): { meta: Record<string, string>; body: string } {
+  const text = raw.replace(/\r\n/g, "\n");
+  if (!text.startsWith("---\n")) return { meta: {}, body: text };
+  const end = text.indexOf("\n---", 4);
+  if (end < 0) return { meta: {}, body: text };
+  const head = text.slice(4, end);
+  const body = text.slice(end + 4).replace(/^\n/, "");
+  const meta: Record<string, string> = {};
+  for (const line of head.split("\n")) {
+    const i = line.indexOf(":");
+    if (i > 0) meta[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+  }
+  return { meta, body };
+}
+
+function parseTags(v: string | undefined): string[] {
+  if (!v) return [];
+  const s = v.trim().replace(/^\[|\]$/g, "");
+  return s.split(/[,，]/).map((x) => unquote(x)).filter(Boolean);
+}
+
+function normalize(slug: string, raw: string): Post {
+  const { meta, body } = splitFrontmatter(raw);
+  const date = unquote(meta.date || "").slice(0, 10);
   return {
-    slug: String(raw.slug || "").trim(),
-    title: String(raw.title || "无标题").trim(),
-    date: String(raw.date || "").slice(0, 10),
-    tags,
-    excerpt: String(raw.excerpt || "").trim(),
-    format,
-    body: format === "markdown" ? renderMarkdown(raw.body) : String(raw.body || ""),
+    slug,
+    title: unquote(meta.title || "无标题"),
+    date,
+    tags: parseTags(meta.tags),
+    excerpt: unquote(meta.excerpt || ""),
+    format: "markdown",
+    body: renderMarkdown(body.trim()),
   };
 }
 
-export const posts: Post[] = (data.posts as RawPost[])
-  .filter((p) => p && p.slug)
-  .map(normalize);
+export const posts: Post[] = Object.entries(files)
+  .map(([path, raw]) => {
+    const slug = path.split("/").pop()!.replace(/\.md$/, "");
+    return normalize(slug, raw);
+  })
+  .filter((p) => p.slug && p.date)
+  .sort((a, b) => (a.date < b.date ? 1 : -1));
 
 export const site = {
   name: "Sherling's website",

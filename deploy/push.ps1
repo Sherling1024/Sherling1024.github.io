@@ -30,6 +30,17 @@ if (Test-Path 'D:\Program Files\Git\cmd\git.exe') { $git = 'D:\Program Files\Git
 
 Push-Location $root
 try {
+  # 先对齐远端：手机上写过文章时本地可能是旧的，直接提交会把远端的文章覆盖掉。
+  $ErrorActionPreference = 'Continue'
+  & $git fetch origin main 2>&1 | Out-Null
+  $behind = (& $git rev-list --count 'HEAD..origin/main' 2>&1 | Out-String).Trim()
+  if ($behind -match '^[0-9]+$' -and [int]$behind -gt 0) {
+    $mergeOut = (& $git merge --ff-only origin/main 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw ("本地落后远端 " + $behind + " 个提交且无法快进合并，请手动处理：`n" + $mergeOut) }
+    Write-Output ("pulled " + $behind + " commit(s) from origin/main")
+  }
+  $ErrorActionPreference = 'Stop'
+
   & $git add -A
   $msgFile = Join-Path $env:TEMP ('site-msg-' + [guid]::NewGuid().ToString('N') + '.txt')
   [IO.File]::WriteAllText($msgFile, $Message, (New-Object Text.UTF8Encoding($false)))

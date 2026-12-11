@@ -27,6 +27,17 @@ $git = 'git'
 if (Test-Path 'D:\Program Files\Git\cmd\git.exe') { $git = 'D:\Program Files\Git\cmd\git.exe' }
 Push-Location $root
 try {
+  # 先对齐远端，避免用旧树覆盖手机端刚写的文章
+  $ErrorActionPreference = 'Continue'
+  & $git fetch origin main 2>&1 | Out-Null
+  $behind = (& $git rev-list --count 'HEAD..origin/main' 2>&1 | Out-String).Trim()
+  if ($behind -match '^[0-9]+$' -and [int]$behind -gt 0) {
+    $mergeOut = (& $git merge --ff-only origin/main 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw ("本地落后远端 " + $behind + " 个提交且无法快进合并：`n" + $mergeOut) }
+    Write-Output ("pulled " + $behind + " commit(s) from origin/main")
+  }
+  $ErrorActionPreference = 'Stop'
+
   # Node cannot spawn git inside this sandbox (EPERM), so precompute inputs here.
   New-Item -ItemType Directory -Force -Path (Join-Path $root '.tmp') | Out-Null
   & $git ls-files | Set-Content -Encoding ASCII (Join-Path $root '.tmp/files.txt')
