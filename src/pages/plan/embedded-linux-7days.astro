@@ -1187,7 +1187,7 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
     .mtoc-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; appearance: none; background: rgba(251, 249, 244, 0.96); border: 0; border-bottom: 1px solid var(--line); padding: 10px 2px; font: inherit; font-size: 0.9rem; color: var(--ink); letter-spacing: 0.06em; }
     .mtoc-caret { color: var(--muted); font-size: 0.7rem; }
     .mtoc-panel[hidden] { display: none; }
-    .mtoc-panel { background: rgba(251, 249, 244, 0.98); border-bottom: 1px solid var(--line); padding: 6px 2px 10px; display: flex; flex-direction: column; gap: 1px; }
+    .mtoc-panel { position: absolute; left: 0; right: 0; top: 100%; background: #fbf9f4; z-index: 30; border-bottom: 1px solid var(--line); box-shadow: 0 14px 28px rgba(30, 27, 22, 0.10); padding: 6px 2px 10px; display: flex; flex-direction: column; gap: 1px; max-height: 62vh; overflow-y: auto; }
     .mtoc-panel a { padding: 6px 2px 6px 10px; color: var(--muted); text-decoration: none; font-size: 0.86rem; border-left: 2px solid transparent; }
     .mtoc-panel a.on { color: var(--ink); border-left-color: var(--accent); }
     .mtoc[data-v="2"] .mtoc-btn { display: none; }
