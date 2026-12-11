@@ -46,7 +46,7 @@ const pageTitle =
         </nav>
       </header>
 
-      <main>
+      <main class={kind === "home" ? "main-home" : undefined}>
         {kind === "home" && (
           <div class="home-grid">
             <section class="hero">
@@ -151,6 +151,9 @@ const pageTitle =
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
     background: var(--paper);
     color: var(--ink);
     font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
@@ -161,7 +164,9 @@ const pageTitle =
   }
   a { color: inherit; text-decoration: none; }
   /* 流式容器：窗口多宽都连续缩放，不靠断点跳变 */
-  .wrap { width: min(1680px, 100% - clamp(24px, 15.2vw, 243px)); margin: 0 auto; }
+  .wrap { width: min(1680px, 100% - clamp(24px, 15.2vw, 243px)); margin: 0 auto; flex: 1 0 auto; display: flex; flex-direction: column; }
+  main { flex: 1 0 auto; display: flex; flex-direction: column; }
+  main.main-home { justify-content: center; }
 
   .site-head {
     display: flex;
@@ -180,11 +185,11 @@ const pageTitle =
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
     gap: clamp(20px, 3vw, 52px);
-    align-items: start;
+    align-items: stretch;
   }
   .home-grid .hero { padding: clamp(12px, 1.6vw, 26px) 0 clamp(8px, 1.2vw, 16px); }
   .home-grid .lede { max-width: 22em; }
-  .home-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.8vw, 26px); }
+  .home-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.8vw, 26px); align-content: start; }
   .home-grid .row, .home-side .list { min-width: 0; }
   .home-grid .row p, .home-grid .row h3 { overflow-wrap: anywhere; }
   /* 窄屏（半屏）首页收起第三篇，尽量保持一页 */
