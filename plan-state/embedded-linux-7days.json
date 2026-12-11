@@ -25,8 +25,8 @@
     },
     "d2": {
       "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n—— ls -l： -l参数表示long format “长格式” ，这句指令的意思是：用长格式列出目录内容。长格式解析见笔记（给出链接@......@）\n—— ls -la：a代表包括隐藏文件\ncd ：Change Directory 切换目录",
-      "t": 1796994325071
+      "t": 1796994330639
     }
   },
-  "updatedAt": "2026-12-11T13:05:27.573Z"
+  "updatedAt": "2026-12-11T13:05:33.149Z"
 }
