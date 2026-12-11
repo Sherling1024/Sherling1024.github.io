@@ -40,22 +40,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       const REPO = "Sherling1024/Sherling1024.github.io";
       const TOKEN_KEY = "sherling_gh_token";
 
-      // 1) Linux 进度：公开的 plan-state 文件（只读、匿名可见）
-      fetch(`https://raw.githubusercontent.com/${REPO}/main/plan-state/embedded-linux-7days.json?t=${Date.now()}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          const box = document.getElementById("linux-progress");
-          if (!box) return;
-          const chk = d && d.chk ? Object.values(d.chk) : [];
-          const done = chk.filter((x) => x && x.v).length;
-          box.querySelector(".pm-val").textContent = chk.length
-            ? `已勾选 ${done} 项 / 共 ${chk.length} 项`
-            : "尚未同步进度";
-        })
-        .catch(() => {
-          const box = document.getElementById("linux-progress");
-          if (box) box.querySelector(".pm-val").textContent = "进度读取失败";
-        });
+      // 1) Linux 进度：读本机同一份 localStorage（不依赖外网，raw.githubusercontent 在国内常不可达）
+      (() => {
+        const box = document.getElementById("linux-progress");
+        if (!box) return;
+        let st = {};
+        try { st = JSON.parse(localStorage.getItem("sherling-plan-embedded-linux-7d") || "{}"); } catch {}
+        const chk = st && st.chk ? Object.values(st.chk) : [];
+        const done = chk.filter((x) => x && x.v).length;
+        box.querySelector(".pm-val").textContent = chk.length ? `已勾选 ${done} 项（本机）` : "点进去开始勾选 →";
+      })();
 
       // 2) 家教进度：页面内直接改，写回仓库 src/data/tutoring-now.json
       const el = document.getElementById("tut-now");
