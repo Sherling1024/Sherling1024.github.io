@@ -248,6 +248,20 @@ const faqs = [
         </nav>
       </header>
 
+      <nav class="mtoc" id="mtoc" data-v="1" aria-label="手机目录">
+        <button type="button" class="mtoc-btn" id="mtoc-btn" aria-expanded="false" aria-controls="mtoc-panel">
+          目录 <span class="mtoc-caret">▾</span>
+        </button>
+        <div class="mtoc-panel" id="mtoc-panel" hidden>
+          <a href="#b1">两条黄金标准</a>
+          <a href="#b2">AI 能替你做什么</a>
+          <a href="#b5">总览</a>
+          <a href="#b3">每天收工前</a>
+          <a href="#b4">每日安排</a>
+          {days.map((d) => <a href={"#" + d.id} data-day={d.id}>{d.num}</a>)}
+        </div>
+      </nav>
+
       <div class="layout">
         <aside class="side" aria-label="目录">
           <p class="side-title">目录</p>
@@ -1084,7 +1098,28 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
       });
     });
 
-    const links = [...document.querySelectorAll(".side a[href^='#']")];
+    // 手机目录：?toc=1|2|3 切换样式
+    const mtoc = document.getElementById("mtoc");
+    if (mtoc) {
+      const v = new URLSearchParams(location.search).get("toc");
+      if (v === "2" || v === "3") mtoc.dataset.v = v;
+      const mbtn = document.getElementById("mtoc-btn");
+      const mpanel = document.getElementById("mtoc-panel");
+      if (mtoc.dataset.v === "2" && mpanel) mpanel.hidden = false;
+      mbtn?.addEventListener("click", () => {
+        if (!mpanel) return;
+        mpanel.hidden = !mpanel.hidden;
+        mbtn.setAttribute("aria-expanded", String(!mpanel.hidden));
+      });
+      mpanel?.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => {
+        if (mtoc.dataset.v !== "2") {
+          mpanel.hidden = true;
+          mbtn?.setAttribute("aria-expanded", "false");
+        }
+      }));
+    }
+
+    const links = [...document.querySelectorAll(".side a[href^='#'], .mtoc-panel a[href^='#']")];
     links.forEach((a) => {
       a.addEventListener("click", (e) => {
         const id = a.getAttribute("href").slice(1);
@@ -1146,6 +1181,24 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
   .side a.on { color: var(--ink); border-left-color: var(--accent); background: rgba(176, 42, 42, 0.04); }
   .side-sub { margin-top: 10px; display: flex; flex-direction: column; }
   .side-sub a { font-size: 0.78rem; padding-left: 22px; }
+  .mtoc { display: none; }
+  @media (max-width: 1180px) {
+    .mtoc { display: block; position: sticky; top: 0; z-index: 20; margin: 0 0 8px; }
+    .mtoc-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; appearance: none; background: rgba(251, 249, 244, 0.96); border: 0; border-bottom: 1px solid var(--line); padding: 10px 2px; font: inherit; font-size: 0.9rem; color: var(--ink); letter-spacing: 0.06em; }
+    .mtoc-caret { color: var(--muted); font-size: 0.7rem; }
+    .mtoc-panel[hidden] { display: none; }
+    .mtoc-panel { background: rgba(251, 249, 244, 0.98); border-bottom: 1px solid var(--line); padding: 6px 2px 10px; display: flex; flex-direction: column; gap: 1px; }
+    .mtoc-panel a { padding: 6px 2px 6px 10px; color: var(--muted); text-decoration: none; font-size: 0.86rem; border-left: 2px solid transparent; }
+    .mtoc-panel a.on { color: var(--ink); border-left-color: var(--accent); }
+    .mtoc[data-v="2"] .mtoc-btn { display: none; }
+    .mtoc[data-v="2"] .mtoc-panel { flex-direction: row; overflow-x: auto; gap: 14px; white-space: nowrap; padding: 8px 2px; }
+    .mtoc[data-v="2"] .mtoc-panel a { border-left: 0; padding: 2px 0; border-bottom: 2px solid transparent; }
+    .mtoc[data-v="2"] .mtoc-panel a.on { border-bottom-color: var(--accent); }
+    .mtoc[data-v="3"] { position: fixed; right: 14px; bottom: 18px; top: auto; left: auto; margin: 0; z-index: 40; }
+    .mtoc[data-v="3"] .mtoc-btn { width: auto; background: var(--ink); color: #fbf9f4; border: 0; border-radius: 22px; padding: 9px 16px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+    .mtoc[data-v="3"] .mtoc-caret { color: #c9c2b4; }
+    .mtoc[data-v="3"] .mtoc-panel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 60vh; overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.12); padding: 12px 16px 20px; }
+  }
   @media (max-width: 1180px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
     .layout > main { grid-column: 1; }
