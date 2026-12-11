@@ -24,9 +24,9 @@
       "t": 0
     },
     "d2": {
-      "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n—— ls -l： -l参数表示long format “长格式” ，这句指令的意思是：用长格式列出目录内容\n",
-      "t": 1796993639161
+      "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n—— ls -l： -l参数表示long format “长格式” ，这句指令的意思是：用长格式列出目录内容。长格式解析见笔记（给出链接@@）\n",
+      "t": 1796993661235
     }
   },
-  "updatedAt": "2026-12-11T12:54:01.666Z"
+  "updatedAt": "2026-12-11T12:54:23.741Z"
 }
