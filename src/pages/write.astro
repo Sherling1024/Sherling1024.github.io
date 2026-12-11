@@ -32,7 +32,7 @@ const BRANCH = "main";
 
       <h1>写文章</h1>
 
-      <section class="card" id="auth-card">
+      <section class="card" id="auth-card" hidden>
         <h2>连接 GitHub</h2>
         <div id="auth-connected" hidden></div>
         <div id="auth-form">
@@ -589,7 +589,20 @@ const BRANCH = "main";
     if (saved) {
       state.token = saved;
       whoAmI().then((login) => { setConnected(login); loadPosts(); })
-        .catch(() => { localStorage.removeItem(TOKEN_KEY); state.token = ""; setConnected(""); });
+        .catch((e) => {
+          // 只有明确的鉴权失败才清 token；网络抖动/超时保留 token，避免下次又看到「第 1 步」
+          if (e && [401, 403, 404].includes(e.status)) {
+            localStorage.removeItem(TOKEN_KEY);
+            state.token = "";
+            setConnected("");
+          } else {
+            const st = $("status");
+            st.hidden = false;
+            st.innerHTML = '<a href="#" id="retry-conn">连接失败 · 重试</a>';
+            const retry = $("retry-conn");
+            if (retry) retry.onclick = (ev) => { ev.preventDefault(); connect(); };
+          }
+        });
     }
   }
 

@@ -77,7 +77,7 @@ const pageTitle =
                 <p class="now-line" id="now-line">
                   <span class="now-k">现在</span>
                   {now.items.map((it, i) => (
-                    <span class="now-item">{i > 0 ? " · " : " "}{it.label}：<span class="now-text" tabindex="0" spellcheck="false" data-label={it.label} data-index={i}>{it.text}</span></span>
+                    <span class="now-item">{i > 0 && <span class="now-sep"> · </span>}{it.label}：<span class="now-text" tabindex="0" spellcheck="false" data-label={it.label} data-index={i}>{it.text}</span></span>
                   ))}
                   <span class="now-hint" id="now-hint" role="status"></span>
                 </p>
@@ -387,6 +387,14 @@ const pageTitle =
     .home-grid .hero h1 { font-size: clamp(2rem, 2.9vw, 3.2rem); line-height: 1.24; }
   }
   .now-line { margin: 14px 0 0; font-size: 0.84rem; color: var(--muted); letter-spacing: 0.02em; }
+  .now-sep { white-space: pre; }
+  @media (max-width: 640px) {
+    .now-line { display: flex; flex-direction: column; gap: 5px; }
+    .now-sep { display: none; }
+    .now-line .now-k { margin-bottom: 1px; }
+    .now-line .now-item { display: block; }
+    .now-hint { margin-left: 0; }
+  }
   .now-text {
     cursor: text;
     border-bottom: 1px dotted transparent;

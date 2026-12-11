@@ -4,13 +4,10 @@ import ver from "../data/version.json";
 ---
 
 <Editorial kind="custom" heading="设置" wide>
-  <p class="lede">
-    token 只存在这台设备的浏览器里，不会上传，也不会进仓库。站点上所有需要 GitHub 的地方（写文章、计划页同步、首页「现在」）都用这一个。
-  </p>
+  <p class="lede">在线更改，均由 GitHub token 管理。</p>
 
   <section class="set-card">
-    <h2>GitHub 连接</h2>
-    <p class="set-status"><span id="conn">检查中…</span></p>
+    <h2>GitHub token</h2>
 
     <div class="set-view" id="view" hidden>
       <code id="masked" class="masked">••••••••</code>
@@ -33,27 +30,22 @@ import ver from "../data/version.json";
       </div>
     </div>
 
-    <p class="small muted" id="msg"></p>
+    <p class="small msg" id="msg"></p>
   </section>
 
   <section class="set-card">
-    <h2>本机数据</h2>
-    <p class="small muted">
-      计划勾选、踩坑笔记、写作草稿都存在这台设备的浏览器里；连接 token 后会同步到仓库。
-    </p>
-    <div class="set-actions">
-      <button class="ghost" id="btn-wipe" type="button">清除本机全部数据</button>
-    </div>
-    <p class="small muted" id="wipe-msg"></p>
+    <h2>连接状态</h2>
+    <p class="conn"><span class="dot" id="conn-dot"></span><b id="conn">检查中…</b></p>
+    <p class="small muted" id="conn-hint" hidden>未连接时，数据仅保存在本地浏览器。</p>
   </section>
 
   <section class="set-card">
     <h2>说明</h2>
-    <p class="small muted">站点版本 <b>v{ver.version}</b>（版本历史见仓库 <code>VERSIONS.md</code>）。</p>
+    <p class="small muted">版本 <b>v{ver.version}</b></p>
+    <p class="small muted">版本历史见仓库 <code>VERSIONS.md</code>。</p>
     <ul class="small muted set-list">
       <li>token 存在浏览器 localStorage，换设备 / 清缓存后需要重新填一次。</li>
       <li>计划页同步会写进公开仓库的 <code>plan-state/embedded-linux-7days.json</code>，任何人都能读到。</li>
-      <li>token 泄漏就回 GitHub 撤销后在这里换新的。</li>
     </ul>
   </section>
 </Editorial>
@@ -61,8 +53,6 @@ import ver from "../data/version.json";
 <script is:inline>
   (() => {
     const TOKEN_KEY = "sherling_gh_token";
-    const PLAN_KEY = "sherling-plan-notes-embedded-linux-7d";
-    const DRAFT_KEY = "sherling_write_draft";
     const API = "https://api.github.com";
 
     const $ = (id) => document.getElementById(id);
@@ -78,7 +68,15 @@ import ver from "../data/version.json";
       $("view").hidden = !t;
       $("form").hidden = !!t;
       $("masked").textContent = t ? "••••••••  " + t.slice(-6) : "";
-      if (!t) $("conn").textContent = "未连接：填写 token 后，写文章、计划同步、首页「现在」会一起生效。";
+    }
+
+    function setConn(kind, text) {
+      const el = $("conn");
+      const dot = $("conn-dot");
+      el.textContent = text;
+      el.className = kind;           // good / bad / pending
+      dot.className = "dot " + kind;
+      $("conn-hint").hidden = kind !== "bad";
     }
 
     async function verify(t) {
@@ -95,15 +93,15 @@ import ver from "../data/version.json";
 
     async function refreshStatus() {
       const t = token();
-      if (!t) { $("conn").textContent = "未连接"; paint(); return; }
-      $("conn").textContent = "验证中…";
+      paint();
+      if (!t) { setConn("bad", "未连接"); return; }
+      setConn("pending", "验证中…");
       try {
         const u = await verify(t);
-        $("conn").textContent = "已连接 @" + u.login;
+        setConn("good", "已连接 @" + u.login);
       } catch (e) {
-        $("conn").textContent = "连接失效：" + e.message;
+        setConn("bad", "连接失效：" + e.message);
       }
-      paint();
     }
 
     $("btn-save").addEventListener("click", async () => {
@@ -148,16 +146,8 @@ import ver from "../data/version.json";
     $("btn-clear").addEventListener("click", () => {
       if (!confirm("清除这台设备上的 token？")) return;
       localStorage.removeItem(TOKEN_KEY);
-      paint();
+      refreshStatus();
       msg("token 已清除", "muted");
-    });
-
-    $("btn-wipe").addEventListener("click", () => {
-      if (!confirm("清除本机的 token、计划勾选与笔记、写作草稿？")) return;
-      [TOKEN_KEY, PLAN_KEY, DRAFT_KEY].forEach((k) => localStorage.removeItem(k));
-      $("wipe-msg").textContent = "本机数据已清除。";
-      paint();
-      msg("本机数据已清除", "muted");
     });
 
     refreshStatus();
@@ -172,8 +162,21 @@ import ver from "../data/version.json";
     padding: 18px 20px;
     margin: 0 0 18px;
   }
-  .set-card h2 { margin: 0 0 10px; font-size: 1.05rem; letter-spacing: 0.02em; }
+.set-card .small, .set-card .set-list, .set-card .masked { font-family: var(--sans); font-weight: 400; }
+  .set-card p.small { font-size: 0.84rem; line-height: 1.75; margin: 0 0 6px; }
+  .set-card .set-list { font-size: 0.82rem; }
+  .set-card h2 { margin: 0 0 10px; font-size: 1.05rem; letter-spacing: 0.02em; text-transform: none; }
+  .set-card [hidden] { display: none !important; }
   .set-status { margin: 0 0 12px; font-size: 0.86rem; color: var(--muted); }
+  .conn { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; font-size: 0.95rem; }
+  .conn b { font-weight: 500; }
+  .conn b.good { color: #2a7a4b; }
+  .conn b.bad { color: #b23b3b; }
+  .conn b.pending { color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.good { background: #2a7a4b; }
+  .dot.bad { background: #b23b3b; }
+  .dot.pending { background: var(--muted); }
   .set-view { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .masked {
     font-size: 0.82rem; background: #f6efe0; border: 1px solid var(--rule);
@@ -190,7 +193,7 @@ import ver from "../data/version.json";
     flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--rule);
     border-radius: 5px; background: #fffdf6; font: inherit; font-size: 0.85rem; color: var(--ink);
   }
-  .set-list { padding-left: 18px; margin: 0; }
+  .set-list { padding-left: 18px; margin: 6px 0 0; }
   .set-list li { margin: 4px 0; }
   .msg.bad { color: #a33; }
   .msg.good { color: #2a7; }
