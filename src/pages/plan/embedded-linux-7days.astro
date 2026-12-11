@@ -43,6 +43,10 @@ const days = [
       "练习：建 `~/lab/{src,doc,backup}`，造三个文件，用 grep + find 找出含 todo 的行，写进 `report.txt`",
       "随手用 `man <命令>` 或 `<命令> --help` 查用法",
     ],
+    practice: {
+      href: "/exercises/day2-command-line.html",
+      text: "Day 2 · 命令行十题",
+    },
     checks: [
       "15 条常用命令不看笔记能敲对",
       "能解释 `ls -la` 输出里每一列的含义",
@@ -362,6 +366,18 @@ const faqs = [
                   <li set:html={t.replace(/`([^`]+)`/g, "<code>$1</code>")} />
                 ))}
               </ol>
+              {d.practice && (
+                <a
+                  class="practice"
+                  href={d.practice.href}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <span class="practice-k">练习</span>
+                  <span class="practice-t">{d.practice.text}</span>
+                  <span class="practice-a">去做 →</span>
+                </a>
+              )}
               <div class="notes">
                 <div class="notes-head">
                   <span>踩坑笔记</span>
@@ -972,6 +988,21 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
   }
   ol.tasks { margin: 0 0 18px; padding-left: 1.35em; color: #33302b; font-size: 0.95rem; }
   ol.tasks li { margin-bottom: 0.55em; }
+  .practice {
+    display: flex; align-items: baseline; gap: 12px;
+    margin: 18px 0 4px; padding: 12px 14px;
+    border: 1px solid #e2d8c2; border-left: 3px solid var(--accent); border-radius: 6px;
+    background: #fffdf6; text-decoration: none; color: var(--ink);
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .practice:hover { background: #fff8ea; border-color: #d8c9ab; }
+  .practice-k { flex: none; font-size: 0.74rem; letter-spacing: 0.16em; color: var(--accent); }
+  .practice-t { flex: 1 1 auto; font-size: 0.95rem; }
+  .practice-a { flex: none; font-size: 0.85rem; color: var(--muted); }
+  @media (max-width: 560px) {
+    .practice { flex-wrap: wrap; gap: 6px 10px; }
+    .practice-a { margin-left: auto; }
+  }
   .notes { margin: 16px 0 20px; padding: 12px 14px; border: 1px dashed #d9cdb3; border-radius: 8px; background: #fffdf4; }
   .notes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 0.76rem; letter-spacing: 0.12em; color: var(--muted); }
   .notes-state { font-variant-numeric: tabular-nums; letter-spacing: 0; color: #8a8378; }

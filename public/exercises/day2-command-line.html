@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Day 2 · 命令行十题 · 嵌入式 Linux 七天入门</title>
+    <style>
+      :root {
+        --paper: #fbf9f4;
+        --ink: #1b1a17;
+        --muted: #6f6a60;
+        --rule: #e2dbcd;
+        --accent: #9c3b2b;
+        --code-bg: #f3efe4;
+        --card: #fffdf8;
+        --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong",
+          "SimSun", Georgia, serif;
+        --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas,
+          "Liberation Mono", monospace;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--serif);
+        font-size: 16.5px;
+        line-height: 1.85;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 0 28px; }
+      header.site-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--rule);
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .kicker {
+        font-size: 0.78rem;
+        letter-spacing: 0.18em;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin: 56px 0 10px;
+      }
+      h1 {
+        font-size: clamp(2.2rem, 6vw, 3.4rem);
+        line-height: 1.15;
+        margin: 0 0 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .lede { font-size: 1.02rem; color: #2c2924; margin: 0 0 26px; }
+      .facts {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border: 1px solid var(--rule);
+        margin: 30px 0 40px;
+      }
+      .facts div {
+        padding: 16px 16px 14px;
+        border-right: 1px solid var(--rule);
+      }
+      .facts div:last-child { border-right: 0; }
+      .facts b { display: block; font-size: 1.35rem; font-weight: 700; }
+      .facts span {
+        display: block;
+        font-size: 0.72rem;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin-top: 4px;
+      }
+      .band {
+        border-top: 1px solid var(--rule);
+        padding-top: 18px;
+        margin-top: 18px;
+      }
+      h2 {
+        font-size: 1.08rem;
+        letter-spacing: 0.06em;
+        margin: 0 0 10px;
+      }
+      .band p, .band li { font-size: 0.95rem; }
+      .band ol, .band ul { padding-left: 1.3em; }
+      .band code, .q code, .band pre code, .q pre code { font-family: var(--mono); font-size: 0.86em; }
+      code {
+        background: var(--code-bg);
+        border-radius: 3px;
+        padding: 1px 5px;
+      }
+      pre {
+        background: var(--code-bg);
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.6;
+        font-size: 0.82rem;
+        margin: 8px 0 14px;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      header.site-head a { color: var(--ink); font-weight: 600; }
+      pre code { background: none; padding: 0; }
+      .progress {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--paper);
+        border-bottom: 1px solid var(--rule);
+        padding: 10px 0;
+      }
+      .progress .wrap { display: flex; align-items: center; gap: 14px; }
+      .bar {
+        flex: 1;
+        height: 6px;
+        background: #eee7d8;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--accent);
+        transition: width 0.25s ease;
+      }
+      .progress b { font-size: 0.82rem; color: var(--muted); font-weight: 400; white-space: nowrap; }
+      .q {
+        border-bottom: 1px solid var(--rule);
+        padding: 34px 0 30px;
+      }
+      .q-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+      .q-num {
+        font-family: var(--mono);
+        color: var(--accent);
+        font-size: 0.9rem;
+        letter-spacing: 0.05em;
+      }
+      .q h3 { margin: 0; font-size: 1.12rem; letter-spacing: 0.01em; flex: 1; }
+      .meta { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.08em; white-space: nowrap; }
+      .lvl {
+        border: 1px solid var(--rule);
+        border-radius: 20px;
+        padding: 1px 9px;
+        margin-right: 8px;
+      }
+      .lvl.hard { color: var(--accent); border-color: #d9b9b1; }
+      .scene { font-size: 0.95rem; color: #2c2924; margin: 10px 0 6px; }
+      .tasks { margin: 6px 0 12px; padding-left: 1.4em; font-size: 0.95rem; }
+      .tasks li { margin: 4px 0; }
+      .verify {
+        background: var(--card);
+        border: 1px solid var(--rule);
+        border-left: 3px solid var(--accent);
+        padding: 10px 14px;
+        font-size: 0.9rem;
+        margin: 12px 0;
+      }
+      .verify b { color: var(--accent); }
+      .pit { font-size: 0.86rem; color: var(--muted); margin: 4px 0 10px; }
+      .pit b { color: var(--accent); font-weight: 700; }
+      details.ans {
+        margin: 10px 0 6px;
+        font-size: 0.92rem;
+        border-top: 1px dashed var(--rule);
+        padding-top: 10px;
+      }
+      details.ans summary {
+        cursor: pointer;
+        color: var(--accent);
+        font-size: 0.86rem;
+        letter-spacing: 0.04em;
+        list-style: none;
+      }
+      details.ans summary::-webkit-details-marker { display: none; }
+      details.ans summary::before { content: "＋ "; }
+      details.ans[open] summary::before { content: "－ "; }
+      details.ans .why { font-size: 0.88rem; color: #3a3630; margin: 6px 0 0; }
+      .done {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: var(--muted);
+        cursor: pointer;
+        margin-top: 8px;
+        user-select: none;
+      }
+      .done input { accent-color: var(--accent); width: 16px; height: 16px; }
+      .q.done-q h3 { color: var(--muted); }
+      .note {
+        background: var(--card);
+        border: 1px solid var(--rule);
+        padding: 16px 18px;
+        margin: 20px 0;
+        font-size: 0.92rem;
+      }
+      .note b { color: var(--accent); }
+      table.rubric { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 10px 0 16px; }
+      table.rubric td, table.rubric th { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid #eee7d8; }
+      table.rubric th { font-weight: 600; }
+      .ai { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; margin: 14px 0; font-size: 0.9rem; }
+      footer.site-foot {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.78rem;
+        color: var(--muted);
+        border-top: 1px solid var(--rule);
+        margin-top: 46px;
+        padding: 20px 0 40px;
+      }
+      footer a { color: var(--muted); }
+      @media (max-width: 600px) {
+        .facts { grid-template-columns: repeat(2, 1fr); }
+        .facts div:nth-child(2) { border-right: 0; }
+        .facts div:nth-child(3) { border-top: 1px solid var(--rule); }
+        .facts div:nth-child(4) { border-top: 1px solid var(--rule); }
+        .site-foot { flex-direction: column; gap: 6px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="progress">
+      <div class="wrap">
+        <div class="bar"><i id="bar"></i></div>
+        <b id="count">0 / 10 题</b>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <header class="site-head">
+        <a class="brand" href="#">Sherling's website</a>
+        <nav>嵌入式 Linux 七天入门 · Day 2</nav>
+      </header>
+
+      <p class="kicker">Day 2 · 命令行基础 · 练习册</p>
+      <h1>命令行十题</h1>
+      <p class="lede">
+        十道题覆盖 Day 2 的全部命令：<code>pwd</code> <code>ls</code>
+        <code>cd</code> <code>mkdir</code> <code>touch</code> <code>cp</code>
+        <code>mv</code> <code>rm</code> <code>cat</code> <code>less</code>
+        <code>head</code> <code>tail</code> <code>grep</code> <code>find</code>
+        <code>|</code> <code>&gt;</code> <code>chmod</code> <code>ln</code>。
+        不开 AI，全部在 WSL 里手敲；做完再对着答案复盘。
+      </p>
+
+      <div class="facts">
+        <div><b>10</b><span>道题</span></div>
+        <div><b>75</b><span>分钟</span></div>
+        <div><b>~/lab</b><span>实验场</span></div>
+        <div><b>7/10</b><span>过关线</span></div>
+      </div>
+
+      <section class="band">
+        <h2>开始之前：先把实验场建好</h2>
+        <p>把下面整段贴进 WSL 终端，一次建出一个固定的目录树。之后 10 道题都在 <code>~/lab</code> 里做，命令和输出才能和答案对上。</p>
+        <pre><code>mkdir -p ~/lab &amp;&amp; cd ~/lab
+mkdir -p src docs logs
+printf 'alpha\nbeta\ngamma\n' &gt; src/a.txt
+printf 'int add(int a, int b) { return a + b; }\n' &gt; src/main.c
+printf 'static int util(void) { return 0; }\n' &gt; src/util.c
+cat &gt; logs/app.log &lt;&lt;'EOF'
+2026-12-01 INFO boot ok
+2026-12-01 WARN low memory
+2026-12-01 ERROR disk full
+2026-12-02 INFO retry
+2026-12-02 ERROR timeout
+EOF
+printf '2026-11-30 INFO old run\n' &gt; logs/old.log
+printf '# readme\n- day2 drills\n' &gt; docs/readme.md
+printf 'notes\n' &gt; docs/notes.txt
+touch docs/empty.txt
+touch -d '10 days ago' logs/old.log
+ln -s src src-link
+ls -la</code></pre>
+        <p class="pit"><b>完成判据</b>：<code>ls -la</code> 里能看到 <code>src-link -&gt; src</code> 这一行，就说明实验场对了。</p>
+      </section>
+
+      <section class="band">
+        <h2>三条做题规则</h2>
+        <ol>
+          <li><b>关掉 AI。</b>卡住超过 5 分钟，可以问一次「为什么」，不准要现成命令。</li>
+          <li><b>先写验收命令，再写任务命令。</b>每道题的「验收」框就是你的判卷标准，输出对不上就不算过。</li>
+          <li><b>做完再看答案。</b>答案里的「为什么」比命令值钱，能讲清每一步在干什么，才算学会。</li>
+        </ol>
+      </section>
+
+      <article class="q" id="q1">
+        <div class="q-head">
+          <span class="q-num">01</span>
+          <h3>你在哪，这屋里有什么</h3>
+          <span class="meta"><span class="lvl">热身</span>5 分钟</span>
+        </div>
+        <p class="scene">第一次进 <code>~/lab</code>，先别急着动手，先学会「看」。</p>
+        <ol class="tasks">
+          <li>用一条命令确认当前绝对路径。</li>
+          <li>列出全部内容，包括隐藏项，并说出 <code>src-link</code> 是文件还是目录、它指向谁。</li>
+          <li>解释 <code>drwxr-xr-x</code> 这 10 个字符：第一个字符、后面三段各代表谁。</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>pwd
+ls -la</code></pre>
+          <p>输出里能看到 <code>src-link -&gt; src</code>；你能对着 <code>drwxr-xr-x</code> 逐段讲清「类型 / 属主 / 属组 / 其他人」。</p>
+        </div>
+        <p class="pit"><b>坑</b> 不加 <code>-a</code> 看不到以 <code>.</code> 开头的隐藏项；<code>.</code> 和 <code>..</code> 本身就是两个特殊目录。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>pwd                    # /home/你的用户名/lab
+ls -la                 # -a 显示隐藏项，-l 长格式
+# drwxr-xr-x  src
+#  d        rwx      r-x      r-x
+#  目录   属主可读可写可进  同组可读可进  其他人可读可进</code></pre>
+          <p class="why"><b>为什么</b>：<code>ls -la</code> 是你以后排查一切问题的第一眼——先看清「有什么、是什么权限、属于谁」，再动手。Day 5 在板子上看 <code>/proc</code>、Day 6 看烧录盘，用的都是同一招。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q1" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q2">
+        <div class="q-head">
+          <span class="q-num">02</span>
+          <h3>一次建出三层目录</h3>
+          <span class="meta"><span class="lvl">基础</span>6 分钟</span>
+        </div>
+        <p class="scene">项目越做越深，目录结构会变成 <code>out/2026/12/</code> 这种多级嵌套。</p>
+        <ol class="tasks">
+          <li>用一条命令建出 <code>~/lab/out/2026/12</code> 三级目录。</li>
+          <li>在 <code>out/2026/12</code> 里一次建出三个空文件 <code>a.txt</code> <code>b.txt</code> <code>c.txt</code>。</li>
+          <li>回答：不加 <code>-p</code> 会怎样？为什么？</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>ls -R ~/lab/out</code></pre>
+          <p>能看到 <code>2026/12</code> 两层以及三个空文件；<code>ls -l</code> 里三个文件大小都是 0。</p>
+        </div>
+        <p class="pit"><b>坑</b> <code>mkdir a/b</code> 要求 <code>a</code> 已存在；<code>-p</code> 会连父目录一起补齐，且已存在时不报错。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>mkdir -p ~/lab/out/2026/12
+touch ~/lab/out/2026/12/{a,b,c}.txt
+# 验证
+ls -R ~/lab/out</code></pre>
+          <p class="why"><b>为什么</b>：<code>-p</code> = parents。脚本里到处是「目录可能已存在」的情况，<code>mkdir -p</code> 幂等，重复跑不报错——Day 3 写部署脚本、Day 6 准备烧录目录都会用到。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q2" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q3">
+        <div class="q-head">
+          <span class="q-num">03</span>
+          <h3>复制、改名，别动原件</h3>
+          <span class="meta"><span class="lvl">基础</span>8 分钟</span>
+        </div>
+        <p class="scene">要留一份源码快照，顺便把一份笔记改成正式版名字。</p>
+        <ol class="tasks">
+          <li>把整个 <code>~/lab/src</code> 复制成 <code>~/lab/backup/src-2026</code>（父目录 <code>backup</code> 还不存在）。</li>
+          <li>把 <code>docs/notes.txt</code> 改名为 <code>docs/notes-final.txt</code>。</li>
+          <li>验证原件还在、复制件内容一致。</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>ls -R ~/lab/backup
+ls ~/lab/docs
+diff -r ~/lab/src ~/lab/backup/src-2026 &amp;&amp; echo SAME</code></pre>
+          <p><code>diff</code> 无输出且打印 <code>SAME</code>；<code>docs</code> 里 <code>notes.txt</code> 变成 <code>notes-final.txt</code>，内容未变。</p>
+        </div>
+        <p class="pit"><b>坑</b> <code>cp src backup/src-2026</code> 时如果 <code>backup/src-2026</code> 已存在，结果会变成「复制到里面去」；<code>cp -r</code> 少了 <code>-r</code> 直接报 <code>omitting directory</code>。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>mkdir -p ~/lab/backup
+cp -r ~/lab/src ~/lab/backup/src-2026
+mv ~/lab/docs/notes.txt ~/lab/docs/notes-final.txt
+# 验证
+diff -r ~/lab/src ~/lab/backup/src-2026 &amp;&amp; echo SAME</code></pre>
+          <p class="why"><b>为什么</b>：<code>cp -r</code> 里的 <code>-r</code> 是递归；<code>mv</code> 在同目录内等于改名，跨目录等于移动。Day 6 烧录前给镜像留备份、Day 7 整理脚本，都是这两条命令。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q3" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q4">
+        <div class="q-head">
+          <span class="q-num">04</span>
+          <h3>删之前，先看清楚</h3>
+          <span class="meta"><span class="lvl">基础</span>6 分钟</span>
+        </div>
+        <p class="scene">删除是唯一没有 Ctrl+Z 的操作。这题练的是「删的手势」，拿一份副本练，别动原件。</p>
+        <ol class="tasks">
+          <li>先复制一份 <code>~/lab/src</code> 到 <code>~/lab/trash-demo</code>，<code>ls</code> 确认内容。</li>
+          <li>删掉 <code>trash-demo</code> 里的 <code>util.c</code>——删之前、删之后各 <code>ls</code> 一次。</li>
+          <li>用一句话说清 <code>rm -r</code> 与 <code>rm -rf</code> 的区别；再解释为什么 <code>rm -rf /</code> 是事故而不是玩笑。</li>
+          <li>回答：如果你误删了文件，它还能从哪找回？（WSL 里没有回收站）</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>cp -r ~/lab/src ~/lab/trash-demo
+ls ~/lab/trash-demo
+rm ~/lab/trash-demo/util.c
+ls ~/lab/trash-demo</code></pre>
+          <p>删除前后各跑一次 <code>ls</code>，能指着输出说出「我要删的是哪一个」；<code>~/lab/src</code> 里的 <code>util.c</code> 必须还在。</p>
+        </div>
+        <p class="pit"><b>坑</b> 通配符 <code>rm *</code> 在错误的目录里执行，删的就是另一个目录的全部内容；<code>-f</code> 会连「确认」都省掉。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>cp -r ~/lab/src ~/lab/trash-demo
+ls ~/lab/trash-demo
+rm ~/lab/trash-demo/util.c
+ls ~/lab/trash-demo
+# rm -r  递归删目录，遇到无权限或不存在会报错
+# rm -rf 递归 + 强制，不提示、不报错——危险就危险在这</code></pre>
+          <p class="why"><b>为什么</b>：<code>rm</code> 不进回收站，这是 Linux 侧和 Windows 最大的不同。养成「删前先 ls、删后先 ls」的习惯；Day 6 烧录 <code>dd</code> 之前，同一套手势保命。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q4" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q5">
+        <div class="q-head">
+          <span class="q-num">05</span>
+          <h3>只看头三行和尾两行</h3>
+          <span class="meta"><span class="lvl">基础</span>7 分钟</span>
+        </div>
+        <p class="scene">日志动辄几万行，你通常只关心开头和结尾。</p>
+        <ol class="tasks">
+          <li>打印 <code>logs/app.log</code> 的前 3 行。</li>
+          <li>打印最后 2 行。</li>
+          <li>开一个终端跑 <code>tail -f logs/app.log</code>，在另一个终端往里追加一行 <code>2026-12-02 ERROR again</code>，观察它实时滚出来，然后 <code>Ctrl+C</code> 退出。</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>head -n 3 ~/lab/logs/app.log
+tail -n 2 ~/lab/logs/app.log
+# 第二终端：
+echo '2026-12-02 ERROR again' &gt;&gt; ~/lab/logs/app.log</code></pre>
+          <p>前 3 行是 12-01 的三条；<code>tail -f</code> 里能看到你追加的那一行滚出来。</p>
+        </div>
+        <p class="pit"><b>坑</b> <code>tail -f</code> 会一直占着终端，不 <code>Ctrl+C</code> 以为卡死；<code>&gt;&gt;</code> 是追加，用成 <code>&gt;</code> 会把日志清空。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>head -n 3 ~/lab/logs/app.log
+tail -n 2 ~/lab/logs/app.log
+tail -f ~/lab/logs/app.log     # Ctrl+C 退出</code></pre>
+          <p class="why"><b>为什么</b>：<code>tail -f</code> 是串口/日志调试的日常：Day 4 看板子启动、Day 6 看烧录后重启，都是端着它等输出。习惯「先 -n 看几行，再 -f 盯着」。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q5" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q6">
+        <div class="q-head">
+          <span class="q-num">06</span>
+          <h3>在日志里翻找</h3>
+          <span class="meta"><span class="lvl">进阶</span>8 分钟</span>
+        </div>
+        <p class="scene">不用鼠标，在日志里找到所有 ERROR，并跳着看上下文。</p>
+        <ol class="tasks">
+          <li>用 <code>less</code> 打开 <code>logs/app.log</code>，输入 <code>/ERROR</code> 搜索，<code>n</code> 跳到下一处，<code>q</code> 退出。</li>
+          <li>用 <code>grep -n</code> 直接列出所有含 <code>ERROR</code> 的行号。</li>
+          <li>回答：什么时候该 <code>cat</code>，什么时候该 <code>less</code>？</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>grep -n ERROR ~/lab/logs/app.log</code></pre>
+          <p>输出两行，行号分别是 3 和 5；<code>less</code> 里搜索命中后，/ 键的搜索词留在底部提示栏。</p>
+        </div>
+        <p class="pit"><b>坑</b> <code>less</code> 的键位是 vi 风格：<code>q</code> 退出、<code>/</code> 搜索、<code>n</code> 下一个；误按 <code>Ctrl+S</code> 会让终端看似卡死（按 <code>Ctrl+Q</code> 恢复）。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>less ~/lab/logs/app.log    # /ERROR  Enter  n  n  q
+grep -n ERROR ~/lab/logs/app.log
+# cat：小文件、一次看完
+# less：大文件、要搜索、要上下翻</code></pre>
+          <p class="why"><b>为什么</b>：<code>less</code> 比 <code>more</code> 强在可以往回翻和搜索；<code>grep -n</code> 是「先定位、再打开」的定位器。以后查 SDK 的 README、板子的 dmesg，都靠这两件。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q6" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q7">
+        <div class="q-head">
+          <span class="q-num">07</span>
+          <h3>数一数有多少条 ERROR</h3>
+          <span class="meta"><span class="lvl">进阶</span>7 分钟</span>
+        </div>
+        <p class="scene">领导问「今天报了几次错」，你不能一行行数。</p>
+        <ol class="tasks">
+          <li>用 <code>grep -c</code> 数出 <code>logs/app.log</code> 里含 <code>ERROR</code> 的行数。</li>
+          <li>再用管道写法 <code>grep | wc -l</code> 数一遍，比较两个结果。</li>
+          <li>回答：<code>grep -c</code> 数的是「行数」，如果一行里有多次匹配会怎样？</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>grep -c ERROR ~/lab/logs/app.log
+grep ERROR ~/lab/logs/app.log | wc -l</code></pre>
+          <p>两条命令都输出 <code>2</code>；你能解释 <code>|</code> 把前一条命令的输出塞给了后一条命令的输入。</p>
+        </div>
+        <p class="pit"><b>坑</b> <code>wc -l</code> 数的是行；<code>grep -o ERROR | wc -l</code> 才是数「出现次数」。题目要的是行数。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>grep -c ERROR ~/lab/logs/app.log          # 2
+grep ERROR ~/lab/logs/app.log | wc -l     # 2
+# 数出现次数（不是行数）：
+grep -o ERROR ~/lab/logs/app.log | wc -l</code></pre>
+          <p class="why"><b>为什么</b>：管道是 Linux 的思维方式——每个命令只做一件小事，用 <code>|</code> 串起来。Day 7 排查故障时 <code>dmesg | grep tty</code>、<code>ps aux | grep ssh</code> 全是这个套路。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q7" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q8">
+        <div class="q-head">
+          <span class="q-num">08</span>
+          <h3>把结果存成文件</h3>
+          <span class="meta"><span class="lvl">进阶</span>8 分钟</span>
+        </div>
+        <p class="scene">查到的结果要留档，还要把报错单独收起来，别污染正常输出。</p>
+        <ol class="tasks">
+          <li>把 <code>find ~/lab/src -name "*.c"</code> 的结果写进 <code>~/lab/files.txt</code>（覆盖写）。</li>
+          <li>再执行一次同样的命令，这次用追加写，观察文件里的行数变化。</li>
+          <li>执行一条会失败的 <code>ls /nope</code>，把它的错误信息存进 <code>~/lab/err.txt</code>，正常输出不要进文件。</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>cat ~/lab/files.txt          # 2 行，追加后 4 行
+cat ~/lab/err.txt            # 只有一行 ls: cannot access '/nope'...
+ls /nope 2&gt;/dev/null         # 屏幕上什么都不显示</code></pre>
+          <p><code>files.txt</code> 追加后出现重复的两组路径（<code>main.c</code> 与 <code>util.c</code>）；<code>err.txt</code> 里只有错误，没有期望的正常输出。</p>
+        </div>
+        <p class="pit"><b>坑</b> <code>&gt;</code> 是覆盖，<code>&gt;&gt;</code> 才是追加；<code>2&gt;</code> 的 <code>2</code> 是「标准错误」的文件描述符，不是数字 2 的倍数。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>find ~/lab/src -name "*.c" &gt; ~/lab/files.txt
+find ~/lab/src -name "*.c" &gt;&gt; ~/lab/files.txt
+ls /nope 2&gt; ~/lab/err.txt
+# 丢弃错误：
+ls /nope 2&gt;/dev/null</code></pre>
+          <p class="why"><b>为什么</b>：Linux 把输出分成两条河：标准输出（1）和标准错误（2）。<code>2&gt;/dev/null</code> 是你以后写脚本的常客——「正常结果要，报错噪音不要」。Day 3 的部署脚本会大量用到。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q8" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q9">
+        <div class="q-head">
+          <span class="q-num">09</span>
+          <h3>find 组合拳：按类型、大小、时间找</h3>
+          <span class="meta"><span class="lvl hard">挑战</span>10 分钟</span>
+        </div>
+        <p class="scene"><code>find</code> 是命令行里最像「SQL」的命令，练会一次，受用很久。</p>
+        <ol class="tasks">
+          <li>找出 <code>~/lab</code> 下所有 <code>.txt</code> 且大小大于 0 的文件（<code>docs/empty.txt</code> 应该被排除）。</li>
+          <li>找出 <code>~/lab</code> 下最近 7 天内修改过的文件。</li>
+          <li>先演练再删除：找到 <code>~/lab/logs</code> 下 7 天前的 <code>.log</code>，先用 <code>-print</code> 只打印确认，再执行删除。</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>find ~/lab -name '*.txt' -size +0c
+find ~/lab -mtime -7
+find ~/lab/logs -name '*.log' -mtime +7 -print   # 先演练
+find ~/lab/logs -name '*.log' -mtime +7 -delete  # 再删</code></pre>
+          <p>第一条输出里必须有 <code>src/a.txt</code> 与 <code>docs/notes-final.txt</code>，<code>empty.txt</code> 不出现——若先做了第 3 题，<code>backup/src-2026/a.txt</code> 也会出现，这正说明 find 看到的是整棵树。第三条只打印 <code>logs/old.log</code> 一行，第四条执行后它消失。</p>
+        </div>
+        <p class="pit"><b>坑</b> <code>-mtime +7</code> 是「超过 7 天」，<code>-mtime -7</code> 是「7 天以内」；<code>-size +0c</code> 的单位 <code>c</code> 是字节。演练顺序必须是 <code>-print</code> 先、<code>-delete</code> 后。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>find ~/lab -name '*.txt' -size +0c
+find ~/lab -mtime -7
+find ~/lab -name '*.log' -mtime +7 -print
+find ~/lab -name '*.log' -mtime +7 -delete</code></pre>
+          <p class="why"><b>为什么</b>：<code>find</code> 先按条件筛、再对结果执行动作（<code>-print</code> / <code>-delete</code> / <code>-exec</code>）。永远先 <code>-print</code> 看会命中什么，再换 <code>-delete</code>——这一条就是「AI 替不了你」的典型：它写的 find 命令你看不见它要删什么。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q9" /> 这题我独立做完了</label>
+      </article>
+
+      <article class="q" id="q10">
+        <div class="q-head">
+          <span class="q-num">10</span>
+          <h3>让脚本能跑：权限与软链</h3>
+          <span class="meta"><span class="lvl hard">挑战</span>10 分钟</span>
+        </div>
+        <p class="scene">交叉编译好的程序、写好的脚本，第一步都是「先让它有资格被执行」。</p>
+        <ol class="tasks">
+          <li>在 <code>~/lab</code> 里写 <code>hello.sh</code>，内容只有一行 <code>echo hello</code>，直接 <code>./hello.sh</code> 运行，记录报错。</li>
+          <li>给它加上可执行权限，再运行一次。</li>
+          <li>建一个软链 <code>src-link2 -&gt; src</code>，用 <code>ls -l</code> 确认箭头；然后删除软链，确认 <code>src</code> 还在。</li>
+          <li>悬空演示：建 <code>demo-target</code> 目录并放一个文件，给它建软链 <code>demo-link</code>，再删掉 <code>demo-target</code>，看 <code>ls -l demo-link</code> 变成什么样。</li>
+        </ol>
+        <div class="verify">
+          <b>验收</b>
+          <pre><code>echo 'echo hello' &gt; ~/lab/hello.sh
+cd ~/lab &amp;&amp; ./hello.sh            # 报 Permission denied
+chmod +x hello.sh &amp;&amp; ./hello.sh  # 输出 hello
+ln -s src src-link2
+ls -l src-link2                  # src-link2 -&gt; src
+rm src-link2 &amp;&amp; ls -d src        # src 还在
+
+mkdir demo-target &amp;&amp; touch demo-target/x
+ln -s demo-target demo-link
+rm -r demo-target &amp;&amp; ls -l demo-link   # 悬空：箭头还在，目标没了</code></pre>
+          <p><code>ls -l</code> 第一列以 <code>l</code> 开头就是软链；删软链不影响目标，删目标后软链还在但「指向空气」。</p>
+        </div>
+        <p class="pit"><b>坑</b> <code>chmod +x</code> 只加执行位，不改变读写；<code>ls -l</code> 里软链的权限位 <code>lrwxrwxrwx</code> 是摆设，真正生效的是目标文件的权限。</p>
+        <details class="ans">
+          <summary>参考答案（先做完再看）</summary>
+          <pre><code>echo 'echo hello' &gt; ~/lab/hello.sh
+cd ~/lab &amp;&amp; ./hello.sh          # bash: ./hello.sh: Permission denied
+chmod +x hello.sh &amp;&amp; ./hello.sh # hello
+ln -s src src-link2 &amp;&amp; ls -l src-link2
+rm src-link2 &amp;&amp; ls -d src       # src 仍在
+# 悬空演示
+mkdir demo-target &amp;&amp; touch demo-target/x
+ln -s demo-target demo-link
+rm -r demo-target &amp;&amp; ls -l demo-link   # demo-link -&gt; demo-target（目标已删）</code></pre>
+          <p class="why"><b>为什么</b>：Linux 靠「执行位」区分「能读」和「能跑」。Day 5 交叉编译出的二进制拷到板子上报 <code>Permission denied</code>，Day 6 烧录脚本跑不起来，十有八九是权限或软链指错了目标。</p>
+        </details>
+        <label class="done"><input type="checkbox" class="chk" data-id="q10" /> 这题我独立做完了</label>
+      </article>
+
+      <section class="band">
+        <h2>交卷：怎么判自己过没过</h2>
+        <table class="rubric">
+          <tr><th>题号</th><th>考的命令</th><th>过关线</th></tr>
+          <tr><td>1</td><td><code>pwd</code> <code>ls -la</code></td><td>能讲清权限位三段</td></tr>
+          <tr><td>2</td><td><code>mkdir -p</code> <code>touch</code></td><td>能说出 <code>-p</code> 为什么必需</td></tr>
+          <tr><td>3</td><td><code>cp -r</code> <code>mv</code></td><td><code>diff -r</code> 验证通过</td></tr>
+          <tr><td>4</td><td><code>rm</code></td><td>删前删后各 ls 一次</td></tr>
+          <tr><td>5</td><td><code>head</code> <code>tail -f</code></td><td>实时看到追加的一行</td></tr>
+          <tr><td>6</td><td><code>less</code> <code>grep -n</code></td><td>会搜索、会退出</td></tr>
+          <tr><td>7</td><td><code>|</code> <code>wc -l</code></td><td>两种数法结果一致</td></tr>
+          <tr><td>8</td><td><code>&gt;</code> <code>&gt;&gt;</code> <code>2&gt;</code></td><td>错误单独进文件</td></tr>
+          <tr><td>9</td><td><code>find</code></td><td>先 print 后 delete</td></tr>
+          <tr><td>10</td><td><code>chmod</code> <code>ln -s</code></td><td>能解释悬空软链</td></tr>
+        </table>
+        <p class="pit"><b>判分</b>：勾满 7 道且每题「验收」输出对得上，Day 2 算过。没过的那几题，隔一天再做一遍——不是看答案，是重做。</p>
+      </section>
+
+      <section class="band">
+        <h2>做完之后：让 AI 只做一件事</h2>
+        <p>题做完了，AI 的正确用法才出现：让它当阅卷人，而不是答题人。</p>
+        <div class="ai">
+          <p><b>可以这样问</b>：「下面是我对 <code>ls -la</code> 输出每一列的解释，以及第 7 题的两次计数结果。请逐条挑错：哪些讲错了，哪些没讲到点子上，哪些是我背下来的但没有真正理解。」</p>
+          <p><b>不要这样问</b>：「第 5 题怎么做？」——那是让它替你答题。你要练的是自己找到 <code>man</code> 和 <code>--help</code>。</p>
+        </div>
+        <p>这就是两条黄金标准在 Day 2 的落点：命令可以问 AI，<b>输出每一列的含义、报错的原因、删之前的目标盘</b>这四样，AI 说得再对，也得你能复述、能验证、能兜底。</p>
+      </section>
+
+      <footer class="site-foot">
+        <span>Day 2 · 命令行十题 · 约 75 分钟 · 2026-12-11</span>
+        <span>配套：嵌入式 Linux 七天入门</span>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var KEY = "sherling-day2-drills";
+        var state = {};
+        try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+        var chks = Array.prototype.slice.call(document.querySelectorAll(".chk"));
+        function refresh() {
+          var n = chks.filter(function (c) { return c.checked; }).length;
+          document.getElementById("bar").style.width = (n / chks.length) * 100 + "%";
+          document.getElementById("count").textContent = n + " / " + chks.length + " 题";
+          chks.forEach(function (c) {
+            c.closest(".q").classList.toggle("done-q", c.checked);
+          });
+          try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+        }
+        chks.forEach(function (c) {
+          c.checked = !!state[c.dataset.id];
+          c.addEventListener("change", function () {
+            state[c.dataset.id] = c.checked;
+            refresh();
+          });
+        });
+        refresh();
+      })();
+    </script>
+  </body>
+</html>
