@@ -24,9 +24,9 @@
       "t": 0
     },
     "d2": {
-      "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n—— ls -l： -l参数表示long format “长格式” ，zhejuzhii\n",
-      "t": 1796992528011
+      "v": "pwd： Print Working Directory 打印工作目录\nls：list 列出目录里的内容\n—— ls -l： -l参数表示long format “长格式” ，这句指令的意思是：\n",
+      "t": 1796992531290
     }
   },
-  "updatedAt": "2026-12-11T12:35:30.528Z"
+  "updatedAt": "2026-12-11T12:35:33.797Z"
 }
