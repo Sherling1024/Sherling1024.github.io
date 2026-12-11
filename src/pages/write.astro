@@ -268,14 +268,26 @@ const BRANCH = "main";
     $("status").hidden = !!login;
   }
 
+  // fine-grained PAT 不一定给 /user 权限，用仓库本身验证更稳
+  async function whoAmI() {
+    try {
+      const repo = await api(`/repos/${OWNER}/${REPO}`);
+      return (repo && repo.owner && repo.owner.login) || OWNER;
+    } catch (e) {
+      if (e.status === 404 || e.status === 401 || e.status === 403) throw e;
+      const user = await api("/user");
+      return user.login;
+    }
+  }
+
   async function connect() {
     const token = (localStorage.getItem(TOKEN_KEY) || "").trim();
     if (!token) { msg("还没配置 token，去「设置」填一次", "bad"); return; }
     state.token = token;
     try {
-      const user = await api("/user");
+      const login = await whoAmI();
       localStorage.setItem(TOKEN_KEY, token);
-      setConnected(user.login);
+      setConnected(login);
       msg("连接成功", "good");
       await loadPosts();
     } catch (e) {
@@ -579,7 +591,7 @@ const BRANCH = "main";
     const saved = localStorage.getItem(TOKEN_KEY);
     if (saved) {
       state.token = saved;
-      api("/user").then((u) => { setConnected(u.login); loadPosts(); })
+      whoAmI().then((login) => { setConnected(login); loadPosts(); })
         .catch(() => { localStorage.removeItem(TOKEN_KEY); state.token = ""; setConnected(""); });
     }
   }

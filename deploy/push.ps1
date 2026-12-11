@@ -30,22 +30,37 @@ if (Test-Path 'D:\Program Files\Git\cmd\git.exe') { $git = 'D:\Program Files\Git
 
 Push-Location $root
 try {
-  # 先对齐远端：手机上写过文章时本地可能是旧的，直接提交会把远端的文章覆盖掉。
+  & $git add -A
+  $hasChanges = $true
+  & $git diff --cached --quiet
+  if ($LASTEXITCODE -eq 0) { $hasChanges = $false }
+  if ($hasChanges) {
+    $msgFile = Join-Path $env:TEMP ('site-msg-' + [guid]::NewGuid().ToString('N') + '.txt')
+    [IO.File]::WriteAllText($msgFile, $Message, (New-Object Text.UTF8Encoding($false)))
+    & $git commit -F $msgFile 2>&1 | ForEach-Object { $_ }
+    Remove-Item $msgFile -ErrorAction SilentlyContinue
+  } else { Write-Output 'no local changes to commit' }
+
+  # 对齐远端：手机上写过文章时本地可能是旧的。能快进就快进，分叉就 rebase，冲突就停下。
   $ErrorActionPreference = 'Continue'
   & $git fetch origin main 2>&1 | Out-Null
   $behind = (& $git rev-list --count 'HEAD..origin/main' 2>&1 | Out-String).Trim()
   if ($behind -match '^[0-9]+$' -and [int]$behind -gt 0) {
     $mergeOut = (& $git merge --ff-only origin/main 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0) { throw ("本地落后远端 " + $behind + " 个提交且无法快进合并，请手动处理：`n" + $mergeOut) }
-    Write-Output ("pulled " + $behind + " commit(s) from origin/main")
+    if ($LASTEXITCODE -ne 0) {
+      Write-Output ('diverged from origin/main by ' + $behind + ' commit(s), rebasing local onto it')
+      $rebaseOut = (& $git rebase origin/main 2>&1 | Out-String)
+      if ($LASTEXITCODE -ne 0) {
+        & $git rebase --abort 2>&1 | Out-Null
+        throw ('rebase onto origin/main failed, resolve manually before pushing:' + [Environment]::NewLine + $rebaseOut)
+      }
+      Write-Output $rebaseOut.Trim()
+    } else {
+      Write-Output ('pulled ' + $behind + ' commit(s) from origin/main')
+    }
   }
   $ErrorActionPreference = 'Stop'
 
-  & $git add -A
-  $msgFile = Join-Path $env:TEMP ('site-msg-' + [guid]::NewGuid().ToString('N') + '.txt')
-  [IO.File]::WriteAllText($msgFile, $Message, (New-Object Text.UTF8Encoding($false)))
-  & $git commit -F $msgFile 2>&1 | ForEach-Object { $_ }
-  Remove-Item $msgFile -ErrorAction SilentlyContinue
   $savedEap = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
   $pushOut = (& $git -c http.sslBackend=openssl -c "http.extraheader=AUTHORIZATION: basic $b64" push origin main 2>&1 | Out-String)
