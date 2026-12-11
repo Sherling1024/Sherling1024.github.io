@@ -166,6 +166,17 @@ const days = [
   },
 ];
 
+
+const prompts = {
+  d1: "你是我的 Linux 环境教练，我在 Windows 上用 WSL2。\n\n目标：得到一个文件可控、内存受限、能上网、能备份的 Ubuntu 环境。我的发行版名是 <在这里填 wsl -l -v 显示的名字>。\n\n请按顺序给我命令，每条都说明：做什么、为什么、风险是什么、怎么回滚。\n约束：\n1. 先确认现状再动手（wsl -l -v、磁盘剩余、内存大小）；\n2. 涉及 .wslconfig 和磁盘搬迁时，先给我备份步骤；\n3. 所有路径写绝对路径；\n4. 我贴回报错后，先判断根因，再给修复，不要一次给一堆方案。\n\n输出格式：编号步骤 + 命令块 + 一句验收标准。",
+  d2: "你是我的命令行私教，我的水平是「能看懂 ls -la，但管线不熟」。\n\n请出 10 道由浅入深的练习题，覆盖：ls/cat/less/head/tail、grep、find、管道与重定向、chmod、ln -s。\n\n规则：\n1. 每题给一个真实场景（不是应试），给出要用的样例目录结构；\n2. 先只给题，不要给答案；\n3. 我提交命令后，你逐条点评：哪里对、哪里危险、有没有更短的写法；\n4. 涉及 rm 的题必须提醒先确认路径。\n\n输出：题号 + 场景 + 要求；答案等你收到我的命令再给。",
+  d3: "你是我的 Linux 运维助手，帮我把「装软件、改配置、传文件」跑通。\n\n请给我三样东西：\n1. apt 装包/查包/卸载的最小命令集（含如何确认某个包是否已装）；\n2. vim 最小生存指南（只保留：进入编辑、退出、保存退出、删除行、复制粘贴、搜索、撤销）；\n3. 打包与传输：tar.gz / zip 的常用组合，以及 scp 从 Windows 到 WSL 的写法。\n\n约束：每条命令给一句用途和一句危险提示；配置类改动先给备份命令；不要让我粘贴来路不明的密钥。\n\n输出：三小节，每节 5–8 条，命令用代码块。",
+  d4: "你是我的串口调试搭档。我在 WSL2 + Windows 上连一块开发板，串口在 Windows 侧（COM 口），我想用 WSL 里的工具看输出。\n\n请帮我：\n1. 解释 ttyUSB / ttyACM / COM 的区别，以及 WSL2 能不能直接用 COM 口；\n2. 给出两条路线：Windows 侧用串口工具看，或 WSL 侧用 usbipd 转发后用 picocom/minicom；\n3. 常见乱码、无输出、权限不足的排查顺序；\n4. 波特率、数据位、停止位怎么确认。\n\n约束：先给判断标准（什么情况选哪条路），再给命令；不确定的地方直接说不确定。\n\n输出：路线对比 + 命令 + 排查清单。",
+  d5: "你是我的嵌入式 Linux 引路人，我要在不懂 SDK 的情况下把它跑起来。\n\n背景：厂商给了 SDK 压缩包，里面通常有交叉工具链、U-Boot、内核、打包脚本。\n\n请帮我：\n1. 用 5 条命令快速看清 SDK 结构（README、工具链在哪、编译脚本入口）；\n2. 写一个 hello.c 并用交叉编译器编出来，教我确认它是不是 ARM 架构；\n3. 解释「宿主机编译、目标板运行」这条链路上，每一步容易错在哪；\n4. 给我一个最小验收清单：怎样算「今天这块板子被我认明白了」。\n\n约束：命令要给绝对路径占位符；不要假设工具链前缀，先让我确认。",
+  d6: "你是我的烧录安全员，帮我把镜像写到板子上，并且保证不写错盘。\n\n请帮我：\n1. 列出三种常见烧录方式（SD 卡 dd / USB 工具 / 厂商专用工具）各自的适用条件与风险；\n2. 给我一套「写盘前检查清单」：怎么确认 of= 目标盘、怎么算并比对校验值、写失败如何判断是镜像问题还是卡问题；\n3. 给 dd 的安全写法（含 status=progress 与 conv=fsync），并提醒我 Windows 下盘符与 /dev/sdX 的对应关系怎么查；\n4. 烧完首次上电应该看什么（串口日志、登录提示、启动卡住的分界点）。\n\n约束：宁可多一步确认，也不要给我「大概写这个盘」的答案。",
+  d7: "你是我的故障排查教练。我已经能登录开发板，现在要把工具链走一遍、并学会定位常见故障。\n\n请帮我：\n1. 列一张「嵌入式 Linux 故障树」：上电不亮、串口无输出、U-Boot 起不来、内核 panic、rootfs 挂载失败、登录失败，每一层的判断依据和下一步动作；\n2. 给一组常用自检命令（dmesg、cat /proc/cmdline、lsblk、mount、free -h、ip a），每条说明看什么；\n3. 教我区分「硬件问题 / 镜像问题 / 配置问题」的三步法；\n4. 最后给我一张七天回顾清单：哪些事必须能手做，哪些可以交给 AI。\n\n约束：按现象组织，不按知识体系组织；每条判断给可执行的验证命令。",
+};
+
 const overview = [
   ["Day 1", "环境落地", "能用的 Ubuntu 22.04 + 一次备份", "迁移写错盘：AI 不知道你 C 盘只剩 8G"],
   ["Day 2", "命令行基础", "15 条命令不查笔记", "参数顺序错一个，删错文件的是你"],
@@ -237,6 +248,21 @@ const faqs = [
         </nav>
       </header>
 
+      <div class="layout">
+        <aside class="side" aria-label="目录">
+          <p class="side-title">目录</p>
+          <nav id="toc">
+            <a href="#b1">两条黄金标准</a>
+            <a href="#b2">AI 能替你做什么</a>
+            <a href="#b5">总览</a>
+            <a href="#b3">每天收工前</a>
+            <a href="#b4">每日安排</a>
+            <div class="side-sub">
+              {days.map((d) => <a href={"#" + d.id} data-day={d.id}>{d.num} · {d.title.split("：")[0]}</a>)}
+            </div>
+          </nav>
+        </aside>
+
       <main>
         <section class="p-hero">
           <p class="p-kicker">学习计划 · WSL 路线 · 双标准</p>
@@ -248,7 +274,7 @@ const faqs = [
           </p>
         </section>
 
-        <section class="band">
+        <section class="band" id="b1">
           <div class="band-head"><h2>两条黄金标准</h2></div>
           <p class="band-lead">
             这份计划同时服从两条标准，不分主次：<b>标准 A</b> 是师兄给的七件事，管交付；
@@ -287,7 +313,7 @@ const faqs = [
           </p>
         </section>
 
-        <section class="band">
+        <section class="band" id="b2">
           <div class="band-head"><h2>AI 能替你做什么，替不了什么</h2></div>
           <p class="band-lead">
             AI 把「知识获取」的成本压到接近零，代价是「验证成本」和「判断责任」被推高。所以左栏越大，右栏越值钱。
@@ -312,7 +338,7 @@ const faqs = [
           <p class="muted small">一句话：AI 让你少背，但要你多验证、多判断、多负责。</p>
         </section>
 
-        <section class="band">
+        <section class="band" id="b5">
           <div class="band-head">
             <h2>总览</h2>
             <span class="muted small" id="progress-label">0%</span>
@@ -337,7 +363,7 @@ const faqs = [
           </p>
         </section>
 
-        <section class="band">
+        <section class="band" id="b3">
           <div class="band-head"><h2>每天收工前，问三个问题</h2></div>
           <ol class="q3">
             <li><b>这件事 AI 能做吗？</b>能做就让它做，但你要能看懂它做了什么——看不懂就回去补。</li>
@@ -347,7 +373,7 @@ const faqs = [
           <p class="muted small">三问都能回答「能」，才算今天的任务真的完成；否则只是看起来完成。</p>
         </section>
 
-        <section class="band">
+        <section class="band" id="b4">
           <div class="band-head"><h2>每日安排</h2></div>
           {days.map((d) => (
             <article class="day" id={d.id}>
@@ -360,6 +386,18 @@ const faqs = [
               <div class="day-io">
                 <p><b>AI 协作</b>{d.ai}</p>
                 <p><b>人来兜底</b>{d.human}</p>
+              </div>
+              <div class="day-prompt">
+                <button type="button" class="dp-toggle" data-day={d.id} aria-expanded="false" aria-controls={"prompt-" + d.id}>
+                  提示词 <span class="dp-caret">▾</span>
+                </button>
+                <div class="dp-box" id={"prompt-" + d.id} hidden>
+                  <div class="dp-head">
+                    <span>可直接复制给 AI</span>
+                    <button type="button" class="dp-copy" data-day={d.id}>复制</button>
+                  </div>
+                  <pre class="dp-text">{prompts[d.id]}</pre>
+                </div>
               </div>
               <ol class="tasks">
                 {d.tasks.map((t) => (
@@ -381,14 +419,20 @@ const faqs = [
               <div class="notes">
                 <div class="notes-head">
                   <span>踩坑笔记</span>
-                  <span class="notes-state" data-state={d.id}>自动保存在本机</span>
+                  <span class="notes-tools">
+                    <span class="notes-state" data-state={d.id}>自动保存在本机</span>
+                  </span>
                 </div>
-                <textarea
-                  class="note"
-                  data-day={d.id}
-                  rows="3"
-                  placeholder="今天踩的坑，随手写；停下来约半秒自动存进这台机器的浏览器，不上传"
-                ></textarea>
+                <div class="notes-body">
+                  <textarea
+                    class="note"
+                    data-day={d.id}
+                    rows="3"
+                    placeholder="今天踩的坑，随手写；用 @文字@ 把细节收成单独一页"
+                  ></textarea>
+                  <div class="note-preview" data-preview={d.id}></div>
+                  <span class="notes-hint">点空白处收起 · 用 @文字@ 把细节收成单独一页</span>
+                </div>
               </div>
               <div class="checks">
                 <span class="checks-h">做完自检</span>
@@ -410,7 +454,7 @@ const faqs = [
           ))}
         </section>
 
-        <section class="band">
+        <section class="band" id="b5">
           <div class="band-head"><h2>时间不够时，按这个顺序砍</h2></div>
           <div class="band-body">
             <ol class="cut">
@@ -433,7 +477,7 @@ const faqs = [
           </div>
         </section>
 
-        <section class="band">
+        <section class="band" id="b6">
           <div class="band-head"><h2>你可能想问</h2></div>
           {faqs.map(([q, a]) => (
             <details class="faq">
@@ -443,7 +487,7 @@ const faqs = [
           ))}
         </section>
 
-        <section class="band">
+        <section class="band" id="b7">
           <div class="band-head"><h2>学完之后：收尾清理</h2></div>
           <div class="band-body">
             <p>
@@ -481,6 +525,22 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
           计划写于 2026 年 12 月 · 每天 2 小时 · 可根据板子型号调整串口参数与烧录方式
         </p>
       </main>
+      </div>
+
+      <div class="drawer" id="note-drawer" hidden>
+        <div class="drawer-panel" role="dialog" aria-modal="true">
+          <div class="drawer-head">
+            <span class="drawer-title">细节</span>
+            <span class="drawer-state"></span>
+            <button class="drawer-close" type="button">关闭</button>
+          </div>
+          <textarea class="drawer-area" spellcheck="false"></textarea>
+          <div class="drawer-foot">
+            <span class="drawer-hint">保存后写入仓库，约 1 分钟生效。</span>
+            <button class="drawer-save" type="button">保存</button>
+          </div>
+        </div>
+      </div>
 
       <footer class="site-foot">
         <span>{site.footer}</span>
@@ -605,6 +665,225 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
             localStorage.setItem(NKEY, JSON.stringify(notes));
           } catch (e) {}
         });
+
+        // ---------- 踩坑笔记：@文字@ 指针 + 明细抽屉 ----------
+        const NOTE_DIR = "src/content/plan-notes/embedded-linux-7days/";
+        const PTR_RE = /@([^@\r\n]{2,})@/g;
+        // 文件名 = 链接文字（去掉路径非法字符），全部收在 embedded-linux-7days 一个文件夹里
+        const safeName = (text) => {
+          const t = String(text).replace(/[\\/:*?"<>|#%]/g, "-").replace(/\s+/g, " ").trim();
+          return (t || "note").slice(0, 60);
+        };
+        const escHtml = (v) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+        function renderNote(day, text) {
+          const box = document.querySelector('.note-preview[data-preview="' + day + '"]');
+          if (!box) return;
+          if (!text.trim()) { box.innerHTML = '<span class="empty">点这里开始写今天的坑；用 @一句话@ 把细节收成单独一页</span>'; return; }
+          box.innerHTML = escHtml(text)
+            .split(/\r?\n/)
+            .map((line) =>
+              line.replace(/@([^@\s][^@\r\n]{0,})@/g, (m, t) =>
+                '<a class="ptr" href="#" data-day="' + day + '" data-text="' + t + '">' + t + "</a>")
+            )
+            .join("<br>");
+        }
+
+        const fitNote = (a) => { a.style.height = "auto"; a.style.height = Math.max(72, a.scrollHeight) + "px"; };
+
+        let toastEl = null;
+        let toastTimer = 0;
+        function toast(msg) {
+          if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "toast"; document.body.appendChild(toastEl); }
+          toastEl.textContent = msg;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+        }
+        function pointerCounts() {
+          const counts = new Map();
+          document.querySelectorAll("textarea.note").forEach((t) => {
+            for (const m of t.value.matchAll(PTR_RE)) counts.set(m[1], (counts.get(m[1]) || 0) + 1);
+          });
+          return counts;
+        }
+        const warnedAt = new Map();
+        // 每天一个子文件夹，文件名仍是链接文字本身：同名链接跨天不会再撞在一起
+        const notePath = (day, text) => NOTE_DIR + day + "/" + safeName(text) + ".md";
+
+        const repoPath = (path) => "https://api.github.com/repos/" + REPO + "/contents/" + path.split("/").map(encodeURIComponent).join("/");
+        async function ghGetFile(path) {
+          const headers = { Accept: "application/vnd.github+json" };
+          if (tok()) headers.Authorization = "Bearer " + tok();
+          const r = await fetch(repoPath(path) + "?ref=main", { headers, cache: "no-store" });
+          if (r.status === 404) return null;
+          if (!r.ok) throw new Error("读取失败 " + r.status);
+          return r.json();
+        }
+        async function ghPutFile(path, content, message, sha) {
+          const body = { message, content: b64enc(content), branch: "main" };
+          if (sha) body.sha = sha;
+          const r = await fetch(repoPath(path), {
+            method: "PUT",
+            headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + tok(), "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error("写入失败 " + r.status + " " + (j.message || ""));
+          return j;
+        }
+
+        const madeFiles = new Set();
+        const busyFiles = new Set();
+        async function ensureNoteFile(day, text) {
+          if (!tok()) return false;
+          const path = notePath(day, text);
+          if (madeFiles.has(path) || busyFiles.has(path)) return true;
+          busyFiles.add(path);
+          try {
+            const cur = await ghGetFile(path);
+            if (!cur) await ghPutFile(path, "\n", "note: " + safeName(text), null);
+            madeFiles.add(path);
+            return true;
+          } catch (e) {
+            console.warn("[note]", e);
+            return false;
+          } finally { busyFiles.delete(path); }
+        }
+
+        const drawer = document.getElementById("note-drawer");
+        let drawerState = null;
+        let loadSeq = 0;
+        const drawerArea = drawer ? drawer.querySelector(".drawer-area") : null;
+        const drawerStateEl = drawer ? drawer.querySelector(".drawer-state") : null;
+        const drawerTitleEl = drawer ? drawer.querySelector(".drawer-title") : null;
+        const sayDrawer = (t) => { if (drawerStateEl) drawerStateEl.textContent = t; };
+
+        async function openNote(day, text) {
+          if (!drawer) return;
+          drawerState = { day, text, slug: safeName(text), sha: null };
+          drawer.hidden = false;
+          document.documentElement.style.overflow = "hidden";
+          drawerTitleEl.textContent = text;
+          const saveBtn = drawer.querySelector(".drawer-save");
+          if (!tok()) {
+            sayDrawer("未连接 GitHub，先到「设置」连接");
+            drawerArea.value = "";
+            drawerArea.readOnly = true;
+            if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "先连接 GitHub"; }
+            return;
+          }
+          drawerArea.readOnly = false;
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "保存"; }
+          drawerArea.value = "";
+          sayDrawer("读取中…");
+          const seq = ++loadSeq;
+          const mine = drawerState;
+          try {
+            const cur = await ghGetFile(notePath(day, text));
+            if (seq !== loadSeq || drawerState !== mine) return;
+            mine.sha = cur ? cur.sha : null;
+            if (drawerArea.value.trim() !== "") {
+              sayDrawer("仓库内容已就绪，你的编辑已保留");
+              return;
+            }
+            drawerArea.value = cur ? b64dec(cur.content) : "";
+            sayDrawer(cur ? "已从仓库读取" : "新建：保存后写入仓库");
+            drawerArea.focus();
+          } catch (e) { sayDrawer("读取失败，可重试保存"); }
+        }
+        function closeNote() {
+          if (!drawer) return;
+          drawer.hidden = true;
+          document.documentElement.style.overflow = "";
+          drawerState = null;
+        }
+        if (drawer) {
+          drawer.querySelector(".drawer-close").addEventListener("click", closeNote);
+          drawer.addEventListener("click", (e) => { if (e.target === drawer) closeNote(); });
+          drawer.querySelector(".drawer-save").addEventListener("click", async (e) => {
+            if (!drawerState || drawerArea.readOnly) return;
+            if (!tok()) { sayDrawer("未连接 GitHub，先到「设置」连接"); return; }
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            sayDrawer("保存中…");
+            try {
+              const path = notePath(drawerState.day, drawerState.text);
+              const msg = "note: " + drawerState.slug;
+              let res;
+              try {
+                res = await ghPutFile(path, drawerArea.value, msg, drawerState.sha);
+              } catch (err) {
+                // 文件刚被自动建出来、本地还没拿到 sha 时会 422；重读一次 sha 再写
+                if (!/sha/i.test(err.message)) throw err;
+                const cur = await ghGetFile(path);
+                drawerState.sha = cur ? cur.sha : null;
+                res = await ghPutFile(path, drawerArea.value, msg, drawerState.sha);
+              }
+              drawerState.sha = res && res.content ? res.content.sha : drawerState.sha;
+              sayDrawer("已保存，约 1 分钟生效");
+            } catch (err) {
+              sayDrawer("保存失败：" + err.message);
+            } finally { btn.disabled = false; }
+          });
+          document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) closeNote(); });
+        }
+
+        document.querySelectorAll("textarea.note").forEach((a) => {
+          const day = a.dataset.day;
+          fitNote(a);
+          renderNote(day, a.value);
+          a.addEventListener("input", () => {
+            fitNote(a);
+            renderNote(day, a.value);
+            const counts = pointerCounts();
+            const now = Date.now();
+            for (const m of a.value.matchAll(PTR_RE)) {
+              const text = m[1];
+              if ((counts.get(text) || 0) > 1) {
+                if (!warnedAt.has(text) || now - warnedAt.get(text) > 8000) {
+                  warnedAt.set(text, now);
+                  toast("已经创建过同名链接「" + text + "」，请换个名字");
+                }
+                continue; // 同名不重复建文件
+              }
+              ensureNoteFile(day, text);
+            }
+          });
+        });
+        const exitEditing = (notes) => {
+          if (!notes || !notes.classList.contains("editing")) return;
+          const ta = notes.querySelector("textarea.note");
+          notes.classList.remove("editing");
+          renderNote(ta.dataset.day, ta.value);
+        };
+        document.querySelectorAll(".note-preview").forEach((box) => {
+          box.addEventListener("click", (e) => {
+            if (e.target.closest(".ptr")) return; // 点链接交给抽屉
+            const notes = box.closest(".notes");
+            const ta = notes.querySelector("textarea.note");
+            notes.classList.add("editing");
+            fitNote(ta);
+            ta.focus();
+            const end = ta.value.length;
+            try { ta.setSelectionRange(end, end); } catch (e2) {}
+          });
+        });
+        document.querySelectorAll("textarea.note").forEach((ta) => {
+          ta.addEventListener("blur", () => exitEditing(ta.closest(".notes")));
+          ta.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") { e.preventDefault(); ta.blur(); }
+          });
+        });
+        document.addEventListener("click", (e) => {
+          const link = e.target.closest(".ptr");
+          if (link) { e.preventDefault(); openNote(link.dataset.day, link.dataset.text); }
+        });
+        // 点到笔记区外面也退出编辑（blur 在个别环境不触发时兜底）
+        document.addEventListener("pointerdown", (e) => {
+          const ed = document.querySelector(".notes.editing");
+          if (ed && !ed.contains(e.target)) exitEditing(ed);
+        }, true);
 
         // ---------- 跨设备同步（GitHub Contents API）----------
         const TOKEN_KEY = "sherling_gh_token";
@@ -748,7 +1027,90 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
         updateProgress();
       })();
     </script>
-  </body>
+  <script is:inline>
+  (() => {
+    let toastEl = null, toastTimer = 0;
+    const toast = (msg) => {
+      if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "toast"; document.body.appendChild(toastEl); }
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    };
+
+    const openPrompt = (id) => {
+      const box = document.getElementById("prompt-" + id);
+      if (!box) return;
+      box.hidden = false;
+      const btn = document.querySelector('.dp-toggle[data-day="' + id + '"]');
+      if (btn) btn.setAttribute("aria-expanded", "true");
+    };
+
+    document.querySelectorAll(".dp-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const box = document.getElementById("prompt-" + btn.dataset.day);
+        if (!box) return;
+        box.hidden = !box.hidden;
+        btn.setAttribute("aria-expanded", String(!box.hidden));
+      });
+    });
+
+    document.querySelectorAll(".dp-copy").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const pre = document.querySelector("#prompt-" + btn.dataset.day + " .dp-text");
+        if (!pre) return;
+        const text = pre.textContent.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+          toast("已复制提示词");
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.cssText = "position:fixed;top:0;left:-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          if (!ok) {
+            const range = document.createRange();
+            range.selectNodeContents(pre);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+          toast(ok ? "已复制提示词" : "已选中，按 Ctrl+C 复制");
+        }
+      });
+    });
+
+    const links = [...document.querySelectorAll(".side a[href^='#']")];
+    links.forEach((a) => {
+      a.addEventListener("click", (e) => {
+        const id = a.getAttribute("href").slice(1);
+        const t = document.getElementById(id);
+        if (!t) return;
+        e.preventDefault();
+        if (a.dataset.day) openPrompt(a.dataset.day);
+        t.scrollIntoView({ behavior: "smooth", block: "start" });
+        history.replaceState(null, "", "#" + id);
+      });
+    });
+
+    const map = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+    const targets = [...map.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        links.forEach((a) => a.classList.remove("on"));
+        const a = map.get(en.target.id);
+        if (a) a.classList.add("on");
+      });
+    }, { rootMargin: "-15% 0px -72% 0px" });
+    targets.forEach((t) => spy.observe(t));
+  })();
+</script>
+</body>
 </html>
 
 <style is:global>
@@ -774,6 +1136,22 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
   a { color: inherit; text-decoration: none; }
   html { scrollbar-gutter: stable both-edges; }
   .wrap { width: min(1680px, 100% - clamp(24px, 15.2vw, 243px)); margin: 0 auto; padding: 0 0; }
+  .layout { display: grid; grid-template-columns: 178px minmax(0, 1fr); column-gap: clamp(28px, 3vw, 56px); align-items: start; }
+  .layout > main { grid-column: 2; min-width: 0; }
+  .side { position: sticky; top: 28px; padding-top: 6px; font-size: 0.82rem; line-height: 1.7; }
+  .side-title { font-family: var(--serif); letter-spacing: 0.08em; color: var(--ink); margin: 0 0 10px; font-size: 0.78rem; }
+  .side nav { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+  .side a { position: relative; padding: 4px 0 4px 12px; color: var(--muted); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px; }
+  .side a:hover { color: var(--ink); }
+  .side a.on { color: var(--ink); border-left-color: var(--accent); background: rgba(176, 42, 42, 0.04); }
+  .side-sub { margin-top: 10px; display: flex; flex-direction: column; }
+  .side-sub a { font-size: 0.78rem; padding-left: 22px; }
+  @media (max-width: 1180px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .layout > main { grid-column: 1; }
+    .side { display: none; }
+  }
+
   code {
     font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
     font-size: 0.84em;
@@ -978,6 +1356,15 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
     color: #33302b;
     line-height: 1.7;
   }
+  .day-prompt { margin: 10px 0 0; }
+  .dp-toggle { appearance: none; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 0.82rem; color: var(--accent); cursor: pointer; letter-spacing: 0.02em; }
+  .dp-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .dp-caret { font-size: 0.7rem; }
+  .dp-box { margin: 8px 0 4px; border: 1px solid var(--line); background: #faf7ef; border-radius: 4px; }
+  .dp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; border-bottom: 1px dashed var(--line); font-size: 0.76rem; color: var(--muted); letter-spacing: 0.04em; }
+  .dp-copy { appearance: none; background: none; border: 1px solid var(--line); border-radius: 3px; padding: 2px 10px; font: inherit; font-size: 0.76rem; color: var(--ink); cursor: pointer; }
+  .dp-copy:hover { border-color: var(--ink); }
+  .dp-text { margin: 0; padding: 12px; white-space: pre-wrap; word-break: break-word; font-size: 0.86rem; line-height: 1.75; color: #33302b; font-family: var(--serif); }
   .day-io p { margin: 0; }
   .day-io p + p { margin-top: 4px; }
   .day-io b {
@@ -1006,7 +1393,34 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
   .notes { margin: 16px 0 20px; padding: 12px 14px; border: 1px dashed #d9cdb3; border-radius: 8px; background: #fffdf4; }
   .notes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 0.76rem; letter-spacing: 0.12em; color: var(--muted); }
   .notes-state { font-variant-numeric: tabular-nums; letter-spacing: 0; color: #8a8378; }
-  .note { display: block; width: 100%; min-height: 72px; padding: 9px 11px; border: 1px solid #e7ddc7; border-radius: 6px; background: #fffef9; color: var(--ink); font: inherit; font-size: 0.92rem; line-height: 1.6; resize: vertical; }
+  .notes-tools { display: inline-flex; align-items: baseline; gap: 10px; }
+  .notes-body { position: relative; }
+  .note-preview { min-height: 72px; padding: 2px 2px 4px; font-size: 0.92rem; line-height: 1.6; color: var(--ink); cursor: text; border-radius: 4px; }
+  .note-preview:hover { background: #fffdf5; }
+  .note-preview .empty { color: #a49b8c; }
+  .notes.editing .note-preview { display: none; }
+  .toast { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -8px); z-index: 100; max-width: calc(100vw - 32px); background: rgba(30, 27, 22, 0.93); color: #f7f0e3; font-size: 0.85rem; line-height: 1.4; padding: 10px 16px; border-radius: 6px; letter-spacing: 0.02em; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .notes-hint { display: none; margin-top: 8px; font-size: 0.74rem; color: #9a9081; letter-spacing: 0.02em; }
+  .notes.editing .notes-hint { display: block; }
+  .notes:not(.editing) .note { display: none; }
+  .ptr { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .drawer { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; background: rgba(20, 18, 15, 0.28); }
+  .drawer[hidden] { display: none; }
+  .drawer-panel { width: min(560px, 100%); height: 100%; background: var(--paper); border-left: 1px solid var(--rule); display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; box-shadow: -18px 0 40px rgba(0, 0, 0, 0.08); }
+  @media (max-width: 899px) { .drawer-panel { width: 100%; border-left: 0; padding: 14px 16px; } }
+  .drawer-head { display: flex; align-items: baseline; gap: 10px; }
+  .drawer-title { font-weight: 600; font-size: 1.05rem; }
+  .drawer-state { margin-left: auto; font-size: 0.78rem; color: var(--muted); }
+  .drawer-close { border: 1px solid var(--rule); background: none; font: inherit; font-size: 0.8rem; padding: 2px 9px; border-radius: 4px; cursor: pointer; }
+  .drawer-area { flex: 1; width: 100%; border: 1px solid #e7ddc7; border-radius: 6px; padding: 10px 12px; font: inherit; font-size: 0.95rem; line-height: 1.7; background: #fffef9; resize: none; }
+  .drawer-area:focus { outline: 2px solid rgba(156, 59, 43, 0.16); outline-offset: 1px; border-color: #cbbfa6; }
+  .drawer-foot { display: flex; align-items: center; gap: 12px; }
+  .drawer-hint { flex: 1; font-size: 0.78rem; color: var(--muted); }
+  .drawer-save { background: var(--accent); color: #fff; border: 0; border-radius: 5px; padding: 8px 18px; font: inherit; cursor: pointer; }
+  .drawer-save:disabled { opacity: 0.6; }
+  .note { min-height: 72px; height: auto; overflow: hidden; resize: none; }
+  .note { display: block; width: 100%; min-height: 72px; padding: 9px 11px; border: 1px solid #e7ddc7; border-radius: 6px; background: #fffef9; color: var(--ink); font: inherit; font-size: 0.92rem; line-height: 1.6; resize: none; }
   .note:focus { outline: 2px solid rgba(156, 59, 43, 0.16); outline-offset: 1px; border-color: #cbbfa6; }
   .note.saving { border-style: dashed; }
   .checks { border-left: 2px solid var(--rule); padding: 4px 0 4px 16px; }

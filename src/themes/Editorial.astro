@@ -66,7 +66,7 @@ const pageTitle =
         </nav>
       </header>
 
-      <main class={kind === "home" ? "main-home" : undefined}>
+      <main class={kind === "home" ? "main-home" : kind === "post" ? "main-post" : undefined}>
         {kind === "home" && (
           <div class="home-grid">
             <section class="hero">
@@ -148,6 +148,9 @@ const pageTitle =
           </section>
         )}
 
+        {kind === "post" && post && (
+          <aside class="post-toc" id="post-toc" aria-label="文章目录" hidden></aside>
+        )}
         {kind === "post" && post && (
           <article class="prose">
             <a class="back" href={`${base}/writings/`}>← 返回文章</a>
@@ -272,7 +275,47 @@ const pageTitle =
     }, true);
   })();
   </script>
-  </body>
+  <script is:inline>
+  (() => {
+    const aside = document.getElementById("post-toc");
+    if (!aside) return;
+    const root = document.querySelector(".prose .body");
+    if (!root) return;
+    const heads = [...root.querySelectorAll("h2, h3")];
+    if (heads.length < 2) return;
+    const slug = (t, i) => (t.trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-").replace(/^-|-$/g, "") || "sec") + "-" + (i + 1);
+    const nav = document.createElement("nav");
+    nav.innerHTML = "<p>目录</p>";
+    const map = new Map();
+    heads.forEach((h, i) => {
+      if (!h.id) h.id = slug(h.textContent, i);
+      const a = document.createElement("a");
+      a.href = "#" + h.id;
+      a.textContent = h.textContent;
+      if (h.tagName === "H3") a.classList.add("lv3");
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        h.scrollIntoView({ behavior: "smooth", block: "start" });
+        history.replaceState(null, "", "#" + h.id);
+      });
+      nav.appendChild(a);
+      map.set(h.id, a);
+    });
+    aside.appendChild(nav);
+    aside.hidden = false;
+    const spy = new IntersectionObserver((es) => {
+      es.forEach((e) => {
+        if (e.isIntersecting) {
+          map.forEach((a) => a.classList.remove("on"));
+          const a = map.get(e.target.id);
+          if (a) a.classList.add("on");
+        }
+      });
+    }, { rootMargin: "-15% 0px -75% 0px" });
+    heads.forEach((h) => spy.observe(h));
+  })();
+</script>
+</body>
 </html>
 
 <style is:global>
@@ -425,6 +468,22 @@ const pageTitle =
     letter-spacing: -0.01em;
   }
 
+
+  main.main-post { display: grid; grid-template-columns: 186px minmax(0, 1fr); column-gap: clamp(32px, 3.2vw, 56px); align-items: start; }
+  main.main-post > .prose { grid-column: 2; min-width: 0; }
+  .post-toc { grid-column: 1; position: sticky; top: 110px; width: 186px; font-size: 0.8rem; line-height: 1.6; border-left: 1px solid var(--line); padding-left: 14px; }
+  .post-toc[hidden] { display: none; }
+  .post-toc nav { display: flex; flex-direction: column; }
+  .post-toc a { white-space: nowrap; }
+  .post-toc p { margin: 0 0 8px; font-family: var(--serif); letter-spacing: 0.08em; font-size: 0.76rem; color: var(--ink); }
+  .post-toc a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0 3px 15px; margin-left: -16px; border-left: 2px solid transparent; }
+  .post-toc a.lv3 { padding-left: 26px; font-size: 0.76rem; }
+  .post-toc a:hover { color: var(--ink); }
+  .post-toc a.on { color: var(--ink); border-left-color: var(--accent); }
+  @media (max-width: 1399px) {
+    main.main-post { display: block; }
+    .post-toc { display: none; }
+  }
   .prose { padding: 56px 0 60px; max-width: 40em; }
   .prose-wide { max-width: none; }
   .prose h1 {
