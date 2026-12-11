@@ -28,6 +28,16 @@ $b64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$($cred[0]):$(
 $git = 'git'
 if (Test-Path 'D:\Program Files\Git\cmd\git.exe') { $git = 'D:\Program Files\Git\cmd\git.exe' }
 
+function Invoke-Git {
+  param([string[]]$GitArgs)
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $out = (& $git @GitArgs 2>&1 | Out-String)
+  $code = $LASTEXITCODE
+  $ErrorActionPreference = $prev
+  return [pscustomobject]@{ Out = $out; Code = $code }
+}
+
 Push-Location $root
 try {
   & $git add -A
@@ -42,30 +52,28 @@ try {
   } else { Write-Output 'no local changes to commit' }
 
   # 对齐远端：手机上写过文章时本地可能是旧的。能快进就快进，分叉就 rebase，冲突就停下。
-  $ErrorActionPreference = 'Continue'
-  & $git fetch origin main 2>&1 | Out-Null
-  $behind = (& $git rev-list --count 'HEAD..origin/main' 2>&1 | Out-String).Trim()
+  $fetch = Invoke-Git @('fetch', 'origin', 'main')
+  $rev = Invoke-Git @('rev-list', '--count', 'HEAD..origin/main')
+  $behind = $rev.Out.Trim()
   if ($behind -match '^[0-9]+$' -and [int]$behind -gt 0) {
-    $mergeOut = (& $git merge --ff-only origin/main 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0) {
+    $merge = Invoke-Git @('merge', '--ff-only', 'origin/main')
+    if ($merge.Code -ne 0) {
       Write-Output ('diverged from origin/main by ' + $behind + ' commit(s), rebasing local onto it')
-      $rebaseOut = (& $git rebase origin/main 2>&1 | Out-String)
-      if ($LASTEXITCODE -ne 0) {
-        & $git rebase --abort 2>&1 | Out-Null
-        throw ('rebase onto origin/main failed, resolve manually before pushing:' + [Environment]::NewLine + $rebaseOut)
+      $rebase = Invoke-Git @('rebase', 'origin/main')
+      if ($rebase.Code -ne 0) {
+        $null = Invoke-Git @('rebase', '--abort')
+        throw ('rebase onto origin/main failed, resolve manually before pushing:' + [Environment]::NewLine + $rebase.Out)
       }
-      Write-Output $rebaseOut.Trim()
+      Write-Output $rebase.Out.Trim()
     } else {
       Write-Output ('pulled ' + $behind + ' commit(s) from origin/main')
     }
   }
   $ErrorActionPreference = 'Stop'
 
-  $savedEap = $ErrorActionPreference
-  $ErrorActionPreference = 'Continue'
-  $pushOut = (& $git -c http.sslBackend=openssl -c "http.extraheader=AUTHORIZATION: basic $b64" push origin main 2>&1 | Out-String)
-  $pushCode = $LASTEXITCODE
-  $ErrorActionPreference = $savedEap
+  $pushRes = Invoke-Git @('-c', 'http.sslBackend=openssl', '-c', "http.extraheader=AUTHORIZATION: basic $b64", 'push', 'origin', 'main')
+  $pushOut = $pushRes.Out
+  $pushCode = $pushRes.Code
   Write-Output $pushOut.Trim()
   if ($pushCode -eq 0 -or $pushOut -match 'Everything up-to-date') {
     Write-Output 'push ok'
