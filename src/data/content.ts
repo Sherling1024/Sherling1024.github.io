@@ -94,7 +94,7 @@ export const site = {
     "内容大概会围绕：日常随笔、技术与工具、读书与备忘。",
   ],
   contact: "QQ 2285649616",
-  footer: "© 2026 Sherling · 用 Astro 搭的静态站",
+  footer: "© 2026 Sherling",
 };
 
 export const nav = [
