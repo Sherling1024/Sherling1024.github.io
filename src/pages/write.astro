@@ -128,10 +128,10 @@ const BRANCH = "main";
   }
   a { color: inherit; }
   html { scrollbar-gutter: stable both-edges; }
-  .wrap { width: min(1240px, 100% - clamp(24px, 10vw, 160px)); margin: 0 auto; padding: 0 0 80px; }
-  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; flex-wrap: wrap; padding: 34px 0 22px; border-bottom: 1px solid var(--rule); }
-  .brand { text-decoration: none; font-size: 1.02rem; letter-spacing: 0.02em; }
-  nav { display: flex; gap: 18px; font-size: 0.86rem; color: var(--muted); flex-wrap: wrap; }
+  .wrap { width: min(1680px, 100% - clamp(24px, 15.2vw, 243px)); margin: 0 auto; padding: 0 0 80px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: clamp(20px, 2.6vw, 34px) 0 clamp(14px, 1.8vw, 22px); border-bottom: 1px solid var(--rule); }
+  .brand { text-decoration: none; font-size: 1.02rem; letter-spacing: 0.02em; line-height: 1.8; }
+  nav { display: flex; gap: 20px; font-size: 0.86rem; line-height: 1.8; color: var(--muted); }
   nav a { text-decoration: none; }
   nav a:hover { color: var(--accent); }
   nav a.on { color: var(--ink); border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
@@ -141,7 +141,11 @@ const BRANCH = "main";
   .site-foot a:hover { color: var(--accent); }
   .themes { display: flex; gap: 14px; }
   .themes a:hover { color: var(--accent); }
-  @media (max-width: 600px) { .site-foot { flex-direction: column; gap: 10px; } }
+  @media (max-width: 600px) {
+    .site-foot { flex-direction: column; gap: 10px; }
+    .head { flex-wrap: wrap; row-gap: 10px; }
+    nav { flex-wrap: wrap; gap: 14px; }
+  }
   .status { font-size: 0.8rem; color: var(--muted); }
   .status.on { color: var(--ok); }
   h1 { font-size: 2rem; font-weight: 500; margin: 28px 0 6px; }
@@ -196,7 +200,7 @@ const BRANCH = "main";
   .msg.good { color: var(--ok); }
   @media (max-width: 560px) {
     h1 { font-size: 1.6rem; }
-    .wrap { padding: 0 16px 70px; }
+    .wrap { padding: 0 0 70px; }
     .field.narrow { flex: 1 1 100%; }
   }
 </style>

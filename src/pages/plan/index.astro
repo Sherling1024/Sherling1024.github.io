@@ -1,11 +1,8 @@
 ---
 import Editorial from "../../themes/Editorial.astro";
 import { site } from "../../data/content";
-import tut from "../../data/tutoring.json";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const total = tut.sessions.length;
-const first = tut.sessions[0];
 ---
 
 <Editorial
@@ -15,7 +12,7 @@ const first = tut.sessions[0];
   wide
   active="plan"
 >
-  <div class="planov" data-total={total}>
+  <div class="planov">
     <h1>计划</h1>
 
     <ol class="plist">
@@ -37,8 +34,7 @@ const first = tut.sessions[0];
           <span class="pmain">
             <span class="pmeta">每周六 2 小时 · 佛山 · 到 1 月底</span>
             <span class="ptitle">佛山家教：初三数学提分</span>
-            <span class="pdesc">每节按「定位 → 时间表 → 方法 → 题目 → 检测 → 课后 → 家长 → 风险」备课，课后勾完成、写手记。</span>
-            <span class="pstatus"><em>进度</em><span id="tut-status">0 / {total} 节</span><em class="psep">下一节</em><span id="tut-next">{first.date.slice(5).replace("-", "/")} · {first.title.split("（")[0]}</span></span>
+            <span class="pdesc">内容按学生的实际情况逐步补充，目前先留标题页。</span>
           </span>
           <span class="parrow">进入 →</span>
         </a>
@@ -49,9 +45,7 @@ const first = tut.sessions[0];
 
   <style is:global>
     .planov { max-width: 62em; padding-top: 40px; }
-    .planov .kicker { font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 18px; }
     .planov h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.2rem); font-weight: 500; letter-spacing: 0.04em; margin: 0 0 18px; color: var(--ink); }
-    .planov .lede { font-size: 1.02rem; line-height: 1.85; color: #33302b; margin: 0 0 40px; max-width: 44em; }
 
     .plist { list-style: none; margin: 0; padding: 0; }
     .pitem { border-top: 1px solid var(--line); }
@@ -64,9 +58,7 @@ const first = tut.sessions[0];
     .pdesc { font-size: 0.94rem; line-height: 1.8; color: #4a463f; max-width: 40em; }
     .pstatus { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-top: 4px; font-size: 0.82rem; color: var(--muted); }
     .pstatus em { font-style: normal; letter-spacing: 0.06em; font-size: 0.72rem; }
-    .pstatus em.psep { margin-left: 10px; }
     .parrow { font-size: 0.82rem; color: var(--accent); white-space: nowrap; padding-top: 6px; }
-    .pfoot { margin: 34px 0 0; font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; }
 
     @media (max-width: 760px) {
       .prow { grid-template-columns: 34px minmax(0, 1fr); }
@@ -76,22 +68,12 @@ const first = tut.sessions[0];
 
   <script is:inline>
     (() => {
-      // Linux：读本机勾选数
       let st = {};
       try { st = JSON.parse(localStorage.getItem("sherling-plan-embedded-linux-7d") || "{}"); } catch {}
       const chk = st && st.chk ? Object.values(st.chk) : [];
       const done = chk.filter((x) => x && x.v).length;
       const l = document.getElementById("linux-status");
       if (l) l.textContent = chk.length ? "已勾选 " + done + " 项（本机）" : "点进去开始勾选 →";
-
-      // 家教：读本机完成数 + 下一节
-      let t = {};
-      try { t = JSON.parse(localStorage.getItem("sherling-tutoring-foshan-v1") || "{}"); } catch {}
-      const root = document.querySelector(".planov");
-      const total = Number(root?.dataset.total || 0);
-      const doneT = t && t.done ? Object.keys(t.done).filter((k) => t.done[k]).length : 0;
-      const s = document.getElementById("tut-status");
-      if (s && total) s.textContent = doneT + " / " + total + " 节";
     })();
   </script>
 </Editorial>

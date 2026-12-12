@@ -1,0 +1,85 @@
+---
+import figP187 from "../../assets/tutoring/p18-7.svg?raw";
+
+type Q = {
+  id: string;
+  source: string;
+  title: string;
+  stem: string;
+  figure: string;
+  answer: string;
+  idea: string[];
+  steps: string[];
+};
+
+const { q, date } = Astro.props as { q: Q; date: string };
+const figs: Record<string, string> = { "p18-7": figP187 };
+const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
+---
+
+<article class="qcard">
+  <p class="qsrc">{q.source}</p>
+  <h2 class="qtitle">{q.title}</h2>
+  <p class="qstem">{q.stem}</p>
+
+  <figure class="qfig" set:html={figs[q.figure] || ""}></figure>
+
+  <details class="qans">
+    <summary>先自己算，再看答案</summary>
+    <div class="qansbody">
+      <p class="qans-line">答案：<b>{q.answer}</b></p>
+      <h3>思路</h3>
+      <ul>{q.idea.map((t) => <li>{t}</li>)}</ul>
+      <h3>关键步骤</h3>
+      <ol>{q.steps.map((t) => <li>{t}</li>)}</ol>
+    </div>
+  </details>
+
+  <div class="qnote">
+    <label for={`note-${q.id}`}>我的点评</label>
+    <textarea id={`note-${q.id}`} class="qnote-input" data-key={noteKey} rows="3" placeholder="这节课的观察：学生卡在哪一步、下次要注意什么"></textarea>
+    <p class="qnote-status" aria-live="polite"></p>
+  </div>
+</article>
+
+<style>
+  .qcard { border-top: 1px solid var(--line); padding: 34px 0 40px; }
+  .qsrc { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .qtitle { font-family: var(--serif); font-size: clamp(1.24rem, 1.8vw, 1.5rem); font-weight: 500; line-height: 1.5; margin: 0 0 14px; }
+  .qstem { font-size: 1.04rem; line-height: 1.95; margin: 0 0 20px; max-width: 42em; }
+  .qfig { margin: 0 0 26px; padding: 18px; background: #f8fafc; border: 1px solid var(--line); border-radius: 4px; }
+  .qfig :global(svg) { width: 100%; height: auto; display: block; max-width: 520px; margin: 0 auto; }
+  .qans { border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 0; margin: 0 0 24px; }
+  .qans summary { cursor: pointer; padding: 14px 2px; font-size: 0.94rem; color: var(--ink); }
+  .qans summary::marker { color: var(--accent); }
+  .qansbody { padding: 2px 2px 22px; }
+  .qans-line { font-size: 1rem; margin: 0 0 16px; }
+  .qans-line b { color: var(--accent); font-size: 1.12rem; }
+  .qansbody h3 { font-family: var(--serif); font-size: 0.98rem; font-weight: 500; letter-spacing: 0.04em; margin: 20px 0 8px; }
+  .qansbody ul, .qansbody ol { margin: 0; padding-left: 1.3em; }
+  .qansbody li { line-height: 1.95; margin-bottom: 6px; }
+  .qnote label { display: block; font-size: 0.78rem; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+  .qnote-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.96rem; line-height: 1.85; padding: 12px 14px; color: var(--ink); background: rgba(255, 255, 255, 0.6); border: 1px solid var(--line); border-radius: 4px; resize: vertical; min-height: 92px; }
+  .qnote-input:focus { outline: none; border-color: var(--accent); }
+  .qnote-status { font-size: 0.72rem; color: var(--muted); margin: 6px 0 0; min-height: 1em; }
+</style>
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll(".qnote-input").forEach((el) => {
+      const key = el.dataset.key;
+      const status = el.parentElement.querySelector(".qnote-status");
+      const saved = localStorage.getItem(key);
+      if (saved) el.value = saved;
+      let timer = 0;
+      el.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          localStorage.setItem(key, el.value);
+          const t = new Date();
+          status.textContent = "已保存 " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") + "（本机）";
+        }, 400);
+      });
+    });
+  })();
+</script>
