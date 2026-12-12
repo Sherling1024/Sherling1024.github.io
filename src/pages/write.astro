@@ -21,11 +21,11 @@ const BRANCH = "main";
         <a class="brand" href="/">{site.name}</a>
         <nav>
           <a href="/">首页</a>
-          <a href="/plan/embedded-linux-7days/">计划</a>
+          <a href="/plan/">计划</a>
           <a href="/trips/">轨迹</a>
           <a href="/writings/">文章</a>
           <a href="/about/">关于</a>
-          <a href="/write/">写</a>
+          <a href="/write/" class="on">写</a>
         </nav>
         <span class="status" id="status" hidden><a href="/settings/">未连接 · 去设置</a></span>
       </header>
@@ -93,6 +93,16 @@ const BRANCH = "main";
       </section>
 
       <p class="msg" id="msg" role="status"></p>
+
+      <footer class="site-foot">
+        <span class="foot-left">
+          <span>© 2026 Sherling</span>
+          <small>技术支持 Astro</small>
+        </span>
+        <span class="themes">
+          <a href="/rss.xml">RSS</a> · <a href="/settings/">设置</a>
+        </span>
+      </footer>
     </div>
   </body>
 </html>
@@ -124,6 +134,13 @@ const BRANCH = "main";
   nav { display: flex; gap: 18px; font-size: 0.86rem; color: var(--muted); flex-wrap: wrap; }
   nav a { text-decoration: none; }
   nav a:hover { color: var(--accent); }
+  nav a.on { color: var(--ink); border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
+  .site-foot { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--rule); padding: 26px 0 44px; margin-top: 56px; font-size: 0.78rem; color: var(--muted); }
+  .foot-left { display: flex; flex-direction: column; gap: 4px; }
+  .foot-left small { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em; }
+  .themes { display: flex; gap: 14px; }
+  .themes a:hover { color: var(--accent); }
+  @media (max-width: 600px) { .site-foot { flex-direction: column; gap: 10px; } }
   .status { font-size: 0.8rem; color: var(--muted); }
   .status.on { color: var(--ok); }
   h1 { font-size: 2rem; font-weight: 500; margin: 28px 0 6px; }

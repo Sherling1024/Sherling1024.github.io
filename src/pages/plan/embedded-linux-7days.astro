@@ -557,7 +557,13 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
       </div>
 
       <footer class="site-foot">
-        <span>{site.footer}</span>
+        <span class="foot-left">
+          <span>© 2026 Sherling</span>
+          <small>技术支持 Astro</small>
+        </span>
+        <span class="themes">
+          <a href="/rss.xml">RSS</a> · <a href="/settings/">设置</a>
+        </span>
       </footer>
     </div>
 
@@ -1526,6 +1532,10 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
 
   .p-foot { border-top: 1px solid var(--rule); padding: 18px 0 0; margin-top: 44px; }
 
+  .foot-left { display: flex; flex-direction: column; gap: 4px; }
+  .foot-left small { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em; }
+  .themes { display: flex; gap: 14px; }
+  .themes a:hover { color: var(--accent); }
   .site-foot {
     display: flex;
     justify-content: space-between;
@@ -1543,7 +1553,11 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
     .facts { grid-template-columns: repeat(2, 1fr); }
     .stds { grid-template-columns: 1fr; gap: 22px; }
     .day-head h3 { min-width: 100%; }
-    .site-foot { flex-direction: column; }
+    .foot-left { display: flex; flex-direction: column; gap: 4px; }
+  .foot-left small { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em; }
+  .themes { display: flex; gap: 14px; }
+  .themes a:hover { color: var(--accent); }
+  .site-foot { flex-direction: column; }
     table.budget { font-size: 0.84rem; }
     table.budget td:nth-child(4) { font-size: 0.76rem; }
     .site-head { flex-wrap: wrap; row-gap: 10px; }

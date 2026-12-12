@@ -18,6 +18,12 @@ const navItems = [
   { href: `${base}/about/`, label: "关于" },
   { href: `${base}/write/`, label: "写" },
 ];
+const curPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isNavOn = (href) => {
+  const h = href.replace(/\/$/, "") || "/";
+  if (h === "/") return curPath === "/";
+  return curPath === h || curPath.startsWith(h + "/");
+};
 const description = post
   ? (post.excerpt || post.body.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).trim().slice(0, 110)
   : site.intro;
@@ -62,7 +68,7 @@ const pageTitle =
       <header class="site-head">
         <a class="brand" href={`${base}/`}>{site.name}</a>
         <nav>
-          {navItems.map((n) => <a href={n.href}>{n.label}</a>)}
+          {navItems.map((n) => <a href={n.href} class={isNavOn(n.href) ? "on" : undefined}>{n.label}</a>)}
         </nav>
       </header>
 
@@ -369,6 +375,7 @@ const pageTitle =
   .brand { font-size: 1.02rem; letter-spacing: 0.02em; }
   nav { display: flex; gap: 20px; font-size: 0.86rem; color: var(--muted); }
   nav a:hover { color: var(--accent); }
+  nav a.on { color: var(--ink); border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
 
   .hero { padding: clamp(40px, 6.5vw, 92px) 0 clamp(32px, 4.5vw, 60px); }
   .home-grid {
