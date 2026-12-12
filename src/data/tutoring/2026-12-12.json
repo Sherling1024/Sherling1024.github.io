@@ -19,7 +19,42 @@
         "AB = CD ⇒ EG = GF。",
         "GE ∥ BA，GF ∥ DC；BA 与 BD 夹角 20°，DC 与 BD 夹角 70°，两直线 AB、CD 的夹角 = 70° − 20° = 50°；GE、GF 分居 BD 两侧且方向相背 ⇒ ∠EGF = 180° − 50° = 130°。",
         "∠GEF = (180° − 130°) ÷ 2 = 25°。"
-      ]
+      ],
+      "aux": {
+        "kind": "p58-2",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "连 EG：E、G 是 AD、BD 的中点 ⇒ EG∥AB，EG=½AB",
+            "why": "中位线定理，顺带把 AB 的方向和长度搬到 G 点旁边",
+            "draw": [
+              "seg:E-G"
+            ]
+          },
+          {
+            "id": "s2",
+            "text": "连 GF：F、G 是 BC、BD 的中点 ⇒ GF∥CD，GF=½CD",
+            "why": "同一条中位线定理，把 CD 也搬到 G 点旁边",
+            "draw": [
+              "seg:G-F"
+            ]
+          },
+          {
+            "id": "s3",
+            "text": "AB=CD ⇒ EG=GF；又 GE∥BA、GF∥DC，∠EGF=180°−50°=130°",
+            "why": "两直线夹角 70°−20°=50°；GE、GF 方向相背，所以取补角",
+            "draw": [
+              "arc:G"
+            ]
+          },
+          {
+            "id": "s4",
+            "text": "△EGF 等腰，∠GEF=(180°−130°)÷2=25°",
+            "why": "等腰三角形底角相等，直接算出来",
+            "draw": []
+          }
+        ]
+      }
     },
     {
       "id": "p58-4",
@@ -37,7 +72,38 @@
         "AD 平分 ∠BAC 且 AD ⊥ BF ⇒ △ABF 等腰 ⇒ AB = AF = 6，BG = GF。",
         "AC = √(10² − 6²) = 8 ⇒ FC = 8 − 6 = 2。",
         "E 是 BC 中点、G 是 BF 中点 ⇒ EG = ½FC = 1。"
-      ]
+      ],
+      "aux": {
+        "kind": "p58-4",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "AD 平分 ∠BAC 且 BG⊥AD ⇒ △ABF 等腰：AB=AF=6，BG=GF",
+            "why": "角平分线加垂线，就是“三线合一”的逆用",
+            "draw": [
+              "eq:AB-AF",
+              "eq:BG-GF"
+            ]
+          },
+          {
+            "id": "s2",
+            "text": "Rt△ABC 中 AB=6、BC=10 ⇒ AC=8，FC=AC−AF=2",
+            "why": "先勾股算出 AC，再用 AF=6 截出 FC",
+            "draw": [
+              "seg:F-C"
+            ]
+          },
+          {
+            "id": "s3",
+            "text": "E 是 BC 中点、G 是 BF 中点 ⇒ EG 是 △BCF 中位线，EG=½FC=1",
+            "why": "把 FC 的长度搬到 EG 上，问题结束",
+            "draw": [
+              "pt:G",
+              "seg:E-G"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "p59-2",
@@ -115,7 +181,45 @@
         "∠AED = ∠A = 22.5° ⇒ ∠BED = 135° − 22.5° = 112.5°。",
         "取 AB 中点 M：EM ∥ BC，EM = ½BC；∠MEB = ∠EBC = 67.5°。",
         "∠DEM = 112.5° − 67.5° = 45°；EM ⊥ AB ⇒ ∠DME = 90° ⇒ △DME 等腰直角 ⇒ DE = √2·EM = (√2/2)·BC。"
-      ]
+      ],
+      "aux": {
+        "kind": "p59-3",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "E 是斜边 AC 中点 ⇒ EA=EB=EC，得 ∠EBA=22.5°、∠AEB=135°、∠EBC=67.5°",
+            "why": "斜边中线等于斜边一半，等腰三角形把角推出来",
+            "draw": [
+              "arc:E1"
+            ]
+          },
+          {
+            "id": "s2",
+            "text": "取 AB 中点 M，连 EM：EM∥BC、EM=½BC，∠MEB=67.5°",
+            "why": "中位线把 BC 搬到 EM，同时 EM⊥AB",
+            "draw": [
+              "pt:M",
+              "seg:E-M",
+              "arc:E2"
+            ]
+          },
+          {
+            "id": "s3",
+            "text": "∠DEM=∠BED−∠MEB=45°，又 EM⊥AB ⇒ △DME 是等腰直角三角形",
+            "why": "45°+直角，说明 DM=EM，DE=√2·EM",
+            "draw": [
+              "seg:D-M",
+              "arc:E3"
+            ]
+          },
+          {
+            "id": "s4",
+            "text": "DE=√2·EM=(√2/2)·BC，所以 DE/BC=√2/2",
+            "why": "把 EM=½BC 代进去，比例就出来了",
+            "draw": []
+          }
+        ]
+      }
     },
     {
       "id": "p18-7",

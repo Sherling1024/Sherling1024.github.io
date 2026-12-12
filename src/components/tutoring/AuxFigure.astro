@@ -1,8 +1,15 @@
 ---
 interface Step { id: string; text: string; why: string; draw: string[] }
-interface Props { kind: "p18-7" | "p18-10" | "p59-2"; steps: Step[] }
+interface Props { kind: "p18-7" | "p18-10" | "p59-2" | "p58-2" | "p58-4" | "p59-3"; steps: Step[] }
 const { kind, steps } = Astro.props;
-const viewBox = kind === "p18-7" ? "220 90 600 340" : kind === "p18-10" ? "230 110 580 340" : "300 120 440 380";
+const viewBox = {
+  "p18-7": "220 90 600 340",
+  "p18-10": "230 110 580 340",
+  "p59-2": "300 120 440 380",
+  "p58-2": "452 190 250 330",
+  "p58-4": "380 -180 720 520",
+  "p59-3": "440 140 380 220",
+}[kind];
 ---
 
 <div class="aux" data-kind={kind}>
@@ -71,12 +78,18 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : kind === "p18-10" ? "230 1
       "p18-7": { S: 40, cx: 520, cy: 260 },
       "p18-10": { S: 34, cx: 520, cy: 280 },
       "p59-2": { S: 160, cx: 520, cy: 300 },
+      "p58-2": { S: 190, cx: 480, cy: 300 },
+      "p58-4": { S: 70, cx: 430, cy: 300 },
+      "p59-3": { S: 260, cx: 500, cy: 300 },
     };
 
     const PTS = {
       "p18-7": { A: [-5.196, 0], B: [0, -3], C: [5.196, 0], D: [0, 3], Bp: [-2, -3], E: [-1, 0], F: [1, 0] },
       "p18-10": { A: [-6.928, 0], B: [0, -4], C: [6.928, 0], D: [0, 4], O: [0, 0], E: [0, 2], Ep: [0, -2], F: [-1.732, -3], P: [3.464, 0] },
       "p59-2": { A: [0, 0], B: [-1, -0.2], C: [0.2, -1], D: [0.6, 0.8], E: [-0.8, 0.6], M: [-0.9, 0.2], N: [0.4, -0.1], P: [-0.4, -0.6], Q: [-0.1, 0.7] },
+      "p58-2": { A: [0.9397, 0.342], B: [0, 0], C: [0.658, -0.94], D: [1, 0], E: [0.9699, 0.171], F: [0.329, -0.47], G: [0.5, 0] },
+      "p58-4": { A: [0, 0], B: [0, 6], C: [8, 0], D: [3.4286, 3.4286], E: [4, 3], F: [6, 0], G: [3, 3] },
+      "p59-3": { A: [0, 0], B: [1, 0], C: [1, 0.4142], E: [0.5, 0.2071], D: [0.2929, 0], M: [0.5, 0] },
     };
 
     document.querySelectorAll(".aux").forEach((box) => {
@@ -103,6 +116,29 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : kind === "p18-10" ? "230 1
         elMap[name] = { nodes, stepIdx };
         nodes.forEach((n) => { n.style.display = "none"; draw.appendChild(n); });
       };
+
+      const arc = (g, c, q, r, color, sweepForce) => {
+        const ang = (x) => Math.atan2(x[1] - c[1], x[0] - c[0]);
+        let a1 = ang(q), a2 = ang(r);
+        let d = a2 - a1;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        const p1 = [c[0] + r * Math.cos(a1), c[1] + r * Math.sin(a1)];
+        const p2 = [c[0] + r * Math.cos(a1 + d), c[1] + r * Math.sin(a1 + d)];
+        const path = el("path", { d: `M ${p1[0]} ${p1[1]} A ${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${p2[0]} ${p2[1]}`, fill: "none", stroke: color || "#b3282d", "stroke-width": 1.6 });
+        g.appendChild(path);
+        return path;
+      };
+      const midLabel = (g, c, q, r, r2, txt) => {
+        const ang = (x) => Math.atan2(x[1] - c[1], x[0] - c[0]);
+        let a1 = ang(q), a2 = ang(r);
+        let d = a2 - a1;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        const a = a1 + d / 2;
+        return text(g, [c[0] + r2 * Math.cos(a) - 12, c[1] + r2 * Math.sin(a) + 4], txt, { class: "small" });
+      };
+
       const hit = (n, name) => n.addEventListener("click", (e) => { e.stopPropagation(); select(elMap[name].stepIdx); });
 
       // ── 通用：画外框
@@ -193,6 +229,98 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : kind === "p18-10" ? "230 1
 
         const mp = line(draw, M, P0, { stroke: "#b3282d", "stroke-dasharray": "7 5", "stroke-width": 2.2, class: "hit" });
         add("seg:M-P", [mp], 3); hit(mp, "seg:M-P");
+      }
+
+
+      if (kind === "p58-2") {
+        const A = P(pts.A), B = P(pts.B), C = P(pts.C), D = P(pts.D), E = P(pts.E), F = P(pts.F), G = P(pts.G);
+        [[A, B], [B, C], [C, D], [D, A]].forEach(([p, q]) => line(base, p, q, { stroke: "#2f2b26", "stroke-width": 1.6 }));
+        line(base, B, D, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        [A, B, C, D, E, F, G].forEach((p) => dot(base, p));
+        text(labels, [A[0] - 22, A[1] - 6], "A");
+        text(labels, [B[0] - 22, B[1] + 22], "B");
+        text(labels, [C[0] + 8, C[1] + 22], "C");
+        text(labels, [D[0] + 8, D[1] + 22], "D");
+        text(labels, [E[0] + 14, E[1] + 2], "E");
+        text(labels, [F[0] - 20, F[1] + 22], "F");
+        text(labels, [G[0] - 22, G[1] + 8], "G");
+        text(labels, [B[0] + 16, B[1] - 12], "20°", { class: "small" });
+        text(labels, [D[0] - 58, D[1] + 18], "70°", { class: "small" });
+        const eg = line(draw, E, G, { stroke: "#3b6ea5", "stroke-width": 2.2, class: "hit" });
+        add("seg:E-G", [eg], 0); hit(eg, "seg:E-G");
+        const gf = line(draw, G, F, { stroke: "#3b6ea5", "stroke-width": 2.2, class: "hit" });
+        add("seg:G-F", [gf], 1); hit(gf, "seg:G-F");
+        const ar = arc(draw, G, E, F, 40);
+        const at = midLabel(draw, G, E, F, 56, "130°");
+        add("arc:G", [ar, at], 2);
+      }
+
+      if (kind === "p58-4") {
+        const A = P(pts.A), B = P(pts.B), C = P(pts.C), D = P(pts.D), E = P(pts.E), F = P(pts.F), G = P(pts.G);
+        [[A, B], [B, C], [C, A]].forEach(([p, q]) => line(base, p, q, { stroke: "#2f2b26", "stroke-width": 1.6 }));
+        line(base, A, D, { stroke: "#b9b2a3", "stroke-dasharray": "4 4" });
+        line(base, A, E, { stroke: "#b9b2a3", "stroke-dasharray": "4 4" });
+        line(base, B, F, { stroke: "#b9b2a3", "stroke-dasharray": "4 4" });
+        [A, B, C, D, E].forEach((p) => dot(base, p));
+        text(labels, [A[0] - 20, A[1] - 8], "A");
+        text(labels, [B[0] - 8, B[1] - 14], "B");
+        text(labels, [C[0] + 10, C[1] + 22], "C");
+        text(labels, [D[0] + 12, D[1] + 4], "D");
+        text(labels, [E[0] + 12, E[1] - 6], "E");
+        const fDot = dot(draw, F, { r: 5, class: "hit" });
+        const fT = text(draw, [F[0] + 6, F[1] + 24], "F");
+        const gDot = dot(draw, G, { r: 5, stroke: "#3b6ea5", class: "hit" });
+        const gT = text(draw, [G[0] + 10, G[1] - 8], "G", { fill: "#3b6ea5" });
+        add("pt:G", [fDot, fT, gDot, gT], 0); hit(fDot, "pt:G"); hit(gDot, "pt:G");
+        const ab = line(draw, A, B, { stroke: "#b3282d", "stroke-width": 3 });
+        const af = line(draw, A, F, { stroke: "#b3282d", "stroke-width": 3 });
+        add("eq:AB-AF", [ab, af], 0);
+        const bg = line(draw, B, G, { stroke: "#3b6ea5", "stroke-width": 3 });
+        const gf2 = line(draw, G, F, { stroke: "#3b6ea5", "stroke-width": 3 });
+        add("eq:BG-GF", [bg, gf2], 0);
+        const fc = line(draw, F, C, { stroke: "#b3282d", "stroke-width": 3 });
+        add("seg:F-C", [fc], 1);
+        const eg = line(draw, E, G, { stroke: "#b3282d", "stroke-width": 3, class: "hit" });
+        add("seg:E-G", [eg], 2); hit(eg, "seg:E-G");
+      }
+
+      if (kind === "p59-3") {
+        const A = P(pts.A), B = P(pts.B), C = P(pts.C), E = P(pts.E), D = P(pts.D), M = P(pts.M);
+        [[A, B], [B, C], [C, A]].forEach(([p, q]) => line(base, p, q, { stroke: "#2f2b26", "stroke-width": 1.6 }));
+        line(base, A, E, { stroke: "#2f2b26", "stroke-width": 1.6 });
+        line(base, E, D, { stroke: "#2f2b26", "stroke-width": 1.6 });
+        [A, B, C, D, E].forEach((p) => dot(base, p));
+        text(labels, [A[0] - 16, A[1] + 20], "A");
+        text(labels, [B[0] + 8, B[1] + 20], "B");
+        text(labels, [C[0] + 10, C[1] - 6], "C");
+        text(labels, [D[0] - 14, D[1] - 12], "D");
+        text(labels, [E[0] + 10, E[1] - 8], "E");
+
+        const eb = line(draw, E, B, { stroke: "#8c8678", "stroke-dasharray": "5 4" });
+        const arcB = arc(draw, B, A, E, 26);
+        const arcE1 = arc(draw, E, A, B, 22);
+        const lB = midLabel(draw, B, A, E, 42, "22.5°");
+        const lE1 = text(draw, [E[0] - 96, E[1] - 6], "135°", { class: "small" });
+        add("arc:E1", [eb, arcB, arcE1, lB, lE1], 0);
+
+        const mDot = dot(draw, M, { r: 5, stroke: "#3b6ea5", class: "hit" });
+        const mT = text(draw, [M[0] - 6, M[1] + 26], "M", { fill: "#3b6ea5" });
+        add("pt:M", [mDot, mT], 1); hit(mDot, "pt:M");
+        const em = line(draw, E, M, { stroke: "#3b6ea5", "stroke-width": 2.2, class: "hit" });
+        add("seg:E-M", [em], 1); hit(em, "seg:E-M");
+        const arcE2 = arc(draw, E, B, M, 16);
+        const lE2 = text(draw, [E[0] + 42, E[1] + 4], "67.5°", { class: "small" });
+        add("arc:E2", [arcE2, lE2], 1);
+
+        const dm = line(draw, D, M, { stroke: "#b3282d", "stroke-width": 2.6, class: "hit" });
+        add("seg:D-M", [dm], 2); hit(dm, "seg:D-M");
+        const arcE3 = arc(draw, E, D, M, 12);
+        const lE3 = text(draw, [E[0] + 8, E[1] + 38], "45°", { class: "small" });
+        add("arc:E3", [arcE3, lE3], 2);
+        // 直角标记 at M between M->A and M->E
+        const rp = [M[0] - 10, M[1] + 10];
+        const right = el("path", { d: `M ${rp[0]} ${rp[1]} L ${M[0] - 10} ${M[1]} L ${M[0]} ${M[1]} L ${M[0]} ${M[1] + 10}`, fill: "none", stroke: "#2f2b26", "stroke-width": 1.2 });
+        add("arc:E3", [arcE3, lE3, right], 2);
       }
 
       let idx = 0;
