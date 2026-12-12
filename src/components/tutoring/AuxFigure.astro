@@ -1,8 +1,8 @@
 ---
 interface Step { id: string; text: string; why: string; draw: string[] }
-interface Props { kind: "p18-7" | "p18-10"; steps: Step[] }
+interface Props { kind: "p18-7" | "p18-10" | "p59-2"; steps: Step[] }
 const { kind, steps } = Astro.props;
-const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
+const viewBox = kind === "p18-7" ? "220 90 600 340" : kind === "p18-10" ? "230 110 580 340" : "300 120 440 380";
 ---
 
 <div class="aux" data-kind={kind}>
@@ -43,6 +43,7 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
   .aux-step { border-left: 2px solid transparent; padding-left: 2px; }
   .aux-step[data-on="1"] { border-left-color: var(--accent); }
   .aux-step[data-cur="1"] { background: #fff; }
+  .aux-step[data-sel="1"] .aux-step-btn { background: #fff; }
   .aux-step-btn { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 6px 6px 6px 8px; font: inherit; color: var(--ink); cursor: pointer; border-radius: 3px; }
   .aux-step-btn:hover { background: #fff; }
   .aux-step[data-on="0"] .aux-step-btn { color: var(--muted); }
@@ -64,18 +65,25 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
       for (const k in attrs) n.setAttribute(k, attrs[k]);
       return n;
     };
-    const GEO = {
-      S: 40, cx: 520, cy: 260,
-      A: [-5.196, 0], B: [0, -3], C: [5.196, 0], D: [0, 3], Bp: [-2, -3],
+
+    // 坐标系：数学单位 → 像素
+    const CFG = {
+      "p18-7": { S: 40, cx: 520, cy: 260 },
+      "p18-10": { S: 34, cx: 520, cy: 280 },
+      "p59-2": { S: 160, cx: 520, cy: 300 },
     };
-    const GEO2 = {
-      S: 34, cx: 520, cy: 280,
-      A: [-6.928, 0], B: [0, -4], C: [6.928, 0], D: [0, 4], O: [0, 0], E: [0, 2], Ep: [0, -2], F: [-1.732, -3],
-      P: [3.464, 0],
+
+    const PTS = {
+      "p18-7": { A: [-5.196, 0], B: [0, -3], C: [5.196, 0], D: [0, 3], Bp: [-2, -3], E: [-1, 0], F: [1, 0] },
+      "p18-10": { A: [-6.928, 0], B: [0, -4], C: [6.928, 0], D: [0, 4], O: [0, 0], E: [0, 2], Ep: [0, -2], F: [-1.732, -3], P: [3.464, 0] },
+      "p59-2": { A: [0, 0], B: [-1, -0.2], C: [0.2, -1], D: [0.6, 0.8], E: [-0.8, 0.6], M: [-0.9, 0.2], N: [0.4, -0.1], P: [-0.4, -0.6], Q: [-0.1, 0.7] },
     };
 
     document.querySelectorAll(".aux").forEach((box) => {
       const kind = box.dataset.kind;
+      const cfg = CFG[kind], pts = PTS[kind];
+      const P = (p) => [cfg.cx + cfg.S * p[0], cfg.cy - cfg.S * p[1]];
+
       const base = box.querySelector(".aux-base");
       const labels = box.querySelector(".aux-labels");
       const draw = box.querySelector(".aux-draw");
@@ -86,80 +94,113 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
       const next = box.querySelector(".aux-next");
       const reset = box.querySelector(".aux-reset");
 
-      const cfg = kind === "p18-7" ? GEO : GEO2;
-      const P = (p) => [cfg.cx + cfg.S * p[0], cfg.cy - cfg.S * p[1]];
       const line = (g, a, b, attrs) => { const n = el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], ...attrs }); g.appendChild(n); return n; };
       const dot = (g, p, attrs = {}) => { const n = el("circle", { cx: p[0], cy: p[1], r: 4.5, fill: "#fff", stroke: "#2f2b26", "stroke-width": 1.4, ...attrs }); g.appendChild(n); return n; };
       const text = (g, p, s, attrs = {}) => { const t = el("text", { x: p[0], y: p[1], ...attrs }); t.textContent = s; g.appendChild(t); return t; };
 
-      const A = P(cfg.A), B = P(cfg.B), C = P(cfg.C), D = P(cfg.D);
-      line(base, A, B, { stroke: "#2f2b26", "stroke-width": 1.6 });
-      line(base, B, C, { stroke: "#2f2b26", "stroke-width": 1.6 });
-      line(base, C, D, { stroke: "#2f2b26", "stroke-width": 1.6 });
-      line(base, D, A, { stroke: "#2f2b26", "stroke-width": 1.6 });
-      line(base, A, C, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
-      line(base, B, D, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
-      dot(base, A); dot(base, B); dot(base, C); dot(base, D);
-      text(labels, [A[0] - 22, A[1] + 22], "A");
-      text(labels, [B[0] - 4, B[1] + 26], "B");
-      text(labels, [C[0] + 6, C[1] + 22], "C");
-      text(labels, [D[0] - 4, D[1] - 12], "D");
+      const elMap = {};
+      const add = (name, nodes, stepIdx) => {
+        elMap[name] = { nodes, stepIdx };
+        nodes.forEach((n) => { n.style.display = "none"; draw.appendChild(n); });
+      };
+      const hit = (n, name) => n.addEventListener("click", (e) => { e.stopPropagation(); select(elMap[name].stepIdx); });
 
-      const elMap = {}; // draw-name -> {nodes, ownerStep}
-      const add = (name, nodes, stepIdx) => { elMap[name] = { nodes, stepIdx }; nodes.forEach((n) => { n.style.display = "none"; draw.appendChild(n); }); };
-
+      // ── 通用：画外框
       if (kind === "p18-7") {
-        const Bp = P(cfg.Bp);
-        const bpDot = el("circle", { cx: Bp[0], cy: Bp[1], r: 4.5, fill: "#fff", stroke: "#2f2b26", "stroke-width": 1.4, class: "hit" });
-        const bpT = el("text", { x: Bp[0] - 24, y: Bp[1] + 6, "data-x": "1" }); bpT.textContent = "B′";
-        const bpLabel = bpT;
-        const segBBp = el("line", { x1: Bp[0], y1: Bp[1], x2: B[0], y2: B[1], stroke: "#8c8678", "stroke-dasharray": "5 4" });
-        add("pt:Bp", [bpDot, bpLabel, segBBp], 0);
-        const bpd = el("line", { x1: D[0], y1: D[1], x2: Bp[0], y2: Bp[1], stroke: "#3b6ea5", "stroke-dasharray": "7 5", "stroke-width": 1.6, class: "hit" });
-        add("seg:D-Bp", [bpd], 1);
-        [bpDot, bpd].forEach((n) => n.addEventListener("click", (e) => { e.stopPropagation(); select(elMap[n === bpDot ? "pt:Bp" : "seg:D-Bp"].stepIdx); }));
-        // 红色目标线段：始终显示（E、F 取图中给出的位置）
-        const E0 = P([-1, 0]), F0 = P([1, 0]);
-        dot(base, E0); text(labels, [E0[0] - 18, E0[1] - 8], "E");
-        dot(base, F0); text(labels, [F0[0] + 8, F0[1] - 8], "F");
+        const A = P(pts.A), B = P(pts.B), C = P(pts.C), D = P(pts.D), Bp = P(pts.Bp), E0 = P(pts.E), F0 = P(pts.F);
+        [[A, B], [B, C], [C, D], [D, A]].forEach(([p, q]) => line(base, p, q, { stroke: "#2f2b26", "stroke-width": 1.6 }));
+        line(base, A, C, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        line(base, B, D, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        [A, B, C, D, E0, F0].forEach((p) => dot(base, p));
+        text(labels, [A[0] - 22, A[1] + 22], "A");
+        text(labels, [B[0] - 4, B[1] + 26], "B");
+        text(labels, [C[0] + 6, C[1] + 22], "C");
+        text(labels, [D[0] - 4, D[1] - 12], "D");
+        text(labels, [E0[0] - 18, E0[1] - 8], "E");
+        text(labels, [F0[0] + 8, F0[1] - 8], "F");
         line(base, D, E0, { stroke: "#b3282d", "stroke-width": 2.2 });
         line(base, B, F0, { stroke: "#b3282d", "stroke-width": 2.2 });
+
+        const bpDot = dot(draw, Bp, { class: "hit" });
+        const bpT = text(draw, [Bp[0] - 24, Bp[1] + 6], "B′");
+        const bb = line(draw, Bp, B, { stroke: "#8c8678", "stroke-dasharray": "5 4" });
+        add("pt:Bp", [bpDot, bpT, bb], 0);
+        hit(bpDot, "pt:Bp");
+        const dbp = line(draw, D, Bp, { stroke: "#3b6ea5", "stroke-dasharray": "7 5", "stroke-width": 1.6, class: "hit" });
+        add("seg:D-Bp", [dbp], 1);
+        hit(dbp, "seg:D-Bp");
       }
 
       if (kind === "p18-10") {
-        const E = P(cfg.E), Ep = P(cfg.Ep), F = P(cfg.F), Pp = P(cfg.P);
-        dot(base, E); text(labels, [E[0] + 12, E[1] + 6], "E");
-        dot(base, P(cfg.O)); text(labels, [P(cfg.O)[0] - 20, P(cfg.O)[1] + 8], "O");
-        dot(base, F); text(labels, [F[0] - 6, F[1] + 26], "F");
-        line(base, E, F, { stroke: "#b3282d", "stroke-width": 0, opacity: 0 });
-        const epDot = el("circle", { cx: Ep[0], cy: Ep[1], r: 4.5, fill: "#fff", stroke: "#2f2b26", "stroke-width": 1.4, class: "hit" });
-        const epT = el("text", { x: Ep[0] - 2, y: Ep[1] + 26 }); epT.textContent = "E′";
-        const ee = el("line", { x1: E[0], y1: E[1], x2: Ep[0], y2: Ep[1], stroke: "#3b6ea5", "stroke-dasharray": "5 4" });
+        const A = P(pts.A), B = P(pts.B), C = P(pts.C), D = P(pts.D), O = P(pts.O), E = P(pts.E), Ep = P(pts.Ep), F = P(pts.F), Pp = P(pts.P);
+        [[A, B], [B, C], [C, D], [D, A]].forEach(([p, q]) => line(base, p, q, { stroke: "#2f2b26", "stroke-width": 1.6 }));
+        line(base, A, C, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        line(base, B, D, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        [A, B, C, D, O, E, F].forEach((p) => dot(base, p));
+        text(labels, [A[0] - 22, A[1] + 22], "A");
+        text(labels, [B[0] - 4, B[1] + 26], "B");
+        text(labels, [C[0] + 8, C[1] + 22], "C");
+        text(labels, [D[0] - 4, D[1] - 12], "D");
+        text(labels, [O[0] - 20, O[1] + 8], "O");
+        text(labels, [E[0] + 12, E[1] + 6], "E");
+        text(labels, [F[0] - 6, F[1] + 26], "F");
+
+        const epDot = dot(draw, Ep, { class: "hit" });
+        const epT = text(draw, [Ep[0] - 8, Ep[1] + 26], "E′");
+        const ee = line(draw, E, Ep, { stroke: "#3b6ea5", "stroke-dasharray": "5 4" });
         add("pt:Ep", [epDot, epT, ee], 0);
-        const fep = el("line", { x1: F[0], y1: F[1], x2: Ep[0], y2: Ep[1], stroke: "#3b6ea5", "stroke-dasharray": "7 5", "stroke-width": 1.6, class: "hit" });
-        const pDot = el("circle", { cx: Pp[0], cy: Pp[1], r: 5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2, class: "hit" });
-        const pT = el("text", { x: Pp[0] + 8, y: Pp[1] - 10 }); pT.textContent = "P";
+        hit(epDot, "pt:Ep");
+        const fep = line(draw, F, Ep, { stroke: "#3b6ea5", "stroke-dasharray": "7 5", "stroke-width": 1.6, class: "hit" });
+        const pDot = dot(draw, Pp, { class: "hit" });
+        const pT = text(draw, [Pp[0] + 8, Pp[1] - 10], "P");
         add("seg:F-Ep", [fep, pDot, pT], 1);
-        const pf = el("line", { x1: Pp[0], y1: Pp[1], x2: F[0], y2: F[1], stroke: "#b3282d", "stroke-width": 2.4, class: "hit" });
-        const pe = el("line", { x1: Pp[0], y1: Pp[1], x2: E[0], y2: E[1], stroke: "#3b6ea5", "stroke-width": 2.4, class: "hit" });
-        add("seg:P-F", [pf], 2);
-        add("seg:P-E", [pe], 2);
-        [epDot, fep, pDot, pf, pe].forEach((n) => {
-          const name = n === epDot ? "pt:Ep" : n === fep || n === pDot ? "seg:F-Ep" : n === pf ? "seg:P-F" : "seg:P-E";
-          n.addEventListener("click", (e) => { e.stopPropagation(); select(elMap[name].stepIdx); });
-        });
+        hit(fep, "seg:F-Ep"); hit(pDot, "seg:F-Ep");
+        const pf = line(draw, Pp, F, { stroke: "#b3282d", "stroke-width": 2.4, class: "hit" });
+        const pe = line(draw, Pp, E, { stroke: "#3b6ea5", "stroke-width": 2.4, class: "hit" });
+        add("seg:P-F", [pf], 2); hit(pf, "seg:P-F");
+        add("seg:P-E", [pe], 2); hit(pe, "seg:P-E");
       }
 
-      let idx = 0; // 已揭示步数
+      if (kind === "p59-2") {
+        const A = P(pts.A), B = P(pts.B), C = P(pts.C), D = P(pts.D), E = P(pts.E), M = P(pts.M), N = P(pts.N), P0 = P(pts.P), Q = P(pts.Q);
+        // 给定的三角形与中点连线
+        [[A, B], [A, C], [B, C], [A, D], [A, E], [D, E], [B, E], [C, D]].forEach(([p, q]) => line(base, p, q, { stroke: "#2f2b26", "stroke-width": 1.6 }));
+        [A, B, C, D, E, M, N, P0].forEach((p) => dot(base, p));
+        text(labels, [A[0] - 20, A[1] + 24], "A");
+        text(labels, [B[0] - 24, B[1] + 8], "B");
+        text(labels, [C[0] + 8, C[1] + 24], "C");
+        text(labels, [D[0] + 10, D[1] + 4], "D");
+        text(labels, [E[0] - 22, E[1] - 6], "E");
+        text(labels, [M[0] - 22, M[1] - 6], "M");
+        text(labels, [N[0] + 10, N[1] + 6], "N");
+        text(labels, [P0[0] - 20, P0[1] + 8], "P");
+
+        const bd = line(draw, B, D, { stroke: "#8c8678", "stroke-dasharray": "6 4", "stroke-width": 1.4, class: "hit" });
+        const ce = line(draw, C, E, { stroke: "#8c8678", "stroke-dasharray": "6 4", "stroke-width": 1.4, class: "hit" });
+        add("seg:B-D", [bd], 0); hit(bd, "seg:B-D");
+        add("seg:C-E", [ce], 0); hit(ce, "seg:C-E");
+
+        const qDot = dot(draw, Q, { r: 5, stroke: "#3b6ea5", class: "hit" });
+        const qT = text(draw, [Q[0] + 10, Q[1] - 6], "Q", { fill: "#3b6ea5" });
+        const mq = line(draw, M, Q, { stroke: "#3b6ea5", "stroke-width": 2.2, class: "hit" });
+        const nq = line(draw, N, Q, { stroke: "#3b6ea5", "stroke-width": 2.2, class: "hit" });
+        add("pt:Q", [qDot, qT], 1); hit(qDot, "pt:Q");
+        add("seg:M-Q", [mq], 1); hit(mq, "seg:M-Q");
+        add("seg:N-Q", [nq], 1); hit(nq, "seg:N-Q");
+
+        const mn = line(draw, M, N, { stroke: "#b3282d", "stroke-width": 2.6, class: "hit" });
+        add("seg:M-N", [mn], 2); hit(mn, "seg:M-N");
+
+        const mp = line(draw, M, P0, { stroke: "#b3282d", "stroke-dasharray": "7 5", "stroke-width": 2.2, class: "hit" });
+        add("seg:M-P", [mp], 3); hit(mp, "seg:M-P");
+      }
+
+      let idx = 0;
       const show = () => {
         Object.values(elMap).forEach(({ nodes, stepIdx }) => {
-          const on = idx > stepIdx;
-          nodes.forEach((n) => { n.style.display = on ? "" : "none"; });
+          nodes.forEach((n) => { n.style.display = idx > stepIdx ? "" : "none"; });
         });
-        steps.forEach((li, i) => {
-          li.dataset.on = String(i < idx);
-          li.dataset.cur = String(i === idx - 1);
-        });
+        steps.forEach((li, i) => { li.dataset.on = String(i < idx); li.dataset.cur = String(i === idx - 1); });
         prev.disabled = idx === 0;
         next.disabled = idx >= steps.length;
         count.textContent = `${idx} / ${steps.length}`;
@@ -169,10 +210,10 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
         if (!li) return;
         const t = li.querySelector(".aux-text").textContent;
         why.innerHTML = `<b>${i + 1}.</b> ${t}<br><span style="color:#6b6357">为什么：</span>${li.dataset.why || ""}`;
-        why.dataset.step = i;
-        steps.forEach((s, j) => s.dataset.sel = String(j === i));
+        steps.forEach((s, j) => { s.dataset.sel = String(j === i); });
       };
       const select = (i) => { idx = Math.max(idx, i + 1); show(); explain(i); };
+
       steps.forEach((li, i) => li.querySelector("button").addEventListener("click", () => { idx = i + 1; show(); explain(i); }));
       prev.addEventListener("click", () => { if (idx > 0) { idx--; show(); if (idx > 0) explain(idx - 1); } });
       next.addEventListener("click", () => { if (idx < steps.length) { idx++; show(); explain(idx - 1); } });

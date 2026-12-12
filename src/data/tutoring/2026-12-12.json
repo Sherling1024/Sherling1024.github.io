@@ -56,7 +56,47 @@
         "取 Q 为 DE 中点：△BDE 中 MQ ∥ BD，MQ = ½BD；△CDE 中 NQ ∥ CE，NQ = ½CE。",
         "⇒ MQ = NQ，MQ ⊥ NQ ⇒ △MQN 等腰直角 ⇒ MN = √2 MQ = (√2/2)·BD。",
         "△BCE 中 MP = ½CE = ½BD ⇒ MN = √2 MP。"
-      ]
+      ],
+      "aux": {
+        "kind": "p59-2",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "把 △ABD 绕 A 顺时针旋转 90°，B→C、D→E，得 BD=CE 且 BD⊥CE",
+            "why": "两个等腰直角共顶点 A，转 90° 就能把 BD 搬到 CE，长度和垂直关系一起带过来",
+            "draw": [
+              "seg:B-D",
+              "seg:C-E"
+            ]
+          },
+          {
+            "id": "s2",
+            "text": "取 DE 中点 Q，连 MQ、NQ：MQ∥BD 且 MQ=½BD，NQ∥CE 且 NQ=½CE",
+            "why": "M、N 都是中点，凑出中位线；BD=CE 保证 MQ=NQ，BD⊥CE 保证 MQ⊥NQ",
+            "draw": [
+              "pt:Q",
+              "seg:M-Q",
+              "seg:N-Q"
+            ]
+          },
+          {
+            "id": "s3",
+            "text": "连 MN，△MNQ 是等腰直角三角形，MN = √2 MQ",
+            "why": "等腰直角三角形的斜边是直角边的 √2 倍，这一步把 MN 和 BD 接上",
+            "draw": [
+              "seg:M-N"
+            ]
+          },
+          {
+            "id": "s4",
+            "text": "接上 MP：M、P 是 BE、BC 中点，MP = ½CE，所以 MN = √2 MP",
+            "why": "MP 是 △BCE 的中位线，正好是 CE 的一半，与上一步的 √2 倍对上",
+            "draw": [
+              "seg:M-P"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "p59-3",

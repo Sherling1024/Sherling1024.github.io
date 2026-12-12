@@ -12,8 +12,8 @@ type Q = {
   answer: string;
   idea: string[];
   steps: string[];
-  anim?: "p18-7" | "p18-10";
-  aux?: { kind?: "p18-7" | "p18-10"; steps: { id: string; text: string; why: string; draw: string[] }[] };
+  anim?: "p18-7" | "p18-10" | "p59-2";
+  aux?: { kind?: "p18-7" | "p18-10" | "p59-2"; steps: { id: string; text: string; why: string; draw: string[] }[] };
 };
 
 const { q, date, interactive = false } = Astro.props as { q: Q; date: string; interactive?: boolean };
