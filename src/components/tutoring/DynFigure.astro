@@ -1,0 +1,180 @@
+---
+interface Props { kind: "p18-7" | "p18-10" }
+const { kind } = Astro.props;
+---
+
+<figure class="dyn" data-kind={kind}>
+  <svg class="dyn-svg" viewBox="0 0 1040 560" role="img" aria-label="动点演示图">
+    <g class="dyn-geo"></g>
+    <g class="dyn-labels"></g>
+    <g class="dyn-points"></g>
+  </svg>
+  <div class="dyn-ui">
+    <button type="button" class="dyn-play">▶ 播放</button>
+    <input class="dyn-slider" type="range" min="0" max="1000" value="0" step="1" aria-label="动点位置" />
+    <output class="dyn-val"></output>
+  </div>
+  <p class="dyn-hint">拖动滑块或点「播放」，动点会沿对角线移动，右侧数值随之变化。</p>
+</figure>
+
+<style is:global>
+  .dyn { margin: 18px 0 8px; padding: 16px; background: #f8fafc; border: 1px solid var(--line); border-radius: 4px; }
+  .dyn-svg { display: block; width: 100%; height: auto; max-height: 560px; }
+  .dyn-ui { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .dyn-play { font: inherit; font-size: 0.82rem; padding: 6px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .dyn-play:hover { border-color: var(--accent); color: var(--accent); }
+  .dyn-slider { flex: 1 1 220px; min-width: 160px; accent-color: var(--accent); }
+  .dyn-val { font-family: var(--mono); font-size: 0.9rem; color: var(--ink); white-space: nowrap; }
+  .dyn-val b { color: var(--accent); font-weight: 600; }
+  .dyn-hint { font-size: 0.76rem; color: var(--muted); margin: 8px 0 0; }
+  .dyn-svg text { font-family: var(--serif); font-size: 17px; fill: var(--ink); }
+  .dyn-svg .small { font-size: 12px; fill: var(--muted); }
+</style>
+
+<script is:inline>
+  (() => {
+    const NS = "http://www.w3.org/2000/svg";
+    const el = (name, attrs) => {
+      const n = document.createElementNS(NS, name);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      return n;
+    };
+    const fmt = (v) => (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : v.toFixed(2));
+
+    const GEO = {
+      S: 40, cx: 520, cy: 260,
+      A: [-5.196, 0], B: [0, -3], C: [5.196, 0], D: [0, 3], Bp: [-2, -3],
+      xMin: -5.196, xMax: 3.196, min: Math.sqrt(40),
+    };
+    const GEO2 = {
+      S: 34, cx: 520, cy: 280,
+      A: [-6.928, 0], B: [0, -4], C: [6.928, 0], D: [0, 4], O: [0, 0], E: [0, 2], Ep: [0, -2], F: [-1.732, -3],
+      xMin: -6.928, xMax: 6.928, max: 2,
+    };
+
+    const mk = (cfg) => {
+      const P = (p) => [cfg.cx + cfg.S * p[0], cfg.cy - cfg.S * p[1]];
+      return {
+        P,
+        line: (g, a, b, attrs) => g.appendChild(el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], ...attrs })),
+        dot: (g, p, attrs = {}) => g.appendChild(el("circle", { cx: p[0], cy: p[1], r: 4.5, fill: "#fff", stroke: "#2f2b26", "stroke-width": 1.4, ...attrs })),
+        text: (g, p, s, attrs = {}) => { const t = el("text", { x: p[0], y: p[1], ...attrs }); t.textContent = s; g.appendChild(t); },
+      };
+    };
+
+    document.querySelectorAll(".dyn").forEach((box) => {
+      const kind = box.dataset.kind;
+      const geo = box.querySelector(".dyn-geo");
+      const labels = box.querySelector(".dyn-labels");
+      const dots = box.querySelector(".dyn-points");
+      const slider = box.querySelector(".dyn-slider");
+      const play = box.querySelector(".dyn-play");
+      const out = box.querySelector(".dyn-val");
+
+      if (kind === "p18-7") {
+        const cfg = GEO, h = mk(cfg);
+        const A = h.P(cfg.A), B = h.P(cfg.B), C = h.P(cfg.C), D = h.P(cfg.D), Bp = h.P(cfg.Bp);
+        h.line(geo, A, B, { stroke: "#2f2b26", "stroke-width": 1.6 });
+        h.line(geo, B, C, { stroke: "#2f2b26", "stroke-width": 1.6 });
+        h.line(geo, C, D, { stroke: "#2f2b26", "stroke-width": 1.6 });
+        h.line(geo, D, A, { stroke: "#2f2b26", "stroke-width": 1.6 });
+        h.line(geo, A, C, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        h.line(geo, B, D, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        h.line(geo, Bp, B, { stroke: "#8c8678", "stroke-dasharray": "5 4" });
+        h.line(geo, D, Bp, { stroke: "#3b6ea5", "stroke-dasharray": "7 5", "stroke-width": 1.4 });
+        const de = el("line", { stroke: "#b3282d", "stroke-width": 2.4 });
+        const bf = el("line", { stroke: "#b3282d", "stroke-width": 2.4 });
+        const be = el("line", { stroke: "#3b6ea5", "stroke-dasharray": "7 5", "stroke-width": 1.4 });
+        geo.append(de, bf, be);
+        h.dot(dots, A); h.dot(dots, B); h.dot(dots, C); h.dot(dots, D); h.dot(dots, Bp);
+        const eDot = el("circle", { r: 5.5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2 }); dots.appendChild(eDot);
+        const fDot = el("circle", { r: 5.5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2 }); dots.appendChild(fDot);
+        h.text(labels, [A[0] - 22, A[1] + 22], "A");
+        h.text(labels, [B[0] - 4, B[1] + 26], "B");
+        h.text(labels, [C[0] + 6, C[1] + 22], "C");
+        h.text(labels, [D[0] - 4, D[1] - 12], "D");
+        h.text(labels, [Bp[0] - 26, Bp[1] + 6], "B′");
+        const eT = el("text", { class: "small" }); labels.appendChild(eT);
+        const fT = el("text", { class: "small" }); labels.appendChild(fT);
+
+        const set = (t) => {
+          const x = cfg.xMin + (cfg.xMax - cfg.xMin) * t;
+          const E = h.P([x, 0]), F = h.P([x + 2, 0]);
+          de.setAttribute("x1", D[0]); de.setAttribute("y1", D[1]); de.setAttribute("x2", E[0]); de.setAttribute("y2", E[1]);
+          bf.setAttribute("x1", B[0]); bf.setAttribute("y1", B[1]); bf.setAttribute("x2", F[0]); bf.setAttribute("y2", F[1]);
+          be.setAttribute("x1", Bp[0]); be.setAttribute("y1", Bp[1]); be.setAttribute("x2", E[0]); be.setAttribute("y2", E[1]);
+          eDot.setAttribute("cx", E[0]); eDot.setAttribute("cy", E[1]);
+          fDot.setAttribute("cx", F[0]); fDot.setAttribute("cy", F[1]);
+          eT.setAttribute("x", E[0] - 4); eT.setAttribute("y", E[1] - 12); eT.textContent = "E";
+          fT.setAttribute("x", F[0] - 4); fT.setAttribute("y", F[1] + 22); fT.textContent = "F";
+          const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+          const v = dist([x, 0], cfg.D) + dist([x + 2, 0], cfg.B);
+          const isMin = Math.abs(v - cfg.min) < 0.02;
+          out.innerHTML = `DE + BF = <b>${v.toFixed(2)}</b>${isMin ? "　≈ 2√10，取到最小值" : ""}`;
+        };
+        slider.addEventListener("input", () => set(slider.value / 1000));
+        set(0.62);
+      }
+
+      if (kind === "p18-10") {
+        const cfg = GEO2, h = mk(cfg);
+        const A = h.P(cfg.A), B = h.P(cfg.B), C = h.P(cfg.C), D = h.P(cfg.D), O = h.P(cfg.O);
+        const E = h.P(cfg.E), Ep = h.P(cfg.Ep), F = h.P(cfg.F);
+        [[A, B], [B, C], [C, D], [D, A]].forEach(([p, q]) => h.line(geo, p, q, { stroke: "#2f2b26", "stroke-width": 1.6 }));
+        h.line(geo, A, C, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        h.line(geo, B, D, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+        h.line(geo, E, Ep, { stroke: "#3b6ea5", "stroke-width": 1.6 });
+        const fe = el("line", { stroke: "#c9c2b4", "stroke-dasharray": "6 5" });
+        const pf = el("line", { stroke: "#b3282d", "stroke-width": 2.2 });
+        const pe = el("line", { stroke: "#3b6ea5", "stroke-width": 2.2 });
+        geo.append(fe, pf, pe);
+        h.dot(dots, A); h.dot(dots, B); h.dot(dots, C); h.dot(dots, D); h.dot(dots, O); h.dot(dots, E); h.dot(dots, Ep); h.dot(dots, F);
+        const pDot = el("circle", { r: 5.5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2 }); dots.appendChild(pDot);
+        h.text(labels, [A[0] - 22, A[1] + 22], "A");
+        h.text(labels, [B[0] - 4, B[1] + 26], "B");
+        h.text(labels, [C[0] + 8, C[1] + 22], "C");
+        h.text(labels, [D[0] - 4, D[1] - 12], "D");
+        h.text(labels, [O[0] - 20, O[1] + 8], "O");
+        h.text(labels, [E[0] + 12, E[1] + 6], "E");
+        h.text(labels, [Ep[0] + 12, Ep[1] + 18], "E′");
+        h.text(labels, [F[0] - 6, F[1] + 26], "F");
+        const pT = el("text", { class: "small" }); labels.appendChild(pT);
+
+        const set = (t) => {
+          const x = cfg.xMin + (cfg.xMax - cfg.xMin) * t;
+          const P = h.P([x, 0]);
+          pf.setAttribute("x1", P[0]); pf.setAttribute("y1", P[1]); pf.setAttribute("x2", F[0]); pf.setAttribute("y2", F[1]);
+          pe.setAttribute("x1", P[0]); pe.setAttribute("y1", P[1]); pe.setAttribute("x2", E[0]); pe.setAttribute("y2", E[1]);
+          fe.setAttribute("x1", F[0]); fe.setAttribute("y1", F[1]); fe.setAttribute("x2", Ep[0]); fe.setAttribute("y2", Ep[1]);
+          pDot.setAttribute("cx", P[0]); pDot.setAttribute("cy", P[1]);
+          pT.setAttribute("x", P[0] - 4); pT.setAttribute("y", P[1] - 12); pT.textContent = "P";
+          const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+          const v = Math.abs(dist([x, 0], cfg.F) - dist([x, 0], cfg.E));
+          const isMax = Math.abs(v - cfg.max) < 0.02;
+          out.innerHTML = `|PF − PE| = <b>${v.toFixed(2)}</b>${isMax ? "　取到最大值 2" : ""}`;
+        };
+        slider.addEventListener("input", () => set(slider.value / 1000));
+        set(0.75);
+      }
+
+      let playing = false, dir = 1, raf = 0, last = 0;
+      const tick = (ts) => {
+        if (!playing) return;
+        if (!last) last = ts;
+        const dt = (ts - last) / 1000; last = ts;
+        let v = Number(slider.value) + dir * dt * 240;
+        if (v >= 1000) { v = 1000; dir = -1; }
+        if (v <= 0) { v = 0; dir = 1; }
+        slider.value = v;
+        slider.dispatchEvent(new Event("input"));
+        raf = requestAnimationFrame(tick);
+      };
+      play.addEventListener("click", () => {
+        playing = !playing;
+        play.textContent = playing ? "⏸ 暂停" : "▶ 播放";
+        if (playing) { last = 0; raf = requestAnimationFrame(tick); }
+        else cancelAnimationFrame(raf);
+      });
+    });
+  })();
+</script>

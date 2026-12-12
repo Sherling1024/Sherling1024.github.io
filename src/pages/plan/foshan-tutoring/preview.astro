@@ -1,0 +1,18 @@
+---
+import Editorial from "../../../themes/Editorial.astro";
+import { site } from "../../../data/content";
+import TutoringBody from "../../../components/tutoring/TutoringBody.astro";
+---
+
+<Editorial
+  title={`动点预览 · 佛山家教 | ${site.title}`}
+  description="动点交互预览（手机测试用）。"
+  kind="custom"
+  wide
+  active="plan"
+>
+  <p style="margin:18px 0 0;padding:8px 12px;border:1px solid var(--line);background:#f6f1e6;font-size:.82rem;color:#6b6357;border-radius:4px;">
+    动点交互测试页（未上线）：第 7、10 题的点可以拖动/播放。测完删掉这条，正式页再替换。
+  </p>
+  <TutoringBody interactive={true} />
+</Editorial>

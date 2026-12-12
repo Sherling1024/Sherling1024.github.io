@@ -1,0 +1,30 @@
+---
+import QuestionCard from "./QuestionCard.astro";
+import day from "../../data/tutoring/2026-12-12.json";
+
+interface Props { interactive?: boolean }
+const { interactive = false } = Astro.props;
+---
+
+<div class="tut">
+  <p class="kicker">学习计划 · 佛山 · 每周六 2 小时</p>
+  <h1>佛山家教：<br />初三数学提分计划</h1>
+  <p class="lede">
+    2026/12/12 起，每周六 2 小时，到 1 月底。目标：提分。
+    每节按「定位 → 时间表 → 方法 → 题目 → 检测 → 课后 → 家长 → 风险」备课，课后只勾完成、写手记。
+  </p>
+
+  <section class="today">
+    <p class="today-head">2026-12-12 · {day.title} · {day.questions.length} 题</p>
+    {day.questions.map((q) => <QuestionCard q={q} date={day.date} interactive={interactive} />)}
+  </section>
+</div>
+
+<style is:global>
+  .tut { padding-top: 36px; max-width: 62em; }
+  .tut .kicker { font-size: 0.82rem; color: var(--muted); letter-spacing: 0.04em; margin: 0 0 10px; }
+  .tut h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(2.2rem, 3.6vw, 3.4rem); line-height: 1.12; margin: 0 0 18px; }
+  .tut .lede { font-size: 1.06rem; line-height: 1.9; color: #33302b; margin: 0 0 46px; max-width: 46em; }
+  .today { margin-top: 8px; }
+  .today-head { font-size: 0.78rem; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 6px; }
+</style>
