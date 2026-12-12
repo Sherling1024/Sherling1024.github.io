@@ -97,7 +97,7 @@ const BRANCH = "main";
       <footer class="site-foot">
         <span class="foot-left">
           <span>© 2026 Sherling</span>
-          <small>技术支持 Astro</small>
+          
         </span>
         <span class="themes">
           <a href="/rss.xml">RSS</a> · <a href="/settings/">设置</a>
@@ -137,7 +137,8 @@ const BRANCH = "main";
   nav a.on { color: var(--ink); border-bottom: 1px solid var(--accent); padding-bottom: 2px; }
   .site-foot { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--rule); padding: 26px 0 44px; margin-top: 56px; font-size: 0.78rem; color: var(--muted); }
   .foot-left { display: flex; flex-direction: column; gap: 4px; }
-  .foot-left small { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em; }
+  .site-foot a { text-decoration: none; }
+  .site-foot a:hover { color: var(--accent); }
   .themes { display: flex; gap: 14px; }
   .themes a:hover { color: var(--accent); }
   @media (max-width: 600px) { .site-foot { flex-direction: column; gap: 10px; } }

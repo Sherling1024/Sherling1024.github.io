@@ -151,6 +151,7 @@ const pageTitle =
             <h1 class="page-h">关于</h1>
             {site.about.map((para) => <p>{para}</p>)}
             <p class="muted">{site.contact}</p>
+            <p class="muted tech">技术支持 Astro</p>
           </section>
         )}
 
@@ -177,7 +178,7 @@ const pageTitle =
       <footer class="site-foot">
         <span class="foot-left">
           <span>{site.footer}</span>
-          <small>技术支持 Astro</small>
+          
         </span>
         <span class="themes">
           <a href="/rss.xml">RSS</a> · <a href="/settings/">设置</a>
@@ -536,7 +537,7 @@ const pageTitle =
   }
   .themes { display: flex; gap: 14px; }
   .foot-left { display: flex; flex-direction: column; gap: 4px; }
-  .foot-left small { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em; }
+  .tech { font-size: 0.72rem; margin-top: 10px; }
   .themes a:hover { color: var(--accent); }
 
   @media (max-width: 600px) {
