@@ -42,7 +42,7 @@ import ver from "../data/version.json";
   <section class="set-card">
     <h2>说明</h2>
     <p class="small muted">版本 <b>v{ver.version}</b></p>
-    <p class="small muted">版本历史见仓库 <code>VERSIONS.md</code>。</p>
+    <p class="small muted">版本历史见仓库 <a href="https://github.com/Sherling1024/Sherling1024.github.io/blob/main/VERSIONS.md" target="_blank" rel="noopener">VERSIONS.md</a>。</p>
     <ul class="small muted set-list">
       <li>token 存在浏览器 localStorage，换设备 / 清缓存后需要重新填一次。</li>
       <li>计划页同步会写进公开仓库的 <code>plan-state/embedded-linux-7days.json</code>，任何人都能读到。</li>
@@ -165,6 +165,8 @@ import ver from "../data/version.json";
 .set-card .small, .set-card .set-list, .set-card .masked { font-family: var(--sans); font-weight: 400; }
   .set-card p.small { font-size: 0.84rem; line-height: 1.75; margin: 0 0 6px; }
   .set-card .set-list { font-size: 0.82rem; }
+  .set-card a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .set-card a:hover { color: var(--accent); }
   .set-card h2 { margin: 0 0 10px; font-size: 1.05rem; letter-spacing: 0.02em; text-transform: none; }
   .set-card [hidden] { display: none !important; }
   .set-status { margin: 0 0 12px; font-size: 0.86rem; color: var(--muted); }
