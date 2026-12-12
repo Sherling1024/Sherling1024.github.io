@@ -35,7 +35,7 @@ const visited = trips.filter((t) => t.status === "visited").length;
 const planned = trips.filter((t) => t.status === "plan").length;
 ---
 
-<Editorial kind="custom" heading="轨迹" wide>
+<Editorial kind="custom" heading="轨迹" wide compact>
   <p class="muted small">共 {total} 段 · 计划中 {planned} · 去过 {visited}</p>
 
   {years.map((group) => (

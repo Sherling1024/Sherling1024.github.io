@@ -1,5 +1,6 @@
 ---
 import { site, posts, now, type Post } from "../data/content";
+import ContactLinks from "../components/ContactLinks.astro";
 
 interface Props {
   kind: "home" | "about" | "list" | "post" | "custom";
@@ -8,7 +9,7 @@ interface Props {
   heading?: string;
 }
 
-const { kind, post, base = "", heading, wide = false } = Astro.props;
+const { kind, post, base = "", heading, wide = false, compact = false, flush = false } = Astro.props;
 const sorted = [...posts].sort((a, b) => (a.date < b.date ? 1 : -1));
 const navItems = [
   { href: `${base}/`, label: "首页" },
@@ -77,7 +78,7 @@ const pageTitle =
           <div class="home-grid">
             <section class="hero">
               <p class="kicker">Personal site · Est. 2026</p>
-              <h1>欢迎来到<br />Sherling的个人网站！</h1>
+              <h1>欢迎来到 <br />Sherling的个人网站！</h1>
               <p class="lede">{site.intro}</p>
               {now.items.length > 0 && (
                 <p class="now-line" id="now-line">
@@ -150,13 +151,13 @@ const pageTitle =
           <section class="prose">
             <h1 class="page-h">关于</h1>
             {site.about.map((para) => <p>{para}</p>)}
-            <p class="muted">{site.contact}</p>
+            <ContactLinks />
             <p class="muted tech">技术支持 Astro</p>
           </section>
         )}
 
         {kind === "custom" && (
-          <section class={wide ? "prose prose-wide" : "prose"}>
+          <section class={(wide ? "prose prose-wide" : "prose") + (compact ? " compact" : "") + (flush ? " flush" : "")}>
             {heading && <h1 class="page-h">{heading}</h1>}
             <slot />
           </section>
@@ -391,7 +392,7 @@ const pageTitle =
   .home-grid .row, .home-side .list { min-width: 0; }
   .home-grid .row p, .home-grid .row h3 { overflow-wrap: anywhere; }
   /* 窄屏（半屏）首页收起第三篇，尽量保持一页 */
-  @media (max-width: 1200px) {
+  @media (min-width: 641px) and (max-width: 1200px) {
     .home-side .list:last-child > .row:last-child { display: none; }
   }
   @media (min-width: 980px) {
@@ -400,7 +401,7 @@ const pageTitle =
   .now-line { margin: 14px 0 0; font-size: 0.84rem; color: var(--muted); letter-spacing: 0.02em; }
   .now-sep { white-space: pre; }
   @media (max-width: 640px) {
-    .now-line { display: flex; flex-direction: column; gap: 5px; }
+    .now-line { display: flex; flex-direction: column; gap: 2px; }
     .now-sep { display: none; }
     .now-line .now-k { margin-bottom: 1px; }
     .now-line .now-item { display: block; }
@@ -552,5 +553,17 @@ const pageTitle =
     .home-grid { gap: 38px; }
     .home-grid .hero { padding-bottom: 6px; }
     .site-foot { padding-top: 18px; padding-bottom: 30px; }
+  }
+
+
+  /* 手机端：只减信息，不改排版 */
+  @media (max-width: 640px) {
+    .home-grid .hero h1 { font-size: clamp(24px, 6.8vw, 30px); line-height: 1.24; }
+    .row p { display: none; }
+    .meta { display: none; }
+    article.prose { padding-top: 22px; padding-bottom: 30px; }
+    .prose.flush { padding-top: clamp(60px, 12vh, 120px); padding-bottom: 14px; }
+    .prose.flush h1 { margin-bottom: 12px; }
+
   }
 </style>
