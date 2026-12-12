@@ -1,10 +1,11 @@
 ---
 interface Props { kind: "p18-7" | "p18-10" }
 const { kind } = Astro.props;
+const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
 ---
 
 <figure class="dyn" data-kind={kind}>
-  <svg class="dyn-svg" viewBox="0 0 1040 560" role="img" aria-label="动点演示图">
+  <svg class="dyn-svg" viewBox={viewBox} role="img" aria-label="动点演示图">
     <g class="dyn-geo"></g>
     <g class="dyn-labels"></g>
     <g class="dyn-points"></g>
@@ -105,8 +106,8 @@ const { kind } = Astro.props;
           be.setAttribute("x1", Bp[0]); be.setAttribute("y1", Bp[1]); be.setAttribute("x2", E[0]); be.setAttribute("y2", E[1]);
           eDot.setAttribute("cx", E[0]); eDot.setAttribute("cy", E[1]);
           fDot.setAttribute("cx", F[0]); fDot.setAttribute("cy", F[1]);
-          eT.setAttribute("x", E[0] - 4); eT.setAttribute("y", E[1] - 12); eT.textContent = "E";
-          fT.setAttribute("x", F[0] - 4); fT.setAttribute("y", F[1] + 22); fT.textContent = "F";
+          eT.setAttribute("x", E[0] - 20); eT.setAttribute("y", E[1] - 6); eT.textContent = "E";
+          fT.setAttribute("x", F[0] + 8); fT.setAttribute("y", F[1] + 20); fT.textContent = "F";
           const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
           const v = dist([x, 0], cfg.D) + dist([x + 2, 0], cfg.B);
           const isMin = Math.abs(v - cfg.min) < 0.02;
@@ -147,7 +148,7 @@ const { kind } = Astro.props;
           pe.setAttribute("x1", P[0]); pe.setAttribute("y1", P[1]); pe.setAttribute("x2", E[0]); pe.setAttribute("y2", E[1]);
           fe.setAttribute("x1", F[0]); fe.setAttribute("y1", F[1]); fe.setAttribute("x2", Ep[0]); fe.setAttribute("y2", Ep[1]);
           pDot.setAttribute("cx", P[0]); pDot.setAttribute("cy", P[1]);
-          pT.setAttribute("x", P[0] - 4); pT.setAttribute("y", P[1] - 12); pT.textContent = "P";
+          pT.setAttribute("x", P[0] + 8); pT.setAttribute("y", P[1] - 10); pT.textContent = "P";
           const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
           const v = Math.abs(dist([x, 0], cfg.F) - dist([x, 0], cfg.E));
           const isMax = Math.abs(v - cfg.max) < 0.02;
