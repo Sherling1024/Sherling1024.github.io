@@ -3,14 +3,89 @@
   "title": "中位线与动点最值",
   "questions": [
     {
+      "id": "p58-2",
+      "source": "P58 · 第 2 题",
+      "title": "双中位线 → 等腰 → 求角",
+      "stem": "四边形 ABCD 中，AB = CD，E、F 分别是 AD、BC 的中点，G 是 BD 的中点，∠ABD = 20°，∠BDC = 70°，求 ∠GEF 的度数。",
+      "figure": "p58-2",
+      "answer": "25°（A）",
+      "idea": [
+        "两个中点 + 公共中点 G → 两条中位线：EG = ½AB，GF = ½CD。",
+        "AB = CD ⇒ EG = GF ⇒ △EGF 是等腰三角形，只要求顶角 ∠EGF。",
+        "顶角用“两直线夹角取补角”：AB、CD 夹角 50° ⇒ ∠EGF = 130°。"
+      ],
+      "steps": [
+        "EG 是 △ABD 中位线 ⇒ EG ∥ AB，EG = ½AB；GF 是 △BCD 中位线 ⇒ GF ∥ CD，GF = ½CD。",
+        "AB = CD ⇒ EG = GF。",
+        "GE ∥ BA，GF ∥ DC；BA 与 BD 夹角 20°，DC 与 BD 夹角 70°，两直线 AB、CD 的夹角 = 70° − 20° = 50°；GE、GF 分居 BD 两侧且方向相背 ⇒ ∠EGF = 180° − 50° = 130°。",
+        "∠GEF = (180° − 130°) ÷ 2 = 25°。"
+      ]
+    },
+    {
+      "id": "p58-4",
+      "source": "P58 · 第 4 题",
+      "title": "角平分线 + 垂直 → 等腰 → 中位线",
+      "stem": "Rt△ABC 中，∠BAC = 90°，AB = 6，BC = 10，AD、AE 分别是 △ABC 的角平分线和中线（D 在 BC 上，E 是 BC 中点），过 B 作 BG ⊥ AD 于 G，交 AC 于 F，求 EG 的长。",
+      "figure": "p58-4",
+      "answer": "EG = 1（B）",
+      "idea": [
+        "角平分线 + 垂线 → 等腰（AB = AF），垂足就是中点（BG = GF）。",
+        "再配一个中点 E（BC 中点）→ EG 是 △BCF 的中位线。",
+        "于是 EG = ½FC，只需算 AC。"
+      ],
+      "steps": [
+        "AD 平分 ∠BAC 且 AD ⊥ BF ⇒ △ABF 等腰 ⇒ AB = AF = 6，BG = GF。",
+        "AC = √(10² − 6²) = 8 ⇒ FC = 8 − 6 = 2。",
+        "E 是 BC 中点、G 是 BF 中点 ⇒ EG = ½FC = 1。"
+      ]
+    },
+    {
+      "id": "p59-2",
+      "source": "P59 · 第 2 题",
+      "title": "中位线 + 旋转（手拉手）",
+      "stem": "等腰 Rt△ABC 与等腰 Rt△ADE 中，∠BAC = ∠DAE = 90°，M、N、P 分别是 BE、CD、BC 的中点，求证：MN = √2 MP。",
+      "figure": "p59-2",
+      "answer": "证明 MN = √2 MP",
+      "idea": [
+        "两个等腰直角 + 共顶点 A → 旋转 90°（手拉手）：BD = CE，BD ⊥ CE。",
+        "M、N 分别是 BE、CD 的中点，直接连 MN 没有公共三角形 → 取 DE 中点 Q，凑出中位线。",
+        "△MQN 是等腰直角三角形 → MN = √2 MQ；MP 是中位线 → MP = ½CE。"
+      ],
+      "steps": [
+        "将 △ABD 绕 A 旋转 90°（AB 与 AC 重合、AD 与 AE 重合）⇒ BD = CE，BD ⊥ CE。",
+        "取 Q 为 DE 中点：△BDE 中 MQ ∥ BD，MQ = ½BD；△CDE 中 NQ ∥ CE，NQ = ½CE。",
+        "⇒ MQ = NQ，MQ ⊥ NQ ⇒ △MQN 等腰直角 ⇒ MN = √2 MQ = (√2/2)·BD。",
+        "△BCE 中 MP = ½CE = ½BD ⇒ MN = √2 MP。"
+      ]
+    },
+    {
+      "id": "p59-3",
+      "source": "P59 · 第 3 题",
+      "title": "斜边中线 + 中位线 → 等腰直角",
+      "stem": "Rt△ABC 中，∠ABC = 90°，∠C = 67.5°，D 为 AB 上一点，E 为 AC 的中点，若 ∠AED = ∠A，求 DE/BC 的值。",
+      "figure": "p59-3",
+      "answer": "√2/2（D）",
+      "idea": [
+        "E 是斜边中点 → 斜边中线：EA = EB = EC，一串 22.5°、67.5°、45° 就出来了。",
+        "目标 DE/BC：取 AB 中点 M，EM ∥ BC、EM = ½BC，把问题转成 DE 与 EM 的关系。",
+        "最后落在等腰直角三角形 △DME 上。"
+      ],
+      "steps": [
+        "∠A = 90° − 67.5° = 22.5°；EA = EB = EC ⇒ ∠EBA = 22.5°，∠AEB = 135°；∠EBC = ∠C = 67.5°，∠BEC = 45°。",
+        "∠AED = ∠A = 22.5° ⇒ ∠BED = 135° − 22.5° = 112.5°。",
+        "取 AB 中点 M：EM ∥ BC，EM = ½BC；∠MEB = ∠EBC = 67.5°。",
+        "∠DEM = 112.5° − 67.5° = 45°；EM ⊥ AB ⇒ ∠DME = 90° ⇒ △DME 等腰直角 ⇒ DE = √2·EM = (√2/2)·BC。"
+      ]
+    },
+    {
       "id": "p18-7",
-      "source": "典中点 P18 · 第 7 题",
+      "source": "点中典 P18 · 第 7 题",
       "title": "菱形 + 平移 + 两点之间线段最短",
       "stem": "菱形 ABCD 的边长为 6，∠BAD = 60°，E、F 在对角线 AC 上（E 在 F 左侧），EF = 2，求 DE + BF 的最小值。",
       "figure": "p18-7",
       "answer": "2√10",
       "idea": [
-        "DE + BF 里 E、F 都在动，但 EF 是定长 2 → 平移「搬走」它。",
+        "DE + BF 里 E、F 都在动，但 EF 是定长 2 → 平移“搬走”它。",
         "把 B 沿平行于 AC 的方向向左平移 2 到 B′，使 F 的像正好是 E ⇒ BF = B′E。",
         "DE + BF = DE + B′E ≥ DB′，等号在 D、E、B′ 共线时取到。"
       ],
@@ -20,6 +95,25 @@
         "DE + BF = DE + EB′ ≥ DB′。",
         "BB′ ⊥ BD ⇒ Rt△DBB′ 中 DB = 6，BB′ = 2 ⇒ DB′ = √(6² + 2²) = 2√10。",
         "验证等号：DB′ 与 AC 的交点 E 确实在 AC 上（且在 D、B′ 之间），F = E + 2 也在 AC 上 ⇒ 最小值能取到。"
+      ]
+    },
+    {
+      "id": "p18-10",
+      "source": "点中典 P18 · 第 10 题",
+      "title": "菱形 + 对称 + 三边关系",
+      "stem": "菱形 ABCD 中，∠ABC = 120°，对角线 AC、BD 交于 O，BD = 8，E 为 OD 的中点，F 为 AB 上一点，AF = 3BF，P 为 AC 上一动点，求 |PF − PE| 的最大值。",
+      "figure": "p18-10",
+      "answer": "2",
+      "idea": [
+        "先想三边关系：|PF − PE| ≤ EF，但 E、F 在 AC 两侧，等号取不到。",
+        "把 E 关于 AC 对称到 E′（菱形关于 AC 对称，E′ 就是 OB 中点），PE = PE′。",
+        "|PF − PE| = |PF − PE′| ≤ FE′，此时 E′、F 在 AC 同侧，等号能取到。"
+      ],
+      "steps": [
+        "∠ABC = 120° ⇒ ∠BAD = 60° ⇒ △ABD 等边 ⇒ AB = BD = 8；BO = OD = 4；AC ⊥ BD。",
+        "E 为 OD 中点 ⇒ OE = 2；E′ 为 E 关于 AC 的对称点 ⇒ OE′ = 2，BE′ = 4 − 2 = 2。",
+        "AF = 3BF ⇒ BF = 2；∠FBE′ = ∠ABO = 60° ⇒ △FBE′ 是等边三角形 ⇒ FE′ = 2。",
+        "|PF − PE| = |PF − PE′| ≤ FE′ = 2；直线 FE′ 与 AC 的交点 P 使等号成立。"
       ]
     }
   ]

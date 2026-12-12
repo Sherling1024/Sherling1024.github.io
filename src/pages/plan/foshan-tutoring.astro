@@ -21,7 +21,7 @@ import day from "../../data/tutoring/2026-12-12.json";
     </p>
 
     <section class="today">
-      <p class="today-head">2026-12-12 · {day.title}</p>
+      <p class="today-head">2026-12-12 · {day.title} · {day.questions.length} 题</p>
       {day.questions.map((q) => <QuestionCard q={q} date={day.date} />)}
     </section>
   </div>

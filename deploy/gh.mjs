@@ -36,6 +36,12 @@ const [cmd, ...args] = process.argv.slice(2);
 const out = (o) => console.log(JSON.stringify(o, null, 2));
 
 switch (cmd) {
+  case "api": {
+    const [method, path, bodyRaw] = args;
+    const r = await api((method || "GET").toUpperCase(), path, bodyRaw ? JSON.parse(bodyRaw) : undefined);
+    out(r);
+    break;
+  }
   case "whoami": {
     const r = await api("GET", "/user");
     out({ status: r.status, login: r.json?.login, plan: r.json?.plan?.name });

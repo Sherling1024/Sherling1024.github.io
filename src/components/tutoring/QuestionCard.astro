@@ -1,5 +1,5 @@
 ---
-import figP187 from "../../assets/tutoring/p18-7.svg?raw";
+const figs = import.meta.glob("../../assets/tutoring/*.svg", { query: "?raw", import: "default", eager: true });
 
 type Q = {
   id: string;
@@ -13,16 +13,16 @@ type Q = {
 };
 
 const { q, date } = Astro.props as { q: Q; date: string };
-const figs: Record<string, string> = { "p18-7": figP187 };
+const figSvg = (figs[`../../assets/tutoring/${q.figure}.svg`] as string) || "";
 const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
 ---
 
-<article class="qcard">
+<article class="qcard" id={q.id}>
   <p class="qsrc">{q.source}</p>
   <h2 class="qtitle">{q.title}</h2>
   <p class="qstem">{q.stem}</p>
 
-  <figure class="qfig" set:html={figs[q.figure] || ""}></figure>
+  <figure class="qfig" set:html={figSvg}></figure>
 
   <details class="qans">
     <summary>先自己算，再看答案</summary>
@@ -48,7 +48,7 @@ const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
   .qtitle { font-family: var(--serif); font-size: clamp(1.24rem, 1.8vw, 1.5rem); font-weight: 500; line-height: 1.5; margin: 0 0 14px; }
   .qstem { font-size: 1.04rem; line-height: 1.95; margin: 0 0 20px; max-width: 42em; }
   .qfig { margin: 0 0 26px; padding: 18px; background: #f8fafc; border: 1px solid var(--line); border-radius: 4px; }
-  .qfig :global(svg) { width: 100%; height: auto; display: block; max-width: 520px; margin: 0 auto; }
+  .qfig { display: flex; justify-content: center; } .qfig :global(svg) { width: 100%; height: auto; max-width: 560px; display: block; }
   .qans { border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 0; margin: 0 0 24px; }
   .qans summary { cursor: pointer; padding: 14px 2px; font-size: 0.94rem; color: var(--ink); }
   .qans summary::marker { color: var(--accent); }
