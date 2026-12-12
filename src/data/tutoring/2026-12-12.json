@@ -96,7 +96,38 @@
         "BB′ ⊥ BD ⇒ Rt△DBB′ 中 DB = 6，BB′ = 2 ⇒ DB′ = √(6² + 2²) = 2√10。",
         "验证等号：DB′ 与 AC 的交点 E 确实在 AC 上（且在 D、B′ 之间），F = E + 2 也在 AC 上 ⇒ 最小值能取到。"
       ],
-      "anim": "p18-7"
+      "anim": "p18-7",
+      "aux": {
+        "kind": "p18-7",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "把 B 沿 AC 方向平移 2 到 B′",
+            "why": "EF 固定为 2，平移到同一端点，DF 与 BF 才能接成一条折线",
+            "draw": [
+              "pt:Bp",
+              "seg:Bp-B"
+            ]
+          },
+          {
+            "id": "s2",
+            "text": "连 D B′，得 DE + BF = DE + B′E ≥ DB′",
+            "why": "把 BF 换成 B′E 后，两条红色线段变成一条折线，三点共线时最短",
+            "draw": [
+              "seg:D-Bp"
+            ]
+          },
+          {
+            "id": "s3",
+            "text": "当 E 落在 DB′ 与 AC 的交点时取等，最小值为 DB′ = 2√10",
+            "why": "DB′ 是定长；验证交点 E 在线段 AC 上且 EF=2 仍成立",
+            "draw": [
+              "seg:D-E",
+              "seg:B-F"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "p18-10",
@@ -116,7 +147,39 @@
         "AF = 3BF ⇒ BF = 2；∠FBE′ = ∠ABO = 60° ⇒ △FBE′ 是等边三角形 ⇒ FE′ = 2。",
         "|PF − PE| = |PF − PE′| ≤ FE′ = 2；直线 FE′ 与 AC 的交点 P 使等号成立。"
       ],
-      "anim": "p18-10"
+      "anim": "p18-10",
+      "aux": {
+        "kind": "p18-10",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "作 E 关于 AC 的对称点 E′",
+            "why": "P 在对称轴上，PE = PE′，把两条线段挪到同一个三角形里",
+            "draw": [
+              "pt:Ep",
+              "seg:E-Ep"
+            ]
+          },
+          {
+            "id": "s2",
+            "text": "连 F E′，与 AC 交于 P，此时 |PF − PE| = |PF − PE′|",
+            "why": "同一直线上的差，等于两点间距离",
+            "draw": [
+              "seg:F-Ep",
+              "pt:P"
+            ]
+          },
+          {
+            "id": "s3",
+            "text": "P 取 F E′ 与 AC 交点时差最大，最大值为 |FE′| = 2",
+            "why": "三角不等式取等；再验证 P 在 AC 上，取得到",
+            "draw": [
+              "seg:P-F",
+              "seg:P-E"
+            ]
+          }
+        ]
+      }
     }
   ]
 }

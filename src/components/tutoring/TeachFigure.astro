@@ -1,0 +1,55 @@
+---
+import AuxFigure from "./AuxFigure.astro";
+import DynFigure from "./DynFigure.astro";
+
+interface Props {
+  q: {
+    anim?: "p18-7" | "p18-10";
+    aux?: { kind?: "p18-7" | "p18-10"; steps: { id: string; text: string; why: string; draw: string[] }[] };
+  };
+}
+const { q } = Astro.props;
+const kind = (q.aux?.kind || q.anim) as "p18-7" | "p18-10";
+const hasBoth = Boolean(q.aux && q.anim);
+---
+
+<div class="teach">
+  {hasBoth && (
+    <div class="teach-tabs" role="tablist">
+      <button type="button" class="teach-tab on" data-pane="aux" role="tab">辅助线分步</button>
+      <button type="button" class="teach-tab" data-pane="dyn" role="tab">动点演示</button>
+    </div>
+  )}
+
+  {q.aux && (
+    <div class="teach-pane" data-pane="aux">
+      <AuxFigure kind={kind} steps={q.aux.steps} />
+    </div>
+  )}
+
+  {q.anim && (
+    <div class="teach-pane" data-pane="dyn" hidden={Boolean(q.aux)}>
+      <DynFigure kind={q.anim} />
+    </div>
+  )}
+</div>
+
+<style is:global>
+  .teach { margin: 18px 0 8px; }
+  .teach-tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+  .teach-tab { font: inherit; font-size: 0.8rem; padding: 5px 12px; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; cursor: pointer; }
+  .teach-tab.on { color: var(--accent); border-color: var(--accent); }
+  .teach-pane[hidden] { display: none; }
+</style>
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll(".teach").forEach((box) => {
+      const tabs = [...box.querySelectorAll(".teach-tab")];
+      tabs.forEach((t) => t.addEventListener("click", () => {
+        tabs.forEach((x) => x.classList.toggle("on", x === t));
+        box.querySelectorAll(".teach-pane").forEach((p) => { p.hidden = p.dataset.pane !== t.dataset.pane; });
+      }));
+    });
+  })();
+</script>

@@ -1,5 +1,6 @@
 ---
 import DynFigure from "./DynFigure.astro";
+import TeachFigure from "./TeachFigure.astro";
 const figs = import.meta.glob("../../assets/tutoring/*.svg", { query: "?raw", import: "default", eager: true });
 
 type Q = {
@@ -12,6 +13,7 @@ type Q = {
   idea: string[];
   steps: string[];
   anim?: "p18-7" | "p18-10";
+  aux?: { kind?: "p18-7" | "p18-10"; steps: { id: string; text: string; why: string; draw: string[] }[] };
 };
 
 const { q, date, interactive = false } = Astro.props as { q: Q; date: string; interactive?: boolean };
@@ -24,7 +26,9 @@ const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
   <h2 class="qtitle">{q.title}</h2>
   <p class="qstem">{q.stem}</p>
 
-  {interactive && q.anim ? <DynFigure kind={q.anim} /> : <figure class="qfig" set:html={figSvg}></figure>}
+  {interactive && (q.aux || q.anim)
+    ? <TeachFigure q={q} />
+    : <figure class="qfig" set:html={figSvg}></figure>}
 
   <details class="qans">
     <summary>先自己算，再看答案</summary>

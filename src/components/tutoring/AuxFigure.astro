@@ -1,0 +1,183 @@
+---
+interface Step { id: string; text: string; why: string; draw: string[] }
+interface Props { kind: "p18-7" | "p18-10"; steps: Step[] }
+const { kind, steps } = Astro.props;
+const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
+---
+
+<div class="aux" data-kind={kind}>
+  <svg class="aux-svg" viewBox={viewBox} role="img" aria-label="辅助线分步图">
+    <g class="aux-base"></g>
+    <g class="aux-labels"></g>
+    <g class="aux-draw"></g>
+  </svg>
+
+  <ol class="aux-steps">
+    {steps.map((s, i) => (
+      <li class="aux-step" data-idx={i} data-sid={s.id} data-why={s.why}>
+        <button type="button" class="aux-step-btn">
+          <span class="aux-num">{i + 1}</span>
+          <span class="aux-text">{s.text}</span>
+        </button>
+      </li>
+    ))}
+  </ol>
+
+  <p class="aux-why" aria-live="polite">点步骤，或点图上的辅助线/点，看这一步为什么这么作。</p>
+
+  <div class="aux-ui">
+    <button type="button" class="aux-prev">← 上一步</button>
+    <button type="button" class="aux-next">下一步 →</button>
+    <button type="button" class="aux-reset">重来</button>
+    <span class="aux-count"></span>
+  </div>
+</div>
+
+<style is:global>
+  .aux { margin: 18px 0 8px; padding: 16px; background: #f8fafc; border: 1px solid var(--line); border-radius: 4px; }
+  .aux-svg { display: block; width: 100%; height: auto; max-height: 560px; }
+  .aux-svg text { font-family: var(--serif); font-size: 17px; fill: var(--ink); }
+  .aux-svg .small { font-size: 12px; fill: var(--muted); }
+  .aux-svg .hit { cursor: pointer; }
+  .aux-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .aux-step { border-left: 2px solid transparent; padding-left: 2px; }
+  .aux-step[data-on="1"] { border-left-color: var(--accent); }
+  .aux-step[data-cur="1"] { background: #fff; }
+  .aux-step-btn { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 6px 6px 6px 8px; font: inherit; color: var(--ink); cursor: pointer; border-radius: 3px; }
+  .aux-step-btn:hover { background: #fff; }
+  .aux-step[data-on="0"] .aux-step-btn { color: var(--muted); }
+  .aux-num { flex: 0 0 auto; font-family: var(--mono); font-size: 0.76rem; color: var(--accent); padding-top: 3px; }
+  .aux-text { font-size: 0.92rem; line-height: 1.6; }
+  .aux-why { margin: 10px 0 0; font-size: 0.84rem; line-height: 1.7; color: #5c554a; border-top: 1px dashed var(--line); padding-top: 8px; min-height: 2.6em; }
+  .aux-ui { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .aux-ui button { font: inherit; font-size: 0.8rem; padding: 5px 12px; border: 1px solid var(--line); background: #fff; border-radius: 4px; cursor: pointer; color: var(--ink); }
+  .aux-ui button:hover { border-color: var(--accent); color: var(--accent); }
+  .aux-ui button:disabled { opacity: 0.4; cursor: default; border-color: var(--line); color: var(--muted); }
+  .aux-count { font-size: 0.74rem; color: var(--muted); margin-left: auto; }
+</style>
+
+<script is:inline>
+  (() => {
+    const NS = "http://www.w3.org/2000/svg";
+    const el = (name, attrs) => {
+      const n = document.createElementNS(NS, name);
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+      return n;
+    };
+    const GEO = {
+      S: 40, cx: 520, cy: 260,
+      A: [-5.196, 0], B: [0, -3], C: [5.196, 0], D: [0, 3], Bp: [-2, -3],
+    };
+    const GEO2 = {
+      S: 34, cx: 520, cy: 280,
+      A: [-6.928, 0], B: [0, -4], C: [6.928, 0], D: [0, 4], O: [0, 0], E: [0, 2], Ep: [0, -2], F: [-1.732, -3],
+      P: [3.464, 0],
+    };
+
+    document.querySelectorAll(".aux").forEach((box) => {
+      const kind = box.dataset.kind;
+      const base = box.querySelector(".aux-base");
+      const labels = box.querySelector(".aux-labels");
+      const draw = box.querySelector(".aux-draw");
+      const steps = [...box.querySelectorAll(".aux-step")];
+      const why = box.querySelector(".aux-why");
+      const count = box.querySelector(".aux-count");
+      const prev = box.querySelector(".aux-prev");
+      const next = box.querySelector(".aux-next");
+      const reset = box.querySelector(".aux-reset");
+
+      const cfg = kind === "p18-7" ? GEO : GEO2;
+      const P = (p) => [cfg.cx + cfg.S * p[0], cfg.cy - cfg.S * p[1]];
+      const line = (g, a, b, attrs) => { const n = el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], ...attrs }); g.appendChild(n); return n; };
+      const dot = (g, p, attrs = {}) => { const n = el("circle", { cx: p[0], cy: p[1], r: 4.5, fill: "#fff", stroke: "#2f2b26", "stroke-width": 1.4, ...attrs }); g.appendChild(n); return n; };
+      const text = (g, p, s, attrs = {}) => { const t = el("text", { x: p[0], y: p[1], ...attrs }); t.textContent = s; g.appendChild(t); return t; };
+
+      const A = P(cfg.A), B = P(cfg.B), C = P(cfg.C), D = P(cfg.D);
+      line(base, A, B, { stroke: "#2f2b26", "stroke-width": 1.6 });
+      line(base, B, C, { stroke: "#2f2b26", "stroke-width": 1.6 });
+      line(base, C, D, { stroke: "#2f2b26", "stroke-width": 1.6 });
+      line(base, D, A, { stroke: "#2f2b26", "stroke-width": 1.6 });
+      line(base, A, C, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+      line(base, B, D, { stroke: "#c9c2b4", "stroke-dasharray": "5 5" });
+      dot(base, A); dot(base, B); dot(base, C); dot(base, D);
+      text(labels, [A[0] - 22, A[1] + 22], "A");
+      text(labels, [B[0] - 4, B[1] + 26], "B");
+      text(labels, [C[0] + 6, C[1] + 22], "C");
+      text(labels, [D[0] - 4, D[1] - 12], "D");
+
+      const elMap = {}; // draw-name -> {nodes, ownerStep}
+      const add = (name, nodes, stepIdx) => { elMap[name] = { nodes, stepIdx }; nodes.forEach((n) => { n.style.display = "none"; draw.appendChild(n); }); };
+
+      if (kind === "p18-7") {
+        const Bp = P(cfg.Bp);
+        const bpDot = el("circle", { cx: Bp[0], cy: Bp[1], r: 4.5, fill: "#fff", stroke: "#2f2b26", "stroke-width": 1.4, class: "hit" });
+        const bpT = el("text", { x: Bp[0] - 24, y: Bp[1] + 6, "data-x": "1" }); bpT.textContent = "B′";
+        const bpLabel = bpT;
+        const segBBp = el("line", { x1: Bp[0], y1: Bp[1], x2: B[0], y2: B[1], stroke: "#8c8678", "stroke-dasharray": "5 4" });
+        add("pt:Bp", [bpDot, bpLabel, segBBp], 0);
+        const bpd = el("line", { x1: D[0], y1: D[1], x2: Bp[0], y2: Bp[1], stroke: "#3b6ea5", "stroke-dasharray": "7 5", "stroke-width": 1.6, class: "hit" });
+        add("seg:D-Bp", [bpd], 1);
+        [bpDot, bpd].forEach((n) => n.addEventListener("click", (e) => { e.stopPropagation(); select(elMap[n === bpDot ? "pt:Bp" : "seg:D-Bp"].stepIdx); }));
+        // 红色目标线段：始终显示（E、F 取图中给出的位置）
+        const E0 = P([-1, 0]), F0 = P([1, 0]);
+        dot(base, E0); text(labels, [E0[0] - 18, E0[1] - 8], "E");
+        dot(base, F0); text(labels, [F0[0] + 8, F0[1] - 8], "F");
+        line(base, D, E0, { stroke: "#b3282d", "stroke-width": 2.2 });
+        line(base, B, F0, { stroke: "#b3282d", "stroke-width": 2.2 });
+      }
+
+      if (kind === "p18-10") {
+        const E = P(cfg.E), Ep = P(cfg.Ep), F = P(cfg.F), Pp = P(cfg.P);
+        dot(base, E); text(labels, [E[0] + 12, E[1] + 6], "E");
+        dot(base, P(cfg.O)); text(labels, [P(cfg.O)[0] - 20, P(cfg.O)[1] + 8], "O");
+        dot(base, F); text(labels, [F[0] - 6, F[1] + 26], "F");
+        line(base, E, F, { stroke: "#b3282d", "stroke-width": 0, opacity: 0 });
+        const epDot = el("circle", { cx: Ep[0], cy: Ep[1], r: 4.5, fill: "#fff", stroke: "#2f2b26", "stroke-width": 1.4, class: "hit" });
+        const epT = el("text", { x: Ep[0] - 2, y: Ep[1] + 26 }); epT.textContent = "E′";
+        const ee = el("line", { x1: E[0], y1: E[1], x2: Ep[0], y2: Ep[1], stroke: "#3b6ea5", "stroke-dasharray": "5 4" });
+        add("pt:Ep", [epDot, epT, ee], 0);
+        const fep = el("line", { x1: F[0], y1: F[1], x2: Ep[0], y2: Ep[1], stroke: "#3b6ea5", "stroke-dasharray": "7 5", "stroke-width": 1.6, class: "hit" });
+        const pDot = el("circle", { cx: Pp[0], cy: Pp[1], r: 5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2, class: "hit" });
+        const pT = el("text", { x: Pp[0] + 8, y: Pp[1] - 10 }); pT.textContent = "P";
+        add("seg:F-Ep", [fep, pDot, pT], 1);
+        const pf = el("line", { x1: Pp[0], y1: Pp[1], x2: F[0], y2: F[1], stroke: "#b3282d", "stroke-width": 2.4, class: "hit" });
+        const pe = el("line", { x1: Pp[0], y1: Pp[1], x2: E[0], y2: E[1], stroke: "#3b6ea5", "stroke-width": 2.4, class: "hit" });
+        add("seg:P-F", [pf], 2);
+        add("seg:P-E", [pe], 2);
+        [epDot, fep, pDot, pf, pe].forEach((n) => {
+          const name = n === epDot ? "pt:Ep" : n === fep || n === pDot ? "seg:F-Ep" : n === pf ? "seg:P-F" : "seg:P-E";
+          n.addEventListener("click", (e) => { e.stopPropagation(); select(elMap[name].stepIdx); });
+        });
+      }
+
+      let idx = 0; // 已揭示步数
+      const show = () => {
+        Object.values(elMap).forEach(({ nodes, stepIdx }) => {
+          const on = idx > stepIdx;
+          nodes.forEach((n) => { n.style.display = on ? "" : "none"; });
+        });
+        steps.forEach((li, i) => {
+          li.dataset.on = String(i < idx);
+          li.dataset.cur = String(i === idx - 1);
+        });
+        prev.disabled = idx === 0;
+        next.disabled = idx >= steps.length;
+        count.textContent = `${idx} / ${steps.length}`;
+      };
+      const explain = (i) => {
+        const li = steps[i];
+        if (!li) return;
+        const t = li.querySelector(".aux-text").textContent;
+        why.innerHTML = `<b>${i + 1}.</b> ${t}<br><span style="color:#6b6357">为什么：</span>${li.dataset.why || ""}`;
+        why.dataset.step = i;
+        steps.forEach((s, j) => s.dataset.sel = String(j === i));
+      };
+      const select = (i) => { idx = Math.max(idx, i + 1); show(); explain(i); };
+      steps.forEach((li, i) => li.querySelector("button").addEventListener("click", () => { idx = i + 1; show(); explain(i); }));
+      prev.addEventListener("click", () => { if (idx > 0) { idx--; show(); if (idx > 0) explain(idx - 1); } });
+      next.addEventListener("click", () => { if (idx < steps.length) { idx++; show(); explain(idx - 1); } });
+      reset.addEventListener("click", () => { idx = 0; show(); why.textContent = "点步骤，或点图上的辅助线/点，看这一步为什么这么作。"; });
+      show();
+    });
+  })();
+</script>
