@@ -1,6 +1,7 @@
 // 极简 Markdown 渲染（零依赖，够博客用）。
 // 支持：标题 #~####、段落、无序/有序列表、引用、代码块、行内代码、
-// 粗体、斜体、链接、分隔线。原始 HTML 一律转义，作者只写 Markdown。
+// 粗体、斜体、链接、分隔线、代码卡（行号/深色/复制/下载/预期输出）、[[词条]]。原始 HTML 一律转义。
+import glossary from "../data/glossary.json";
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -11,6 +12,10 @@ function inline(text: string): string {
   out = out.replace(/`([^`]+)`/g, (_m, code) => {
     codeSpans.push(`<code>${code}</code>`);
     return `\u0000${codeSpans.length - 1}\u0000`;
+  });
+  out = out.replace(/\[\[([\w-]+)\]\]/g, (_m, term) => {
+    const g = (glossary as Record<string, { title: string }>)[term];
+    return g ? `<a class="gloss" href="/glossary/${term}/">${term}</a>` : _m;
   });
   out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt, src) => `<img src="${src}" alt="${alt}" />`);
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, href) => {
@@ -42,9 +47,26 @@ export function renderMarkdown(src: string): string {
       i++;
       while (i < lines.length && !/^```\s*$/.test(lines[i])) { buf.push(lines[i]); i++; }
       i++; // 跳过结束 fence
-      html.push(
-        `<pre><code${lang ? ` class="language-${lang}"` : ""}>${escapeHtml(buf.join("\n"))}</code></pre>`,
-      );
+      if (lang === "output") {
+        html.push(
+          `<details class="code-out"><summary>预期输出</summary><pre>${escapeHtml(buf.join("\n"))}</pre></details>`,
+        );
+      } else {
+        const raw = buf.join("\n");
+        const codeHtml = raw.split("\n").map((l) => `<span class="cl">${escapeHtml(l)}</span>`).join("\n");
+        html.push(
+          `<div class="code-card" data-lang="${lang || "text"}">` +
+            `<div class="code-head"><span class="code-lang">${lang || "text"}</span>` +
+            `<span class="code-acts">` +
+            `<button type="button" data-code-ln aria-pressed="false">行号</button>` +
+            `<button type="button" data-code-dark aria-pressed="false">深色</button>` +
+            `<button type="button" data-code-copy>复制</button>` +
+            `<button type="button" data-code-dl>下载</button>` +
+            `</span></div>` +
+            `<pre class="code-pre"><code${lang ? ` class="language-${lang}"` : ""}>${codeHtml}</code></pre>` +
+            `</div>`,
+        );
+      }
       continue;
     }
 

@@ -182,7 +182,7 @@ const pageTitle =
           
         </span>
         <span class="themes">
-          <a href="/rss.xml">RSS</a> · <a href="/settings/">设置</a>
+          <a href="/notes/">笔记</a> · <a href="/rss.xml">RSS</a> · <a href="/settings/">设置</a>
         </span>
       </footer>
     </div>
@@ -333,6 +333,56 @@ const pageTitle =
     heads.forEach((h) => spy.observe(h));
   })();
 </script>
+
+  <script is:inline>
+    (() => {
+      const copyText = async (text) => {
+        try { await navigator.clipboard.writeText(text); return true; } catch {}
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch {}
+        ta.remove();
+        return ok;
+      };
+      document.addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-code-copy],[data-code-dl],[data-code-dark],[data-code-ln]");
+        if (!btn) return;
+        const card = btn.closest(".code-card");
+        const code = card && card.querySelector("code");
+        if (!card || !code) return;
+        const text = code.textContent || "";
+        if (btn.hasAttribute("data-code-copy")) {
+          const ok = await copyText(text);
+          const old = btn.textContent;
+          btn.textContent = ok ? "已复制" : "复制失败";
+          setTimeout(() => { btn.textContent = old; }, 1200);
+          return;
+        }
+        if (btn.hasAttribute("data-code-dl")) {
+          const lang = card.getAttribute("data-lang") || "txt";
+          const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "code." + (lang === "text" ? "txt" : lang);
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+          return;
+        }
+        if (btn.hasAttribute("data-code-dark")) {
+          const on = card.classList.toggle("dark");
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+          return;
+        }
+        if (btn.hasAttribute("data-code-ln")) {
+          const on = card.classList.toggle("ln");
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+      });
+    })();
+  </script>
+
 </body>
 </html>
 
@@ -522,6 +572,9 @@ const pageTitle =
     margin: 0 0 10px;
   }
   .prose p { margin: 0 0 1.15em; color: #33302b; }
+  .body h2 { font-family: var(--serif); font-size: 1.42rem; font-weight: 500; line-height: 1.35; margin: 1.9em 0 0.6em; }
+  .body h3 { font-family: var(--serif); font-size: 1.12rem; font-weight: 600; margin: 1.5em 0 0.5em; }
+  .body h2:first-child, .body h3:first-child { margin-top: 0; }
   .meta { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.03em; }
   .muted { color: var(--muted); }
   .back { font-size: 0.82rem; color: var(--muted); display: inline-block; margin-bottom: 26px; }
@@ -566,5 +619,31 @@ const pageTitle =
     main:has(.planov) { justify-content: center; }
     .prose.flush h1 { margin-bottom: 12px; }
 
+  }
+
+  /* 代码卡（笔记/文章共用） */
+  .code-card { border: 1px solid var(--rule); border-radius: 6px; background: #f7f6f2; margin: 1.2em 0; overflow: hidden; }
+  .code-card { max-width: 100%; }
+  .code-head { min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: space-between; align-items: center; padding: 6px 10px; font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.02em; color: var(--muted); border-bottom: 1px solid var(--rule); }
+  .code-acts { display: flex; gap: 2px; }
+  .code-acts button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 4px; padding: 2px 7px; cursor: pointer; }
+  .code-acts button:hover { border-color: var(--rule); color: var(--ink); }
+  .code-acts button[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
+  .code-pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 0.84rem; line-height: 1.65; }
+  .code-pre code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; white-space: pre; }
+  .code-card.ln .code-pre { padding-left: 3.6em; }
+  .code-card.ln .code-pre code { counter-reset: ln; position: relative; }
+  .code-card.ln .cl { display: block; }
+  .code-card.ln .cl::before { counter-increment: ln; content: counter(ln); position: absolute; left: -2.8em; width: 2.2em; text-align: right; color: #aaa39a; }
+  .code-card.dark { background: #20242a; border-color: #2b3138; color: #e7e6e2; }
+  .code-card.dark .code-head { color: #a7b0ba; border-color: #2b3138; }
+  .code-out { border: 1px dashed var(--rule); border-radius: 6px; margin: 1em 0; padding: 4px 12px; background: #fbfaf7; }
+  .code-out summary { cursor: pointer; font-size: 0.8rem; color: var(--muted); padding: 4px 0; }
+  .code-out pre { margin: 6px 0 8px; font-size: 0.8rem; overflow-x: auto; color: #55504a; }
+  a.gloss { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  @media (max-width: 640px) {
+    .code-acts button[data-code-ln] { display: none; }
+    .code-acts button { font-size: 0.68rem; padding: 1px 4px; }
+    .code-pre { font-size: 0.78rem; padding: 10px 12px; }
   }
 </style>

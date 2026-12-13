@@ -1,0 +1,14 @@
+{
+  "rm": {
+    "title": "rm",
+    "summary": "删除文件或目录（remove 的缩写）。",
+    "params": [
+      ["-r", "递归删除目录及其内容"],
+      ["-f", "强制删除，不提示"],
+      ["-i", "每次删除前询问"]
+    ],
+    "danger": "rm 没有回收站，删掉基本找不回；对通配符和变量一定要先 echo 确认。",
+    "man": "https://www.gnu.org/software/coreutils/manual/html_node/rm-invocation.html",
+    "source": "最初整理自 2026-12-13 的一次对话。"
+  }
+}

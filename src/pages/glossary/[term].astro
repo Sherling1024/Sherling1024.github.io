@@ -1,0 +1,28 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import glossary from "../../data/glossary.json";
+
+export function getStaticPaths() {
+  return Object.entries(glossary).map(([term, g]) => ({ params: { term }, props: { g } }));
+}
+const { g } = Astro.props;
+---
+<Editorial kind="custom" heading={g.title} wide compact>
+  <p class="muted small">{g.summary}</p>
+  <h2>常用参数</h2>
+  <dl class="gl-params">
+    {g.params.map(([flag, desc]) => (
+      <div><dt><code>{flag}</code></dt><dd>{desc}</dd></div>
+    ))}
+  </dl>
+  <h2>危险点</h2>
+  <p>{g.danger}</p>
+  <p><a href={g.man} target="_blank" rel="noopener">官方文档 →</a></p>
+  <p class="muted small">{g.source}</p>
+</Editorial>
+<style is:global>
+  .gl-params { margin: 0; }
+  .gl-params div { display: grid; grid-template-columns: 7em 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .gl-params dt { margin: 0; }
+  .gl-params dd { margin: 0; }
+</style>

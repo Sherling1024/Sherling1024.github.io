@@ -1,0 +1,18 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import glossary from "../../data/glossary.json";
+const terms = Object.values(glossary);
+---
+<Editorial kind="custom" heading="词条" wide compact>
+  <ul class="gloss-list">
+    {terms.map((g) => (
+      <li><a href={`/glossary/${g.title}/`}>{g.title}</a><span>{g.summary}</span></li>
+    ))}
+  </ul>
+</Editorial>
+<style is:global>
+  .gloss-list { list-style: none; padding: 0; margin: 18px 0 0; }
+  .gloss-list li { display: flex; gap: 14px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .gloss-list a { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); }
+  .gloss-list span { color: var(--muted); font-size: 0.88rem; }
+</style>

@@ -49,7 +49,8 @@ try {
 
   # Node cannot spawn git inside this sandbox (EPERM), so precompute inputs here.
   New-Item -ItemType Directory -Force -Path (Join-Path $root '.tmp') | Out-Null
-  & $git ls-files | Set-Content -Encoding ASCII (Join-Path $root '.tmp/files.txt')
+  $gitFiles = & $git ls-files
+  [IO.File]::WriteAllLines((Join-Path $root '.tmp/files.txt'), [string[]]$gitFiles, (New-Object System.Text.UTF8Encoding($false)))
   $env:FILES_FILE = Join-Path $root '.tmp/files.txt'
   $env:LOCAL_TREE = (& $git rev-parse 'HEAD^{tree}').Trim()
   $env:GH_NAME = (& $git config user.name).Trim()

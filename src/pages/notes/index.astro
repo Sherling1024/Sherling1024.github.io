@@ -1,0 +1,35 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+
+const files = import.meta.glob("../../content/plan-notes/**/*.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+const items = Object.keys(files).map((path) => {
+  const rel = path.replace("../../content/plan-notes/", "").replace(/\.md$/, "");
+  const parts = rel.split("/");
+  const plan = parts[0];
+  const day = parts[1] || "";
+  const slug = parts.slice(2).join("/");
+  return { plan, day, slug, href: `/notes/${parts.join("/")}/` };
+});
+---
+<Editorial kind="custom" heading="笔记" wide compact>
+  <p class="muted small">从计划页写下的 {items.length} 条笔记；展开查看完整内容。</p>
+  <ul class="note-list">
+    {items.map((it) => (
+      <li>
+        <a href={it.href}>{it.slug}</a>
+        <span>{it.day}</span>
+      </li>
+    ))}
+  </ul>
+</Editorial>
+<style is:global>
+  .note-list { list-style: none; padding: 0; margin: 18px 0 0; }
+  .note-list li { display: flex; gap: 14px; align-items: baseline; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .note-list a { font-family: var(--serif); font-size: 1.15rem; color: var(--ink); }
+  .note-list span { color: var(--muted); font-size: 0.8rem; }
+</style>
