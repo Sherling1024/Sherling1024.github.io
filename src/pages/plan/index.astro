@@ -78,10 +78,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     (() => {
       let st = {};
       try { st = JSON.parse(localStorage.getItem("sherling-plan-embedded-linux-7d") || "{}"); } catch {}
-      const chk = st && st.chk ? Object.values(st.chk) : [];
-      const done = chk.filter((x) => x && x.v).length;
+      const done = Object.values(st).filter((v) => v === true || v === 1).length;
       const l = document.getElementById("linux-status");
-      if (l) l.textContent = chk.length ? "已勾选 " + done + " 项（本机）" : "点进去开始勾选 →";
+      if (l) l.textContent = done ? "已勾选 " + done + " 项" : "尚未开始";
     })();
   </script>
 </Editorial>
