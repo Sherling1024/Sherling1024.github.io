@@ -15,17 +15,20 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
     <input class="dyn-slider" type="range" min="0" max="1000" value="0" step="1" aria-label="动点位置" />
     <output class="dyn-val"></output>
   </div>
+  <p class="dyn-flag" aria-live="polite"></p>
   <p class="dyn-hint">拖动滑块或点「播放」，动点会沿对角线移动，右侧数值随之变化。</p>
 </figure>
 
 <style is:global>
   .dyn { margin: 18px 0 8px; padding: 16px; background: #f8fafc; border: 1px solid var(--line); border-radius: 4px; }
   .dyn-svg { display: block; width: 100%; height: auto; max-height: 560px; }
-  .dyn-ui { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .dyn-ui { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: nowrap; }
+  .dyn-flag { min-height: 1.3em; margin: 6px 0 0; font-size: 0.86rem; color: var(--accent); }
   .dyn-play { font: inherit; font-size: 0.82rem; padding: 6px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 4px; cursor: pointer; }
   .dyn-play:hover { border-color: var(--accent); color: var(--accent); }
   .dyn-slider { flex: 1 1 220px; min-width: 160px; accent-color: var(--accent); }
-  .dyn-val { font-family: var(--mono); font-size: 0.9rem; color: var(--ink); white-space: nowrap; }
+  .dyn-val { font-family: var(--mono); font-size: 0.9rem; color: var(--ink); white-space: nowrap; min-width: 11em; }
+  @media (max-width: 640px) { .dyn-ui { flex-wrap: wrap; } }
   .dyn-val b { color: var(--accent); font-weight: 600; }
   .dyn-hint { font-size: 0.76rem; color: var(--muted); margin: 8px 0 0; }
   .dyn-svg text { font-family: var(--serif); font-size: 17px; fill: var(--ink); }
@@ -71,6 +74,7 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
       const slider = box.querySelector(".dyn-slider");
       const play = box.querySelector(".dyn-play");
       const out = box.querySelector(".dyn-val");
+      const flag = box.querySelector(".dyn-flag");
 
       if (kind === "p18-7") {
         const cfg = GEO, h = mk(cfg);
@@ -111,10 +115,11 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
           const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
           const v = dist([x, 0], cfg.D) + dist([x + 2, 0], cfg.B);
           const isMin = Math.abs(v - cfg.min) < 0.02;
-          out.innerHTML = `DE + BF = <b>${v.toFixed(2)}</b>${isMin ? "　≈ 2√10，取到最小值" : ""}`;
+          out.innerHTML = `DE + BF = <b>${v.toFixed(2)}</b>`;
+          flag.textContent = isMin ? "≈ 2√10，取到最小值（E、F 与 D、B′ 共线）" : "";
         };
         slider.addEventListener("input", () => set(slider.value / 1000));
-        set(0.62);
+        set(0.55);
       }
 
       if (kind === "p18-10") {
@@ -152,10 +157,11 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
           const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
           const v = Math.abs(dist([x, 0], cfg.F) - dist([x, 0], cfg.E));
           const isMax = Math.abs(v - cfg.max) < 0.02;
-          out.innerHTML = `|PF − PE| = <b>${v.toFixed(2)}</b>${isMax ? "　取到最大值 2" : ""}`;
+          out.innerHTML = `|PF − PE| = <b>${v.toFixed(2)}</b>`;
+          flag.textContent = isMax ? "取到最大值 2（P 为 FE′ 与 AC 的交点）" : "";
         };
         slider.addEventListener("input", () => set(slider.value / 1000));
-        set(0.75);
+        set(0.45);
       }
 
       let playing = false, dir = 1, raf = 0, last = 0;

@@ -1,0 +1,9 @@
+{
+  "items": [
+    { "id": "m1", "type": "book", "title": "置身事内", "creator": "兰小欢", "status": "读过", "rating": 5, "note": "示例：把地方政府的钱从哪来、花到哪去讲得很直白。" },
+    { "id": "m2", "type": "book", "title": "经济学原理", "creator": "曼昆", "status": "在读", "rating": 4, "note": "示例：每天读一点，先把成本和收益那几章过完。" },
+    { "id": "m3", "type": "book", "title": "人类简史", "creator": "尤瓦尔·赫拉利", "status": "想读", "rating": null, "note": "" },
+    { "id": "m4", "type": "film", "title": "奥本海默", "creator": "诺兰", "status": "看过", "rating": 4.5, "note": "示例：三小时不觉得长，听证会那几条线剪得很利落。" },
+    { "id": "m5", "type": "music", "title": "Arcaea Sound Collection", "creator": "Lowiro", "status": "在听", "rating": 5, "note": "示例：写代码和做题时的固定背景音。" }
+  ]
+}

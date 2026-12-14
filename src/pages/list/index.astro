@@ -1,0 +1,69 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import data from "../../data/media.json";
+
+interface Item { id: string; type: "book" | "film" | "music"; title: string; creator?: string; status?: string; rating?: number | null; note?: string }
+const all = ((data.items || []) as Item[]).filter((x) => x && x.title);
+const kinds = [
+  { key: "all", label: "全部" },
+  { key: "book", label: "书" },
+  { key: "film", label: "影视" },
+  { key: "music", label: "音乐" },
+];
+const stars = (r?: number | null) => {
+  if (!r) return "";
+  return "★".repeat(Math.round(r)) + "☆".repeat(Math.max(0, 5 - Math.round(r)));
+};
+---
+
+<Editorial kind="custom" heading="清单" wide compact flush>
+  <p class="muted small">书、影视、音乐。读完看完随手记一句，不追求完整。</p>
+
+  <div class="ml-tabs" role="tablist">
+    {kinds.map((k, i) => (
+      <button type="button" class={`ml-tab${i === 0 ? " on" : ""}`} data-type={k.key}>{k.label}</button>
+    ))}
+  </div>
+
+  <div class="ml-grid" id="ml-grid">
+    {all.map((x) => (
+      <article class="ml-card" data-type={x.type}>
+        <p class="ml-kind">{x.type === "book" ? "书" : x.type === "film" ? "影视" : "音乐"}{x.status ? ` · ${x.status}` : ""}</p>
+        <h2>{x.title}</h2>
+        {x.creator && <p class="ml-by">{x.creator}</p>}
+        {x.rating ? <p class="ml-rate" aria-label={`${x.rating} 星`}><span>{stars(x.rating)}</span> {x.rating}</p> : null}
+        {x.note && <p class="ml-note">{x.note}</p>}
+      </article>
+    ))}
+  </div>
+  {all.length === 0 && <p class="muted small">清单是空的，先往 src/data/media.json 里加几条。</p>}
+</Editorial>
+
+<style is:global>
+  .ml-tabs { display: flex; gap: 8px; margin: 22px 0 16px; flex-wrap: wrap; }
+  .ml-tab { font: inherit; font-size: 0.82rem; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--rule); background: #fff; color: var(--muted); cursor: pointer; }
+  .ml-tab.on { color: var(--accent); border-color: var(--accent); }
+  .ml-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  @media (min-width: 640px) { .ml-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .ml-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ml-card { border: 1px solid var(--rule); border-radius: 6px; padding: 18px 18px 16px; background: rgba(255, 255, 255, 0.45); }
+  .ml-card[hidden] { display: none; }
+  .ml-kind { margin: 0 0 8px; font-size: 0.72rem; letter-spacing: 0.1em; color: var(--muted); }
+  .ml-card h2 { font-family: var(--serif); font-size: 1.16rem; font-weight: 600; margin: 0 0 4px; line-height: 1.45; }
+  .ml-by { margin: 0 0 6px; font-size: 0.82rem; color: var(--muted); }
+  .ml-rate { margin: 0 0 8px; font-size: 0.86rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .ml-rate span { color: var(--accent); letter-spacing: 0.06em; }
+  .ml-note { margin: 0; font-size: 0.9rem; line-height: 1.8; color: #3a3630; white-space: pre-wrap; }
+</style>
+
+<script is:inline>
+  (() => {
+    const tabs = [...document.querySelectorAll(".ml-tab")];
+    const cards = [...document.querySelectorAll(".ml-card")];
+    tabs.forEach((t) => t.addEventListener("click", () => {
+      tabs.forEach((x) => x.classList.toggle("on", x === t));
+      const k = t.dataset.type;
+      cards.forEach((c) => { c.hidden = k !== "all" && c.dataset.type !== k; });
+    }));
+  })();
+</script>

@@ -1,0 +1,114 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import data from "../../data/thoughts.json";
+
+interface Thought { id?: string; date: string; text: string }
+const items = ((data.items || []) as Thought[])
+  .filter((t) => t && t.text)
+  .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+---
+
+<Editorial kind="custom" heading="随想" wide compact flush>
+  <p class="muted small">一两句话就够，不用起标题。共 {items.length} 条，最新在上面。</p>
+
+  <div class="th-list" id="th-list">
+    {items.map((t) => (
+      <article class="th-item">
+        <time>{t.date}</time>
+        <p>{t.text}</p>
+      </article>
+    ))}
+    {items.length === 0 && <p class="muted small">还没有。点下面写第一条。</p>}
+  </div>
+
+  <div class="th-new">
+    <button type="button" class="th-toggle" id="th-toggle">＋ 写一条</button>
+    <div class="th-form" id="th-form" hidden>
+      <textarea id="th-text" rows="3" maxlength="400" placeholder="现在想到什么……"></textarea>
+      <div class="th-actions">
+        <button type="button" class="th-pub" id="th-pub">发布</button>
+        <button type="button" class="th-cancel" id="th-cancel">取消</button>
+        <span class="th-status" id="th-status" role="status"></span>
+      </div>
+      <p class="th-hint">发布需要 token（和写文章共用，在「设置」里连接一次）。</p>
+    </div>
+  </div>
+</Editorial>
+
+<style is:global>
+  .th-list { margin: 26px 0 8px; border-top: 1px solid var(--rule); }
+  .th-item { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .th-item time { font-size: 0.78rem; color: var(--muted); padding-top: 5px; font-variant-numeric: tabular-nums; }
+  .th-item p { margin: 0; font-size: 1rem; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .th-new { margin-top: 22px; }
+  .th-toggle, .th-pub, .th-cancel { font: inherit; font-size: 0.84rem; padding: 7px 16px; border-radius: 4px; cursor: pointer; border: 1px solid var(--rule); background: #fff; color: var(--ink); }
+  .th-pub { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .th-toggle:hover, .th-cancel:hover { border-color: var(--accent); color: var(--accent); }
+  .th-pub:disabled { opacity: 0.5; cursor: default; }
+  .th-form { margin-top: 12px; }
+  .th-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: rgba(255, 255, 255, 0.6); resize: vertical; min-height: 96px; }
+  .th-form textarea:focus { outline: none; border-color: var(--accent); }
+  .th-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .th-status { font-size: 0.78rem; color: var(--muted); }
+  .th-status.ok { color: #2f7d5c; }
+  .th-status.err { color: var(--accent); }
+  .th-hint { font-size: 0.76rem; color: var(--muted); margin: 10px 0 0; line-height: 1.7; }
+  @media (max-width: 640px) {
+    .th-item { grid-template-columns: 1fr; gap: 4px; padding: 14px 0; }
+    .th-item time { padding-top: 0; }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/thoughts.json";
+    const KEY = "sherling_gh_token";
+    const tok = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
+    const b64e = (s) => btoa(unescape(encodeURIComponent(s)));
+    const b64d = (s) => decodeURIComponent(escape(atob(s.replace(/\s/g, ""))));
+    const toggle = document.getElementById("th-toggle");
+    const form = document.getElementById("th-form");
+    const text = document.getElementById("th-text");
+    const pub = document.getElementById("th-pub");
+    const cancel = document.getElementById("th-cancel");
+    const status = document.getElementById("th-status");
+    const say = (m, cls) => { if (!status) return; status.textContent = m; status.className = "th-status " + (cls || ""); };
+
+    toggle.addEventListener("click", () => {
+      form.hidden = !form.hidden;
+      if (!form.hidden) { text.focus(); say(tok() ? "" : "还没有 token，先去「设置」连接。", tok() ? "" : "err"); }
+    });
+    cancel.addEventListener("click", () => { form.hidden = true; say(""); });
+
+    pub.addEventListener("click", async () => {
+      const val = text.value.trim();
+      if (!val) { say("先写点内容。", "err"); return; }
+      const token = tok();
+      if (!token) { say("还没有 token，先去「设置」连接。", "err"); return; }
+      pub.disabled = true;
+      say("发布中…");
+      try {
+        let sha = "";
+        let raw = '{"items":[]}';
+        const g = await fetch(API + "?ref=main", { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token } });
+        if (g.status === 401 || g.status === 403) throw new Error("token 无效或无权限");
+        if (g.status === 200) { const j = await g.json(); sha = j.sha; raw = b64d(j.content); }
+        else if (g.status !== 404) throw new Error("读取失败 " + g.status);
+        const obj = JSON.parse(raw);
+        obj.items = Array.isArray(obj.items) ? obj.items : [];
+        obj.items.unshift({ id: "t" + Date.now(), date: new Date().toISOString().slice(0, 10), text: val });
+        const body = { message: "thoughts: 加一条随想", content: b64e(JSON.stringify(obj, null, 2) + "\n"), branch: "main" };
+        if (sha) body.sha = sha;
+        const p = await fetch(API, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!p.ok) throw new Error("发布失败 " + p.status);
+        text.value = "";
+        form.hidden = true;
+        say("已发布，约 1 分钟生效。", "ok");
+      } catch (e) {
+        say(String(e && e.message || e), "err");
+      } finally {
+        pub.disabled = false;
+      }
+    });
+  })();
+</script>

@@ -15,43 +15,45 @@
         "顶角用“两直线夹角取补角”：AB、CD 夹角 50° ⇒ ∠EGF = 130°。"
       ],
       "steps": [
-        "EG 是 △ABD 中位线 ⇒ EG ∥ AB，EG = ½AB；GF 是 △BCD 中位线 ⇒ GF ∥ CD，GF = ½CD。",
-        "AB = CD ⇒ EG = GF。",
-        "GE ∥ BA，GF ∥ DC；BA 与 BD 夹角 20°，DC 与 BD 夹角 70°，两直线 AB、CD 的夹角 = 70° − 20° = 50°；GE、GF 分居 BD 两侧且方向相背 ⇒ ∠EGF = 180° − 50° = 130°。",
-        "∠GEF = (180° − 130°) ÷ 2 = 25°。"
+        "连 EG、GF：EG 是 △ABD 中位线 ⇒ EG∥AB，EG=½AB；GF 是 △BCD 中位线 ⇒ GF∥CD，GF=½CD。",
+        "AB=CD ⇒ EG=GF ⇒ △EGF 是等腰三角形，求角先求顶角 ∠EGF。",
+        "∠EGD=∠ABD=20°；∠BGF=∠BDC=70° ⇒ ∠DGF=180°−70°=110° ⇒ ∠EGF=20°+110°=130°。",
+        "∠GEF=(180°−130°)÷2=25°。先导角，再用等腰底角。"
       ],
       "aux": {
         "kind": "p58-2",
         "steps": [
           {
             "id": "s1",
-            "text": "连 EG：E、G 是 AD、BD 的中点 ⇒ EG∥AB，EG=½AB",
-            "why": "中位线定理，顺带把 AB 的方向和长度搬到 G 点旁边",
+            "text": "连 EG：EG 是 △ABD 的中位线，EG∥AB，EG=½AB（红色对应 AB）",
+            "why": "中位线定理：中位线平行第三边且等于它的一半，把 AB 的方向与长度搬到 G 旁边",
             "draw": [
               "seg:E-G"
             ]
           },
           {
             "id": "s2",
-            "text": "连 GF：F、G 是 BC、BD 的中点 ⇒ GF∥CD，GF=½CD",
-            "why": "同一条中位线定理，把 CD 也搬到 G 点旁边",
+            "text": "连 GF：GF 是 △BCD 的中位线，GF∥CD，GF=½CD（蓝色对应 CD）",
+            "why": "同一条中位线定理，把 CD 也搬到 G 旁边；颜色与 AB 分开，方便看清对应关系",
             "draw": [
               "seg:G-F"
             ]
           },
           {
             "id": "s3",
-            "text": "AB=CD ⇒ EG=GF；又 GE∥BA、GF∥DC，∠EGF=180°−50°=130°",
-            "why": "两直线夹角 70°−20°=50°；GE、GF 方向相背，所以取补角",
+            "text": "AB=CD ⇒ EG=GF；∠EGD=20°，∠BGF=70° ⇒ ∠DGF=110° ⇒ ∠EGF=130°",
+            "why": "先由已知 AB=CD 得等腰，再把 20°、70° 沿平行线搬到 G 点；∠DGF 取补角 110°，最后相加得顶角 130°",
             "draw": [
               "arc:G"
             ]
           },
           {
             "id": "s4",
-            "text": "△EGF 等腰，∠GEF=(180°−130°)÷2=25°",
-            "why": "等腰三角形底角相等，直接算出来",
-            "draw": []
+            "text": "△EGF 等腰 ⇒ ∠GEF=(180°−130°)÷2=25°",
+            "why": "等腰三角形底角相等，顶角 130° 已求出，底角直接算",
+            "draw": [
+              "seg:E-F"
+            ]
           }
         ]
       }
@@ -69,36 +71,44 @@
         "于是 EG = ½FC，只需算 AC。"
       ],
       "steps": [
-        "AD 平分 ∠BAC 且 AD ⊥ BF ⇒ △ABF 等腰 ⇒ AB = AF = 6，BG = GF。",
-        "AC = √(10² − 6²) = 8 ⇒ FC = 8 − 6 = 2。",
-        "E 是 BC 中点、G 是 BF 中点 ⇒ EG = ½FC = 1。"
+        "AB=6、BC=10 ⇒ AC=8（勾股）。",
+        "AD 平分 ∠BAC ⇒ ∠BAD=45°；BG⊥AD ⇒ ∠ABF=45°，∠AFB=45° ⇒ △ABF 等腰直角 ⇒ AF=AB=6，且 G 是 BF 中点。",
+        "FC=AC−AF=8−6=2。",
+        "E 是 BC 中点、G 是 BF 中点 ⇒ EG=½FC=1。把角条件逐步转成边。"
       ],
       "aux": {
         "kind": "p58-4",
         "steps": [
           {
             "id": "s1",
-            "text": "AD 平分 ∠BAC 且 BG⊥AD ⇒ △ABF 等腰：AB=AF=6，BG=GF",
-            "why": "角平分线加垂线，就是“三线合一”的逆用",
+            "text": "AB=6、BC=10 ⇒ AC=8（勾股定理，秒答）",
+            "why": "直角三角形已知两直角边与斜边关系，先算出 AC，后面截 FC 要用",
+            "draw": [
+              "seg:A-C"
+            ]
+          },
+          {
+            "id": "s2",
+            "text": "AD 平分 ∠BAC，BG⊥AD ⇒ ∠ABF=45°、∠AFB=45° ⇒ △ABF 等腰直角 ⇒ AF=6，G 为 BF 中点",
+            "why": "角平分线加垂线就是“三线合一”的逆用；等腰直角确定 AF=AB，同时拿到 BF 的中点 G",
             "draw": [
               "eq:AB-AF",
               "eq:BG-GF"
             ]
           },
           {
-            "id": "s2",
-            "text": "Rt△ABC 中 AB=6、BC=10 ⇒ AC=8，FC=AC−AF=2",
-            "why": "先勾股算出 AC，再用 AF=6 截出 FC",
+            "id": "s3",
+            "text": "FC=AC−AF=8−6=2",
+            "why": "把求 EG 的问题转成求 FC，再用中点把 FC 减半",
             "draw": [
               "seg:F-C"
             ]
           },
           {
-            "id": "s3",
-            "text": "E 是 BC 中点、G 是 BF 中点 ⇒ EG 是 △BCF 中位线，EG=½FC=1",
-            "why": "把 FC 的长度搬到 EG 上，问题结束",
+            "id": "s4",
+            "text": "E、G 分别是 BC、BF 中点 ⇒ EG 是 △BCF 中位线 ⇒ EG=½FC=1",
+            "why": "中位线定理，把 FC 长度搬一半到 EG；本题求边，所以角条件到这里全部转成边",
             "draw": [
-              "pt:G",
               "seg:E-G"
             ]
           }
@@ -118,18 +128,18 @@
         "△MQN 是等腰直角三角形 → MN = √2 MQ；MP 是中位线 → MP = ½CE。"
       ],
       "steps": [
-        "将 △ABD 绕 A 旋转 90°（AB 与 AC 重合、AD 与 AE 重合）⇒ BD = CE，BD ⊥ CE。",
-        "取 Q 为 DE 中点：△BDE 中 MQ ∥ BD，MQ = ½BD；△CDE 中 NQ ∥ CE，NQ = ½CE。",
-        "⇒ MQ = NQ，MQ ⊥ NQ ⇒ △MQN 等腰直角 ⇒ MN = √2 MQ = (√2/2)·BD。",
-        "△BCE 中 MP = ½CE = ½BD ⇒ MN = √2 MP。"
+        "连 BD、CE：△ABD 绕 A 转 90° 与 △ACE 重合 ⇒ BD=CE 且 BD⊥CE。",
+        "M 是 BE 中点、P 是 BC 中点 ⇒ MP 是 △BCE 中位线 ⇒ MP∥CE，MP=½CE。",
+        "N 是 CD 中点、M 是 BE 中点 ⇒ MN 是 △BDE 中位线 ⇒ MN∥BD，MN=½BD。",
+        "BD=CE ⇒ MN=MP；BD⊥CE ⇒ MN⊥MP ⇒ △MNP 等腰直角 ⇒ MN=√2 MP。"
       ],
       "aux": {
         "kind": "p59-2",
         "steps": [
           {
             "id": "s1",
-            "text": "把 △ABD 绕 A 顺时针旋转 90°，B→C、D→E，得 BD=CE 且 BD⊥CE",
-            "why": "两个等腰直角共顶点 A，转 90° 就能把 BD 搬到 CE，长度和垂直关系一起带过来",
+            "text": "连 BD、CE：△ABD 绕 A 转 90° ⇒ BD=CE 且 BD⊥CE",
+            "why": "两个等腰直角共顶点 A，旋转 90° 把 BD 搬到 CE，长度和垂直一起带过来；不需要 Q 点",
             "draw": [
               "seg:B-D",
               "seg:C-E"
@@ -137,28 +147,26 @@
           },
           {
             "id": "s2",
-            "text": "取 DE 中点 Q，连 MQ、NQ：MQ∥BD 且 MQ=½BD，NQ∥CE 且 NQ=½CE",
-            "why": "M、N 都是中点，凑出中位线；BD=CE 保证 MQ=NQ，BD⊥CE 保证 MQ⊥NQ",
+            "text": "M、P 分别是 BE、BC 中点 ⇒ MP 是 △BCE 中位线 ⇒ MP=½CE",
+            "why": "MP 本身就是中位线，直接给出与 CE 的一半关系",
             "draw": [
-              "pt:Q",
-              "seg:M-Q",
-              "seg:N-Q"
+              "seg:M-P"
             ]
           },
           {
             "id": "s3",
-            "text": "连 MN，△MNQ 是等腰直角三角形，MN = √2 MQ",
-            "why": "等腰直角三角形的斜边是直角边的 √2 倍，这一步把 MN 和 BD 接上",
+            "text": "M、N 分别是 BE、CD 中点 ⇒ MN 是 △BDE 中位线 ⇒ MN=½BD",
+            "why": "同理，MN 是 BD 的一半；BD=CE 马上得到 MN=MP",
             "draw": [
               "seg:M-N"
             ]
           },
           {
             "id": "s4",
-            "text": "接上 MP：M、P 是 BE、BC 中点，MP = ½CE，所以 MN = √2 MP",
-            "why": "MP 是 △BCE 的中位线，正好是 CE 的一半，与上一步的 √2 倍对上",
+            "text": "BD⊥CE ⇒ MN⊥MP ⇒ △MNP 等腰直角 ⇒ MN=√2 MP",
+            "why": "两组平行把 BD⊥CE 搬到 MN⊥MP；等腰直角斜边是直角边的 √2 倍",
             "draw": [
-              "seg:M-P"
+              "arc:M"
             ]
           }
         ]
@@ -177,45 +185,43 @@
         "最后落在等腰直角三角形 △DME 上。"
       ],
       "steps": [
-        "∠A = 90° − 67.5° = 22.5°；EA = EB = EC ⇒ ∠EBA = 22.5°，∠AEB = 135°；∠EBC = ∠C = 67.5°，∠BEC = 45°。",
-        "∠AED = ∠A = 22.5° ⇒ ∠BED = 135° − 22.5° = 112.5°。",
-        "取 AB 中点 M：EM ∥ BC，EM = ½BC；∠MEB = ∠EBC = 67.5°。",
-        "∠DEM = 112.5° − 67.5° = 45°；EM ⊥ AB ⇒ ∠DME = 90° ⇒ △DME 等腰直角 ⇒ DE = √2·EM = (√2/2)·BC。"
+        "取 AB 中点 M，连 EM：EM 是 △ABC 中位线 ⇒ EM∥BC，EM=½BC；BC⊥AB ⇒ EM⊥AB。",
+        "∠C=67.5° ⇒ ∠AEM=67.5°；∠AED=∠A=22.5° ⇒ ∠DEM=67.5°−22.5°=45°。",
+        "EM⊥AB、∠DEM=45° ⇒ △DME 是等腰直角三角形 ⇒ DE=√2·EM。",
+        "DE/BC=√2·EM / (2EM)=√2/2。全程不用连 BE。"
       ],
       "aux": {
         "kind": "p59-3",
         "steps": [
           {
             "id": "s1",
-            "text": "E 是斜边 AC 中点 ⇒ EA=EB=EC，得 ∠EBA=22.5°、∠AEB=135°、∠EBC=67.5°",
-            "why": "斜边中线等于斜边一半，等腰三角形把角推出来",
+            "text": "取 AB 中点 M，连 EM：EM∥BC、EM=½BC；BC⊥AB ⇒ EM⊥AB",
+            "why": "中位线把 BC 搬到 EM，同时把“直角”带到 M 点；不连 BE 也够用",
             "draw": [
-              "arc:E1"
+              "pt:M",
+              "seg:E-M"
             ]
           },
           {
             "id": "s2",
-            "text": "取 AB 中点 M，连 EM：EM∥BC、EM=½BC，∠MEB=67.5°",
-            "why": "中位线把 BC 搬到 EM，同时 EM⊥AB",
+            "text": "∠AEM=67.5°，∠AED=22.5° ⇒ ∠DEM=45°",
+            "why": "∠AEM 与 ∠C 相等（平行线），减去已知的 22.5° 得 45°",
             "draw": [
-              "pt:M",
-              "seg:E-M",
               "arc:E2"
             ]
           },
           {
             "id": "s3",
-            "text": "∠DEM=∠BED−∠MEB=45°，又 EM⊥AB ⇒ △DME 是等腰直角三角形",
-            "why": "45°+直角，说明 DM=EM，DE=√2·EM",
+            "text": "EM⊥AB、∠DEM=45° ⇒ △DME 是等腰直角三角形 ⇒ DE=√2·EM",
+            "why": "一个角 45°、一个角 90°，第三角也是 45°；等腰直角斜边是直角边的 √2 倍",
             "draw": [
-              "seg:D-M",
-              "arc:E3"
+              "seg:D-M"
             ]
           },
           {
             "id": "s4",
-            "text": "DE=√2·EM=(√2/2)·BC，所以 DE/BC=√2/2",
-            "why": "把 EM=½BC 代进去，比例就出来了",
+            "text": "DE/BC=√2·EM / (2EM)=√2/2",
+            "why": "EM=½BC，代入约掉 EM，直接得比值",
             "draw": []
           }
         ]
@@ -306,7 +312,7 @@
           },
           {
             "id": "s2",
-            "text": "连 F E′，与 AC 交于 P，此时 |PF − PE| = |PF − PE′|",
+            "text": "P 在 AC 上；连 FE′，则 PF=PE′ ⇒ |PF−PE|=|PF−PE′|",
             "why": "同一直线上的差，等于两点间距离",
             "draw": [
               "seg:F-Ep",
@@ -315,8 +321,8 @@
           },
           {
             "id": "s3",
-            "text": "P 取 F E′ 与 AC 交点时差最大，最大值为 |FE′| = 2",
-            "why": "三角不等式取等；再验证 P 在 AC 上，取得到",
+            "text": "P 移到 FE′ 与 AC 的交点时差最大，最大值就是 |FE′|=2",
+            "why": "三角不等式取等：F、P、E′ 共线；再验证这个交点确实在 AC 上",
             "draw": [
               "seg:P-F",
               "seg:P-E"

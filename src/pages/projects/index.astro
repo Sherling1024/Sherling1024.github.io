@@ -1,0 +1,46 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import data from "../../data/projects.json";
+
+interface Project { name: string; desc: string; tags?: string[]; repo?: string; demo?: string; status?: string }
+const items = ((data.items || []) as Project[]).filter((p) => p && p.name);
+---
+
+<Editorial kind="custom" heading="项目" wide compact flush>
+  <p class="muted small">自己做的小东西：有的是工具，有的是这个站本身。</p>
+
+  <div class="pj-list">
+    {items.map((p) => (
+      <article class="pj-item">
+        <div class="pj-head">
+          <h2>{p.name}</h2>
+          {p.status && <span class="pj-status">{p.status}</span>}
+        </div>
+        <p class="pj-desc">{p.desc}</p>
+        {p.tags && p.tags.length > 0 && (
+          <p class="pj-tags">{p.tags.map((t) => <span>{t}</span>)}</p>
+        )}
+        <p class="pj-links">
+          {p.repo && <a href={p.repo} target="_blank" rel="noopener">GitHub ↗</a>}
+          {p.demo && <a href={p.demo} target="_blank" rel="noopener">打开 ↗</a>}
+        </p>
+      </article>
+    ))}
+  </div>
+</Editorial>
+
+<style is:global>
+  .pj-list { margin: 24px 0 0; border-top: 1px solid var(--rule); }
+  .pj-item { padding: 22px 0; border-bottom: 1px solid var(--rule); }
+  .pj-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .pj-item h2 { font-family: var(--serif); font-size: 1.22rem; font-weight: 600; margin: 0; line-height: 1.4; }
+  .pj-status { font-size: 0.74rem; color: var(--muted); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 8px; }
+  .pj-desc { margin: 8px 0 10px; font-size: 0.96rem; line-height: 1.85; color: #33302b; max-width: 46em; }
+  .pj-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+  .pj-tags span { font-size: 0.72rem; color: var(--muted); background: rgba(0, 0, 0, 0.04); border-radius: 3px; padding: 2px 7px; }
+  .pj-links { display: flex; gap: 16px; margin: 0; font-size: 0.84rem; }
+  .pj-links a { color: var(--accent); }
+  @media (max-width: 640px) {
+    .pj-item { padding: 16px 0; }
+  }
+</style>
