@@ -2,53 +2,71 @@
 import Editorial from "../../themes/Editorial.astro";
 import data from "../../data/thoughts.json";
 
-interface Thought { id?: string; date: string; text: string }
+interface Thought { id?: string; date: string; ts?: string; text: string }
 const items = ((data.items || []) as Thought[])
   .filter((t) => t && t.text)
   .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 ---
 
 <Editorial kind="custom" heading="随想" wide compact flush>
-  <p class="muted small">一两句话就够，不用起标题。共 {items.length} 条，最新在上面。</p>
+  <p class="muted small th-count" id="th-count">共 {items.length} 条</p>
 
   <div class="th-list" id="th-list">
     {items.map((t) => (
-      <article class="th-item">
-        <time>{t.date}</time>
+      <article class="th-item" data-id={t.id || ""}>
+        <time data-ts={t.ts || ""}>{t.date}</time>
         <p>{t.text}</p>
       </article>
     ))}
-    {items.length === 0 && <p class="muted small">还没有。点下面写第一条。</p>}
+    {items.length === 0 && <p class="muted small" id="th-empty">还没有。点 + 写第一条。</p>}
   </div>
 
-  <div class="th-new">
-    <button type="button" class="th-toggle" id="th-toggle">＋ 写一条</button>
-    <div class="th-form" id="th-form" hidden>
-      <textarea id="th-text" rows="3" maxlength="400" placeholder="现在想到什么……"></textarea>
-      <div class="th-actions">
-        <button type="button" class="th-pub" id="th-pub">发布</button>
-        <button type="button" class="th-cancel" id="th-cancel">取消</button>
-        <span class="th-status" id="th-status" role="status"></span>
-      </div>
-      <p class="th-hint">发布需要 token（和写文章共用，在「设置」里连接一次）。</p>
+  <div class="th-tools">
+    <button type="button" class="th-icon th-plus" id="th-toggle" aria-label="写一条" title="写一条">+</button>
+    <button type="button" class="th-icon" id="th-edit" aria-label="编辑随想" title="编辑">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>
+    </button>
+    <button type="button" class="th-icon" id="th-del" aria-label="删除随想" title="删除">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+    </button>
+    <span class="th-status" id="th-msg" role="status"></span>
+  </div>
+
+  <div class="th-form" id="th-form" hidden>
+    <textarea id="th-text" rows="3" maxlength="400" placeholder="现在想到什么……"></textarea>
+    <div class="th-actions">
+      <button type="button" class="th-pub" id="th-pub">发布</button>
+      <button type="button" class="th-cancel" id="th-cancel">取消</button>
+      <span class="th-status" id="th-status" role="status"></span>
     </div>
+    <p class="th-hint">发布需要 token（和写文章共用，在「设置」里连接一次）。</p>
   </div>
 </Editorial>
 
 <style is:global>
-  .th-list { margin: 26px 0 8px; border-top: 1px solid var(--rule); }
-  .th-item { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
-  .th-item time { font-size: 0.78rem; color: var(--muted); padding-top: 5px; font-variant-numeric: tabular-nums; }
+  .th-count { margin: 0 0 6px; }
+  .th-list { margin: 22px 0 8px; border-top: 1px solid var(--rule); }
+  .th-item { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .th-item time { font-size: 0.76rem; color: var(--muted); padding-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .th-item p { margin: 0; font-size: 1rem; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .th-new { margin-top: 22px; }
-  .th-toggle, .th-pub, .th-cancel { font: inherit; font-size: 0.84rem; padding: 7px 16px; border-radius: 4px; cursor: pointer; border: 1px solid var(--rule); background: #fff; color: var(--ink); }
-  .th-pub { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .th-toggle:hover, .th-cancel:hover { border-color: var(--accent); color: var(--accent); }
-  .th-pub:disabled { opacity: 0.5; cursor: default; }
+  .th-edit-area { grid-column: 2; width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.9; color: var(--ink); border: 0; border-bottom: 1px solid var(--accent); background: transparent; padding: 0 0 2px; resize: none; overflow: hidden; outline: none; display: block; }
+  .th-list.mode-edit .th-item { cursor: pointer; }
+  .th-list.mode-del .th-item { cursor: pointer; }
+  .th-list.mode-del .th-item:hover p { color: var(--accent); }
+  .th-tools { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .th-icon { appearance: none; border: 0; background: none; padding: 4px 6px; color: var(--muted); cursor: pointer; font: inherit; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 4px; transition: color 0.15s ease; }
+  .th-icon:hover { color: var(--ink); }
+  .th-icon.on { color: var(--accent); }
+  .th-icon svg { display: block; }
+  .th-plus { font-size: 1.55rem; font-weight: 300; padding: 0 8px 3px; }
   .th-form { margin-top: 12px; }
   .th-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: rgba(255, 255, 255, 0.6); resize: vertical; min-height: 96px; }
   .th-form textarea:focus { outline: none; border-color: var(--accent); }
   .th-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .th-pub, .th-cancel { font: inherit; font-size: 0.84rem; padding: 7px 16px; border-radius: 4px; cursor: pointer; border: 1px solid var(--rule); background: #fff; color: var(--ink); }
+  .th-pub { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .th-cancel:hover { border-color: var(--accent); color: var(--accent); }
+  .th-pub:disabled { opacity: 0.5; cursor: default; }
   .th-status { font-size: 0.78rem; color: var(--muted); }
   .th-status.ok { color: #2f7d5c; }
   .th-status.err { color: var(--accent); }
@@ -56,6 +74,11 @@ const items = ((data.items || []) as Thought[])
   @media (max-width: 640px) {
     .th-item { grid-template-columns: 1fr; gap: 4px; padding: 14px 0; }
     .th-item time { padding-top: 0; }
+    .th-edit-area { grid-column: 1; }
+    .th-tools { gap: 6px; }
+    .th-plus { font-size: 2rem; padding: 4px 10px; min-width: 40px; min-height: 40px; }
+    .th-icon:not(.th-plus) { padding: 10px; }
+    .th-icon svg { width: 21px; height: 21px; }
   }
 </style>
 
@@ -66,19 +89,178 @@ const items = ((data.items || []) as Thought[])
     const tok = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
     const b64e = (s) => btoa(unescape(encodeURIComponent(s)));
     const b64d = (s) => decodeURIComponent(escape(atob(s.replace(/\s/g, ""))));
+    const pad = (n) => String(n).padStart(2, "0");
+    const fmt = (d) => pad(d.getFullYear()) + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+    const list = document.getElementById("th-list");
+    const countEl = document.getElementById("th-count");
     const toggle = document.getElementById("th-toggle");
     const form = document.getElementById("th-form");
     const text = document.getElementById("th-text");
     const pub = document.getElementById("th-pub");
     const cancel = document.getElementById("th-cancel");
     const status = document.getElementById("th-status");
+    const msgEl = document.getElementById("th-msg");
+    const btnEdit = document.getElementById("th-edit");
+    const btnDel = document.getElementById("th-del");
     const say = (m, cls) => { if (!status) return; status.textContent = m; status.className = "th-status " + (cls || ""); };
+    const msg = (m, cls) => { if (!msgEl) return; msgEl.textContent = m; msgEl.className = "th-status " + (cls || ""); };
+
+    const shell = (el) => {
+      const d = new Date(el.dataset.ts);
+      return isNaN(d.getTime()) ? null : fmt(d);
+    };
+    list.querySelectorAll(".th-item time").forEach((el) => {
+      const s = el.dataset.ts ? shell(el) : null;
+      if (s) el.textContent = s;
+    });
+
+    const readFile = async (token) => {
+      const g = await fetch(API + "?ref=main&t=" + Date.now(), { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token }, cache: "no-store" });
+      if (g.status === 401 || g.status === 403) throw new Error("token 无效或无权限");
+      if (g.status === 200) { const j = await g.json(); return { sha: j.sha, obj: JSON.parse(b64d(j.content) || '{"items":[]}') }; }
+      if (g.status === 404) return { sha: "", obj: { items: [] } };
+      throw new Error("读取失败 " + g.status);
+    };
+    const writeFile = async (token, obj, message, sha) => {
+      const body = { message, content: b64e(JSON.stringify(obj, null, 2) + "\n"), branch: "main" };
+      if (sha) body.sha = sha;
+      const p = await fetch(API, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (p.status === 409 || p.status === 422) return false;
+      if (!p.ok) throw new Error("保存失败 " + p.status);
+      return true;
+    };
+    const mutate = async (fn, message) => {
+      const token = tok();
+      if (!token) throw new Error("还没有 token，先去「设置」连接。");
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const { sha, obj } = await readFile(token);
+        obj.items = Array.isArray(obj.items) ? obj.items : [];
+        fn(obj);
+        if (await writeFile(token, obj, message, sha)) return obj;
+      }
+      throw new Error("保存冲突，请再试一次。");
+    };
+
+    let mode = null;
+    let editState = null;
+    const setMode = (m) => {
+      mode = mode === m ? null : m;
+      btnEdit.classList.toggle("on", mode === "edit");
+      btnDel.classList.toggle("on", mode === "del");
+      list.classList.toggle("mode-edit", mode === "edit");
+      list.classList.toggle("mode-del", mode === "del");
+      msg("");
+      if (mode) form.hidden = true;
+    };
 
     toggle.addEventListener("click", () => {
+      if (mode) setMode(null);
       form.hidden = !form.hidden;
       if (!form.hidden) { text.focus(); say(tok() ? "" : "还没有 token，先去「设置」连接。", tok() ? "" : "err"); }
     });
     cancel.addEventListener("click", () => { form.hidden = true; say(""); });
+    btnEdit.addEventListener("click", () => { if (editState) return; setMode("edit"); });
+    btnDel.addEventListener("click", () => { if (editState) return; setMode("del"); });
+
+    const cancelEdit = () => {
+      if (!editState) return;
+      const st = editState;
+      editState = null;
+      st.ta.remove();
+      st.p.style.display = "";
+      setMode(null);
+    };
+    const finishEdit = async () => {
+      if (!editState) return;
+      const st = editState;
+      const val = st.ta.value.trim();
+      if (!val || val === st.orig) { cancelEdit(); return; }
+      editState = null;
+      st.ta.disabled = true;
+      const now = new Date();
+      try {
+        await mutate((obj) => {
+          const it = obj.items.find((x) => x.id === st.item.dataset.id);
+          if (!it) throw new Error("找不到这一条，可能已被改动，请刷新。");
+          it.text = val;
+          it.ts = now.toISOString();
+        }, "thoughts: 编辑随想");
+        st.p.textContent = val;
+        const tm = st.item.querySelector("time");
+        if (tm) { tm.dataset.ts = now.toISOString(); tm.textContent = fmt(now); }
+        st.ta.remove();
+        st.p.style.display = "";
+        setMode(null);
+        msg("已保存，约 1 分钟生效。", "ok");
+      } catch (e) {
+        st.ta.remove();
+        st.p.style.display = "";
+        setMode(null);
+        msg(String((e && e.message) || e), "err");
+      }
+    };
+    const startEdit = (item) => {
+      if (editState) return;
+      const p = item.querySelector("p");
+      if (!p) return;
+      const orig = p.textContent;
+      const ta = document.createElement("textarea");
+      ta.className = "th-edit-area";
+      ta.value = orig;
+      ta.setAttribute("aria-label", "编辑随想");
+      const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+      p.style.display = "none";
+      p.parentNode.insertBefore(ta, p.nextSibling);
+      editState = { item, p, ta, orig };
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+      fit();
+      ta.addEventListener("input", fit);
+      ta.addEventListener("blur", () => { finishEdit(); });
+      ta.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { e.preventDefault(); cancelEdit(); }
+      });
+    };
+    const ensureEmpty = () => {
+      if (list.querySelector(".th-item")) {
+        const e = document.getElementById("th-empty");
+        if (e) e.remove();
+      } else if (!document.getElementById("th-empty")) {
+        const p = document.createElement("p");
+        p.className = "muted small";
+        p.id = "th-empty";
+        p.textContent = "还没有。点 + 写第一条。";
+        list.appendChild(p);
+      }
+    };
+    const deleteItem = async (item) => {
+      if (item.dataset.busy) return;
+      item.dataset.busy = "1";
+      try {
+        await mutate((obj) => {
+          const i = obj.items.findIndex((x) => x.id === item.dataset.id);
+          if (i < 0) throw new Error("找不到这一条，可能已被改动，请刷新。");
+          obj.items.splice(i, 1);
+        }, "thoughts: 删除随想");
+        item.remove();
+        setMode(null);
+        const left = list.querySelectorAll(".th-item").length;
+        if (countEl) countEl.textContent = "共 " + left + " 条";
+        ensureEmpty();
+        msg("已删除，约 1 分钟生效。", "ok");
+      } catch (e) {
+        delete item.dataset.busy;
+        msg(String((e && e.message) || e), "err");
+      }
+    };
+
+    list.addEventListener("click", (e) => {
+      if (editState) return;
+      const item = e.target.closest(".th-item");
+      if (!item) return;
+      if (mode === "edit") startEdit(item);
+      else if (mode === "del") deleteItem(item);
+    });
 
     pub.addEventListener("click", async () => {
       const val = text.value.trim();
@@ -88,24 +270,15 @@ const items = ((data.items || []) as Thought[])
       pub.disabled = true;
       say("发布中…");
       try {
-        let sha = "";
-        let raw = '{"items":[]}';
-        const g = await fetch(API + "?ref=main", { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token } });
-        if (g.status === 401 || g.status === 403) throw new Error("token 无效或无权限");
-        if (g.status === 200) { const j = await g.json(); sha = j.sha; raw = b64d(j.content); }
-        else if (g.status !== 404) throw new Error("读取失败 " + g.status);
-        const obj = JSON.parse(raw);
-        obj.items = Array.isArray(obj.items) ? obj.items : [];
-        obj.items.unshift({ id: "t" + Date.now(), date: new Date().toISOString().slice(0, 10), text: val });
-        const body = { message: "thoughts: 加一条随想", content: b64e(JSON.stringify(obj, null, 2) + "\n"), branch: "main" };
-        if (sha) body.sha = sha;
-        const p = await fetch(API, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        if (!p.ok) throw new Error("发布失败 " + p.status);
+        const now = new Date();
+        await mutate((obj) => {
+          obj.items.unshift({ id: "t" + now.getTime(), date: fmt(now).slice(0, 10), ts: now.toISOString(), text: val });
+        }, "thoughts: 加一条随想");
         text.value = "";
         form.hidden = true;
         say("已发布，约 1 分钟生效。", "ok");
       } catch (e) {
-        say(String(e && e.message || e), "err");
+        say(String((e && e.message) || e), "err");
       } finally {
         pub.disabled = false;
       }

@@ -383,6 +383,37 @@ const pageTitle =
     })();
   </script>
 
+  <script is:inline>
+  (() => {
+    // 悬停/聚焦时预取同站页面，点击更快
+    const seen = new Set();
+    const conn = navigator.connection || {};
+    if (conn.saveData) return;
+    const prefetch = (a) => {
+      try {
+        const u = new URL(a.href, location.href);
+        if (u.origin !== location.origin) return;
+        if (!/^https?:$/.test(u.protocol)) return;
+        const href = u.pathname + u.search;
+        if (href === location.pathname + location.search) return;
+        if (seen.has(href) || seen.size >= 12) return;
+        if (/\.(xml|json|webp|png|jpe?g|svg|ico|zip|pdf)$/i.test(u.pathname)) return;
+        seen.add(href);
+        const l = document.createElement("link");
+        l.rel = "prefetch"; l.href = u.href; l.as = "document";
+        document.head.appendChild(l);
+      } catch {}
+    };
+    const on = (e) => { const a = e.target && e.target.closest && e.target.closest("a[href]"); if (a) prefetch(a); };
+    document.addEventListener("pointerover", on, { passive: true });
+    document.addEventListener("focusin", on, { passive: true });
+    document.addEventListener("touchstart", on, { passive: true });
+    // Service Worker：回访页面秒开
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+    }
+  })();
+  </script>
 </body>
 </html>
 
