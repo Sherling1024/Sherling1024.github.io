@@ -656,10 +656,10 @@ const pageTitle =
   .code-card { border: 1px solid var(--rule); border-radius: 6px; background: #f7f6f2; margin: 1.2em 0; overflow: hidden; }
   .code-card { max-width: 100%; }
   .code-head { min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; justify-content: space-between; align-items: center; padding: 6px 10px; font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.02em; color: var(--muted); border-bottom: 1px solid var(--rule); }
-  .code-acts { display: flex; gap: 2px; }
-  .code-acts button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 4px; padding: 2px 7px; cursor: pointer; }
-  .code-acts button:hover { border-color: var(--rule); color: var(--ink); }
-  .code-acts button[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
+  .code-acts { display: flex; gap: 14px; }
+  .code-acts button { font: inherit; color: inherit; background: none; border: 0; padding: 2px 0; cursor: pointer; }
+  .code-acts button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .code-acts button[aria-pressed="true"] { color: var(--accent); }
   .code-pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 0.84rem; line-height: 1.65; }
   .code-pre code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; white-space: pre; }
   .code-card.ln .code-pre { padding-left: 3.6em; }
@@ -674,7 +674,7 @@ const pageTitle =
   a.gloss { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
   @media (max-width: 640px) {
     .code-acts button[data-code-ln] { display: none; }
-    .code-acts button { font-size: 0.68rem; padding: 1px 4px; }
+    .code-acts button { font-size: 0.68rem; padding: 1px 0; }
     .code-pre { font-size: 0.78rem; padding: 10px 12px; }
   }
 </style>

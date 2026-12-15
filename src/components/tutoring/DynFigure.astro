@@ -16,7 +16,6 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
     <output class="dyn-val"></output>
   </div>
   <p class="dyn-flag" aria-live="polite"></p>
-  <p class="dyn-hint">拖动滑块或点「播放」，动点会沿对角线移动，右侧数值随之变化。</p>
 </figure>
 
 <style is:global>
@@ -24,13 +23,12 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
   .dyn-svg { display: block; width: 100%; height: auto; max-height: 560px; }
   .dyn-ui { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: nowrap; }
   .dyn-flag { min-height: 1.3em; margin: 6px 0 0; font-size: 0.86rem; color: var(--accent); }
-  .dyn-play { font: inherit; font-size: 0.82rem; padding: 6px 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 4px; cursor: pointer; }
-  .dyn-play:hover { border-color: var(--accent); color: var(--accent); }
+  .dyn-play { appearance: none; font: inherit; font-size: 0.82rem; padding: 2px 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+  .dyn-play:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
   .dyn-slider { flex: 1 1 220px; min-width: 160px; accent-color: var(--accent); }
   .dyn-val { font-family: var(--mono); font-size: 0.9rem; color: var(--ink); white-space: nowrap; min-width: 11em; }
   @media (max-width: 640px) { .dyn-ui { flex-wrap: wrap; } }
   .dyn-val b { color: var(--accent); font-weight: 600; }
-  .dyn-hint { font-size: 0.76rem; color: var(--muted); margin: 8px 0 0; }
   .dyn-svg text { font-family: var(--serif); font-size: 17px; fill: var(--ink); }
   .dyn-svg .small { font-size: 12px; fill: var(--muted); }
 </style>

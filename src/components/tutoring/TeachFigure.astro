@@ -36,9 +36,9 @@ const hasBoth = Boolean(q.aux && q.anim);
 
 <style is:global>
   .teach { margin: 18px 0 8px; }
-  .teach-tabs { display: flex; gap: 6px; margin: 0 0 10px; }
-  .teach-tab { font: inherit; font-size: 0.8rem; padding: 5px 12px; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; cursor: pointer; }
-  .teach-tab.on { color: var(--accent); border-color: var(--accent); }
+  .teach-tabs { display: flex; gap: 18px; margin: 0 0 10px; }
+  .teach-tab { appearance: none; font: inherit; font-size: 0.82rem; padding: 2px 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .teach-tab.on { color: var(--ink); border-bottom: 1px solid var(--accent); }
   .teach-pane[hidden] { display: none; }
 </style>
 

@@ -4,8 +4,6 @@ import ver from "../data/version.json";
 ---
 
 <Editorial kind="custom" heading="设置" wide>
-  <p class="lede">在线更改，均由 GitHub token 管理。</p>
-
   <section class="set-card">
     <h2>GitHub token</h2>
 
@@ -22,11 +20,11 @@ import ver from "../data/version.json";
       <p class="small">
         去 GitHub 生成 <b>Fine-grained token</b>：Repository access 只选
         <code>Sherling1024.github.io</code>，Permissions → Contents → Read and write，
-        有效期 90 天（过期后回到这里换一个）。
+        有效期 90 天。
       </p>
       <div class="row">
         <input id="token" type="password" placeholder="粘贴 token（github_pat_ 或 ghp_ 开头）" autocomplete="off" />
-        <button id="btn-save" type="button">保存并验证</button>
+        <button id="btn-save" type="button">保存</button>
       </div>
     </div>
 
@@ -36,18 +34,10 @@ import ver from "../data/version.json";
   <section class="set-card">
     <h2>连接状态</h2>
     <p class="conn"><span class="dot" id="conn-dot"></span><b id="conn">检查中…</b></p>
-    <p class="small muted" id="conn-hint" hidden>未连接时，数据仅保存在本地浏览器。</p>
   </section>
 
-  <section class="set-card">
-    <h2>说明</h2>
-    <p class="small muted">版本 <b>v{ver.version}</b></p>
-    <p class="small muted">版本历史见仓库 <a href="https://github.com/Sherling1024/Sherling1024.github.io/blob/main/VERSIONS.md" target="_blank" rel="noopener">VERSIONS.md</a>。</p>
-    <ul class="small muted set-list">
-      <li>token 存在浏览器 localStorage，换设备 / 清缓存后需要重新填一次。</li>
-      <li>计划页同步会写进公开仓库的 <code>plan-state/embedded-linux-7days.json</code>，任何人都能读到。</li>
-    </ul>
-  </section>
+  <p class="set-note">版本 <b>v{ver.version}</b> · <a href="https://github.com/Sherling1024/Sherling1024.github.io/blob/main/VERSIONS.md" target="_blank" rel="noopener">VERSIONS.md</a></p>
+  <p class="set-note">计划页同步写入公开仓库的 <code>plan-state/embedded-linux-7days.json</code>。</p>
 </Editorial>
 
 <script is:inline>
@@ -76,7 +66,7 @@ import ver from "../data/version.json";
       el.textContent = text;
       el.className = kind;           // good / bad / pending
       dot.className = "dot " + kind;
-      $("conn-hint").hidden = kind !== "bad";
+      const hint = $("conn-hint"); if (hint) hint.hidden = kind !== "bad";
     }
 
     async function verify(t) {
@@ -164,6 +154,7 @@ import ver from "../data/version.json";
   }
 .set-card .small, .set-card .set-list, .set-card .masked { font-family: var(--sans); font-weight: 400; }
   .set-card p.small { font-size: 0.84rem; line-height: 1.75; margin: 0 0 6px; }
+  .set-note { margin: 2px 0; font-size: 0.8rem; line-height: 1.65; color: var(--muted); }
   .set-card .set-list { font-size: 0.82rem; }
   .set-card a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   .set-card a:hover { color: var(--accent); }
@@ -186,10 +177,12 @@ import ver from "../data/version.json";
   }
   .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .set-actions button, .set-form button {
-    padding: 7px 14px; border: 1px solid var(--rule); border-radius: 5px;
-    background: #f6efe0; font: inherit; font-size: 0.82rem; color: var(--ink); cursor: pointer;
+    appearance: none; border: 0; background: none; padding: 2px 0;
+    font: inherit; font-size: 0.82rem; color: var(--ink); cursor: pointer;
   }
-  .set-actions button:hover, .set-form button:hover { background: #efe6d3; }
+  .set-form button { color: var(--accent); }
+  .set-actions { gap: 16px; }
+  .set-actions button:hover, .set-form button:hover { text-decoration: underline; text-underline-offset: 3px; }
   .set-form .row { display: flex; gap: 8px; margin-top: 8px; }
   .set-form input {
     flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--rule);

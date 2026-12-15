@@ -17,7 +17,7 @@ const stars = (r?: number | null) => {
 ---
 
 <Editorial kind="custom" heading="清单" wide compact flush>
-  <p class="muted small">书、影视、音乐。读完看完随手记一句，不追求完整。</p>
+  <p class="muted small">书、影视、音乐。</p>
 
   <div class="ml-tabs" role="tablist">
     {kinds.map((k, i) => (
@@ -36,13 +36,13 @@ const stars = (r?: number | null) => {
       </article>
     ))}
   </div>
-  {all.length === 0 && <p class="muted small">清单是空的，先往 src/data/media.json 里加几条。</p>}
+  {all.length === 0 && <p class="muted small">还没有。</p>}
 </Editorial>
 
 <style is:global>
-  .ml-tabs { display: flex; gap: 8px; margin: 22px 0 16px; flex-wrap: wrap; }
-  .ml-tab { font: inherit; font-size: 0.82rem; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--rule); background: #fff; color: var(--muted); cursor: pointer; }
-  .ml-tab.on { color: var(--accent); border-color: var(--accent); }
+    .ml-tabs { display: flex; gap: 18px; margin: 22px 0 16px; flex-wrap: wrap; }
+    .ml-tab { appearance: none; font: inherit; font-size: 0.9rem; padding: 2px 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+    .ml-tab.on { color: var(--ink); border-bottom: 1px solid var(--accent); }
   .ml-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   @media (min-width: 640px) { .ml-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 1100px) { .ml-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

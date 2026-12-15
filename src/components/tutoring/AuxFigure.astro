@@ -30,7 +30,7 @@ const viewBox = {
     ))}
   </ol>
 
-  <p class="aux-why" aria-live="polite">点步骤，或点图上的辅助线/点，看这一步为什么这么作。</p>
+  <p class="aux-why" aria-live="polite"></p>
 
   <div class="aux-ui">
     <button type="button" class="aux-prev">← 上一步</button>
@@ -57,10 +57,10 @@ const viewBox = {
   .aux-num { flex: 0 0 auto; font-family: var(--mono); font-size: 0.76rem; color: var(--accent); padding-top: 3px; }
   .aux-text { font-size: 0.92rem; line-height: 1.6; }
   .aux-why { margin: 10px 0 0; font-size: 0.84rem; line-height: 1.7; color: #5c554a; border-top: 1px dashed var(--line); padding-top: 8px; min-height: 2.6em; }
-  .aux-ui { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .aux-ui button { font: inherit; font-size: 0.8rem; padding: 5px 12px; border: 1px solid var(--line); background: #fff; border-radius: 4px; cursor: pointer; color: var(--ink); }
-  .aux-ui button:hover { border-color: var(--accent); color: var(--accent); }
-  .aux-ui button:disabled { opacity: 0.4; cursor: default; border-color: var(--line); color: var(--muted); }
+  .aux-ui { display: flex; align-items: center; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .aux-ui button { appearance: none; font: inherit; font-size: 0.8rem; padding: 2px 0; border: 0; background: none; cursor: pointer; color: var(--ink); }
+  .aux-ui button:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .aux-ui button:disabled { opacity: 0.4; cursor: default; color: var(--muted); text-decoration: none; }
   .aux-count { font-size: 0.74rem; color: var(--muted); margin-left: auto; }
 </style>
 
@@ -366,7 +366,7 @@ const viewBox = {
       steps.forEach((li, i) => li.querySelector("button").addEventListener("click", () => { idx = i + 1; show(); explain(i); }));
       prev.addEventListener("click", () => { if (idx > 0) { idx--; show(); if (idx > 0) explain(idx - 1); } });
       next.addEventListener("click", () => { if (idx < steps.length) { idx++; show(); explain(idx - 1); } });
-      reset.addEventListener("click", () => { idx = 0; show(); why.textContent = "点步骤，或点图上的辅助线/点，看这一步为什么这么作。"; });
+      reset.addEventListener("click", () => { idx = 0; show(); why.textContent = ""; });
       show();
     });
   })();

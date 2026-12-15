@@ -546,11 +546,10 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
           <div class="drawer-head">
             <span class="drawer-title">细节</span>
             <span class="drawer-state"></span>
-            <button class="drawer-close" type="button">关闭</button>
+            <button class="drawer-close" type="button" aria-label="关闭">×</button>
           </div>
           <textarea class="drawer-area" spellcheck="false"></textarea>
           <div class="drawer-foot">
-            <span class="drawer-hint">保存后写入仓库，约 1 分钟生效。</span>
             <button class="drawer-save" type="button">保存</button>
           </div>
         </div>
@@ -1404,8 +1403,8 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
   .dp-caret { font-size: 0.7rem; }
   .dp-box { margin: 8px 0 4px; border: 1px solid var(--line); background: #faf7ef; border-radius: 4px; }
   .dp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; border-bottom: 1px dashed var(--line); font-size: 0.76rem; color: var(--muted); letter-spacing: 0.04em; }
-  .dp-copy { appearance: none; background: none; border: 1px solid var(--line); border-radius: 3px; padding: 2px 10px; font: inherit; font-size: 0.76rem; color: var(--ink); cursor: pointer; }
-  .dp-copy:hover { border-color: var(--ink); }
+  .dp-copy { appearance: none; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 0.76rem; color: var(--accent); cursor: pointer; }
+  .dp-copy:hover { text-decoration: underline; text-underline-offset: 3px; }
   .dp-text { margin: 0; padding: 12px; white-space: pre-wrap; word-break: break-word; font-size: 0.86rem; line-height: 1.75; color: #33302b; font-family: var(--serif); }
   .day-io p { margin: 0; }
   .day-io p + p { margin-top: 4px; }
@@ -1454,12 +1453,14 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
   .drawer-head { display: flex; align-items: baseline; gap: 10px; }
   .drawer-title { font-weight: 600; font-size: 1.05rem; }
   .drawer-state { margin-left: auto; font-size: 0.78rem; color: var(--muted); }
-  .drawer-close { border: 1px solid var(--rule); background: none; font: inherit; font-size: 0.8rem; padding: 2px 9px; border-radius: 4px; cursor: pointer; }
+  .drawer-close { appearance: none; border: 0; background: none; font: inherit; font-size: 1.25rem; line-height: 1; padding: 2px 6px; color: var(--muted); cursor: pointer; }
+  .drawer-close:hover { color: var(--ink); }
   .drawer-area { flex: 1; width: 100%; border: 1px solid #e7ddc7; border-radius: 6px; padding: 10px 12px; font: inherit; font-size: 0.95rem; line-height: 1.7; background: #fffef9; resize: none; }
   .drawer-area:focus { outline: 2px solid rgba(156, 59, 43, 0.16); outline-offset: 1px; border-color: #cbbfa6; }
   .drawer-foot { display: flex; align-items: center; gap: 12px; }
-  .drawer-hint { flex: 1; font-size: 0.78rem; color: var(--muted); }
-  .drawer-save { background: var(--accent); color: #fff; border: 0; border-radius: 5px; padding: 8px 18px; font: inherit; cursor: pointer; }
+  .drawer-save { appearance: none; background: none; color: var(--accent); border: 0; padding: 2px 0; font: inherit; cursor: pointer; }
+  .drawer-save:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .drawer-foot { justify-content: flex-end; }
   .drawer-save:disabled { opacity: 0.6; }
   .note { min-height: 72px; height: auto; overflow: hidden; resize: none; }
   .note { display: block; width: 100%; min-height: 72px; padding: 9px 11px; border: 1px solid #e7ddc7; border-radius: 6px; background: #fffef9; color: var(--ink); font: inherit; font-size: 0.92rem; line-height: 1.6; resize: none; }

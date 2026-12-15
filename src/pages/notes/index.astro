@@ -17,7 +17,7 @@ const items = Object.keys(files).map((path) => {
 });
 ---
 <Editorial kind="custom" heading="笔记" wide compact>
-  <p class="muted small">从计划页写下的 {items.length} 条笔记；展开查看完整内容。</p>
+  <p class="muted small">共 {items.length} 条</p>
   <ul class="note-list">
     {items.map((it) => (
       <li>
