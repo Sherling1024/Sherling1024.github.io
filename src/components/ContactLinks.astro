@@ -1,6 +1,7 @@
 ---
 import qqIcon from "../assets/social/qq.svg?raw";
 import biliIcon from "../assets/social/bilibili.svg?raw";
+import githubIcon from "../assets/social/github.svg?raw";
 const BILI = "https://space.bilibili.com/1597486778";
 const BILI_UID = "1597486778";
 const QQ = "2285649616";
@@ -12,6 +13,9 @@ const QQ = "2285649616";
   </button>
   <a class="contact contact-bili" id="about-bili" href={BILI} target="_blank" rel="noopener" title="哔哩哔哩" aria-label="哔哩哔哩">
     <span class="ic" set:html={biliIcon} />
+  </a>
+  <a class="contact contact-github" id="about-github" href="https://github.com/Sherling1024" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">
+    <span class="ic" set:html={githubIcon} />
   </a>
   <span class="copied" id="copied-hint" aria-live="polite"></span>
 </div>
@@ -92,6 +96,8 @@ const QQ = "2285649616";
   .contact-qq:hover { color: #0f9ed6; }
   .contact-bili { color: #00a1d6; }
   .contact-bili:hover { color: #0088b8; }
+  .contact-github { color: #181717; }
+  .contact-github:hover { color: #000; }
   @media (hover: none), (pointer: coarse) {
     .contact-qq .num { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   }

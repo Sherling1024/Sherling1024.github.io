@@ -86,7 +86,7 @@ export const posts: Post[] = Object.entries(files)
 export const site = {
   name: "Sherling's website",
   shortName: "Sherling",
-  tagline: "一个放东西的地方。",
+  tagline: "这里是Sherling的数字秘密花园。",
   intro:
     "放点自己想放的内容。",
   about: [
