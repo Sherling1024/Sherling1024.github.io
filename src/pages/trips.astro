@@ -75,15 +75,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
 
 ---
 
-<Editorial kind="custom" heading="旅行" wide compact>
-  <p class="muted small">共 {total} 段 · 计划中 {planned} · 去过 {visited}</p>
-
-  <div class="view-tabs" role="tablist">
-    <button type="button" class="view-tab on" data-view="cards" role="tab">卡片</button>
-    <button type="button" class="view-tab" data-view="map" role="tab">地图</button>
-  </div>
-
-  <div class="trip-view" id="trip-cards">
+<Editorial kind="custom" heading="旅行" wide bodyClass="page-trips map-mode" proseClass="trips-prose">
+  <div class="trip-view" id="trip-cards" hidden>
 
   {years.map((group) => (
     <div class="year">
@@ -109,7 +102,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
 
   </div>
 
-  <div class="trip-view map-view" id="trip-map" hidden>
+  <div class="trip-view map-view" id="trip-map">
     <div class="map-shell" id="map-shell">
       <div class="map-wrap">
         <div class="map-canvas" id="map-canvas">
@@ -147,21 +140,25 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             </svg>
             <span>南海诸岛</span>
           </div>
+          <div class="map-scale" id="map-scale" aria-label="比例尺"><i class="ms-bar" id="ms-bar"></i><span class="ms-label" id="ms-label"></span></div>
           <div class="map-avatars" id="map-avatars" aria-hidden="true"></div>
           <div class="map-thumb" id="map-thumb" hidden><img id="map-thumb-img" alt="" /><span id="map-thumb-name"></span></div>
-          <div class="map-legend">
-            <span class="lg-group"><i class="lg-sw h1"></i><i class="lg-sw h2"></i><i class="lg-sw h3"></i>到访热度 1 / 2 / 3+ 城</span>
-            <span class="lg-item"><i class="lg-dot vis"></i>去过</span>
-            <span class="lg-item"><i class="lg-dot plan"></i>计划</span>
-            <span class="lg-item"><i class="lg-dot sel"></i>选中</span>
-            <span class="lg-item"><i class="lg-line cap"></i>首都 · 省会 · 首府</span>
-            <span class="lg-note">放大 ≥ 2.2× 显示城市轮廓与名字</span>
-          </div>
+        </div>
+        <div class="map-legend">
+          <span class="lg-group"><i class="lg-sw h1"></i><i class="lg-sw h2"></i><i class="lg-sw h3"></i>到访热度</span>
+          <span class="lg-item"><i class="lg-dot vis"></i>去过</span>
+          <span class="lg-item"><i class="lg-dot plan"></i>计划</span>
+          <span class="lg-item"><i class="lg-dot sel"></i>选中</span>
+          <span class="lg-item"><i class="lg-line cap"></i>首都 · 省会 · 首府</span>
         </div>
       </div>
-      <aside class="map-info" id="map-info">
-        <p class="map-tip">点地图上的点，看这座城市的照片。</p>
-      </aside>
+    </div>
+    <div class="city-view" id="city-view" hidden>
+      <button class="city-back" id="city-back" type="button">← 返回地图</button>
+      <h2 class="city-title" id="city-title"></h2>
+      <p class="city-sub" id="city-sub"></p>
+      <div class="city-gallery" id="city-gallery"></div>
+      <ul class="mi-list city-trips" id="city-trips"></ul>
     </div>
     <div class="city-view" id="city-view" hidden>
       <button class="city-back" id="city-back" type="button">← 返回地图</button>
@@ -172,6 +169,11 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     </div>
     <script type="application/json" id="trip-map-data" set:html={JSON.stringify(mapPoints)} />
     <script type="application/json" id="trip-label-data" set:html={JSON.stringify(tripLabelsData)} />
+  </div>
+
+  <div class="view-tabs" role="tablist">
+    <button type="button" class="view-tab on" data-view="map" role="tab">地图</button>
+    <button type="button" class="view-tab" data-view="cards" role="tab">时间线</button>
   </div>
 
   <script is:inline>
@@ -195,13 +197,13 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         tabs.forEach((t) => t.classList.toggle("on", t.dataset.view === v));
         cards.hidden = v !== "cards";
         map.hidden = v !== "map";
-        if (v === "map") ensureAllCities();
+        document.body.classList.toggle("map-mode", v === "map");
+        if (v === "map") { ensureAllCities(); requestAnimationFrame(() => { if (!map.hidden) apply(); }); }
         if (v !== "map" && typeof closeCity === "function") closeCity();
       };
       tabs.forEach((t) => t.addEventListener("click", () => setView(t.dataset.view)));
 
       const dataEl = document.getElementById("trip-map-data");
-      const info = document.getElementById("map-info");
       const svg = document.getElementById("trip-svg");
       const canvas = document.getElementById("map-canvas");
       const dots = [...document.querySelectorAll(".map-dots .dot")];
@@ -261,6 +263,20 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       let raf = 0, thumbCity = "", selCity = "", hoverCity = "", cityOpen = false;
       const hoverable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const msBar = document.getElementById("ms-bar"), msLabel = document.getElementById("ms-label");
+      const updateScale = () => {
+        if (!msBar || !msLabel) return;
+        const r = svg.getBoundingClientRect();
+        const ppu = r.width && vb[2] ? r.width / vb[2] : 0;
+        if (!ppu) return;
+        const latC = 54 - (vb[1] + vb[3] / 2);
+        const kmPerUnit = 139.15 * Math.cos(latC * Math.PI / 180);
+        const kmPerPx = kmPerUnit / ppu;
+        let km = 10;
+        for (const n of [10, 20, 50, 100, 200, 300, 500, 1000, 2000]) if (n / kmPerPx <= 130) km = n;
+        msBar.style.width = Math.round(km / kmPerPx) + "px";
+        msLabel.textContent = km + " km";
+      };
       const apply = () => {
         svg.setAttribute("viewBox", vb.map((n) => n.toFixed(3)).join(" "));
         const s = 1 / Math.sqrt(k);
@@ -274,6 +290,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const crect = canvas.getBoundingClientRect();
         const ctm = svg.getScreenCTM();
         const ppu = srect.width && vb[2] ? (ctm ? ctm.a : srect.width / vb[2]) : 16;
+        updateScale();
         if (avatarsEl) {
           for (const a of avail) {
             if (k < 2.2 || !ctm) { a.el.style.display = "none"; continue; }
@@ -611,24 +628,14 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         box.addEventListener("click", () => box.remove());
         document.body.appendChild(box);
       };
-      const infoTip = '<p class="map-tip">点地图上的点，看这座城市的照片。</p>';
-      const renderInfo = (city) => {
-        const c = cityData(city);
-        if (!c) return;
-        const rows = c.items.map((t) => `<li><span class="mi-when">${esc(t.when)}</span><span class="mi-st">${t.status === "visited" ? "去过" : t.status === "plan" ? "计划中" : esc(t.status)}</span></li>`).join("");
-        info.innerHTML = `<p class="mi-city">${esc(c.city)}</p>${c.cover ? `<img class="mi-img" src="${esc(c.cover)}" alt="${esc(c.city)} 的照片" loading="lazy" />` : `<div class="mi-empty">还没有照片</div>`}<ul class="mi-list">${rows}</ul>`;
-        const img = info.querySelector(".mi-img");
-        if (img) img.addEventListener("click", () => openLightbox(c.cover, c.city));
-      };
       const showCity = (city) => {
         if (!cityData(city)) return;
         selCity = city;
         dots.forEach((d) => d.classList.toggle("sel", d.dataset.city === city));
         avail.forEach((a) => a.el.classList.toggle("sel", a.city === city));
         boundEls.forEach((b) => b.classList.toggle("sel", b.dataset.city === city));
-        renderInfo(city);
+        updateScale();
       };
-      const restoreInfo = () => { if (selCity) renderInfo(selCity); else info.innerHTML = infoTip; };
       const labelFor = (city) => [...svg.querySelectorAll(".map-label")].find((t) => t.dataset.city === city);
       const avatarFor = (city) => avail.find((a) => a.city === city);
       const clearHover = () => {
@@ -648,7 +655,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const tx = labelFor(city);
         if (tx) tx.classList.remove("on");
         if (k >= 2.2) apply();
-        restoreInfo();
+        updateScale();
       };
       const onHover = (city, dot) => {
         if (map.hidden || cityOpen) return;
@@ -695,7 +702,6 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           }
           tx.classList.add("on");
         }
-        renderInfo(city);
       };
       const onLeave = (city, dot) => {
         if (hoverCity !== city) return;
@@ -735,7 +741,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         cityOpen = false;
         cityView.hidden = true;
         mapShell.hidden = false;
-        restoreInfo();
+        requestAnimationFrame(() => apply());
       };
       cityBack.addEventListener("click", closeCity);
       const INTERACTIVE = "a,button,input,textarea,select,label,summary,details,[role=button],[tabindex],.map-canvas,.map-legend,.map-info,.map-thumb,.view-tab,.city-view,.lightbox,.code-card,.tabs,.notes,.note,.aux,.dyn,.dyn-fig,.tut-q";
@@ -746,7 +752,6 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         selCity = "";
         dots.forEach((d) => d.classList.remove("sel"));
         boundEls.forEach((b) => b.classList.remove("sel"));
-        info.innerHTML = infoTip;
         tweenTo(base.slice());
       };
       if (hoverable) {
@@ -780,6 +785,9 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       canvas.addEventListener("pointerdown", (e) => {
         if (!(e.target && e.target.closest && e.target.closest(".dot"))) hideThumb();
       });
+      window.addEventListener("resize", () => { if (!map.hidden) apply(); });
+      ensureAllCities();
+      apply();
     })();
   </script>
 </Editorial>
@@ -833,15 +841,24 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     .when { font-size: 0.76rem; }
   }
 
-  .view-tabs { display: flex; gap: 8px; margin: 16px 0 0; }
-  .view-tab { font: inherit; font-size: 0.82rem; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--rule); background: #fff; color: var(--muted); cursor: pointer; }
-  .view-tab.on { color: var(--accent); border-color: var(--accent); }
+  .view-tabs { position: sticky; bottom: 0; z-index: 6; display: flex; justify-content: center; align-items: baseline; gap: 22px; margin: 0; padding: 8px 0 6px; background: #faf8f2; }
+  .view-tab { font: inherit; font-size: 0.92rem; letter-spacing: 0.04em; padding: 0 0 2px; border: 0; border-bottom: 1.5px solid transparent; background: none; color: var(--muted); cursor: pointer; }
+  .view-tab:hover { color: var(--ink); }
+  .view-tab.on { color: var(--ink); border-bottom-color: var(--accent); }
   .trip-view[hidden] { display: none; }
   .map-shell[hidden], .city-view[hidden] { display: none !important; }
-  .map-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
-  @media (min-width: 900px) { .map-shell { grid-template-columns: minmax(0, 1fr) 280px; align-items: start; } }
-  .map-wrap { border: 1px solid var(--rule); border-radius: 6px; background: #faf8f2; padding: 10px; user-select: none; -webkit-user-select: none; }
-  .map-canvas { position: relative; overflow: hidden; cursor: grab; touch-action: none; }
+  .map-shell { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; margin-top: 2px; }
+  .map-wrap { border: 0; border-radius: 0; background: transparent; padding: 0 0 4px; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .trips-prose { padding: 10px 0 10px; }
+  .trips-prose .page-h { display: none; }
+  .trips-page { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  body.page-trips.map-mode { height: 100dvh; overflow: hidden; }
+  body.page-trips.map-mode .wrap { height: 100dvh; flex: 0 0 auto; }
+  body.page-trips.map-mode main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  body.page-trips.map-mode .prose.trips-prose { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  body.page-trips.map-mode .trip-view#trip-map:not([hidden]) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  body.page-trips.map-mode .site-foot { padding: 10px 0 12px; }
+  .map-canvas { position: relative; overflow: hidden; cursor: grab; touch-action: none; flex: 1 1 auto; min-height: 0; }
   .map-dots .dot { cursor: pointer; }
   .map-labels { pointer-events: none; }
   .prov-labels { pointer-events: none; display: none; }
@@ -870,7 +887,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .city-bound { fill: transparent; stroke: transparent; stroke-width: 1.6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; transition: fill 0.15s ease, stroke 0.15s ease; }
   .city-bound.on { fill: rgba(217, 138, 43, 0.14); stroke: #b02a1f; stroke-width: 1.9px; }
   .city-bound.sel { fill: rgba(217, 138, 43, 0.2); stroke: #b02a1f; stroke-width: 2px; }
-  .map-wrap > svg, #trip-svg { display: block; width: 100%; height: auto; max-height: 70vh; }
+  .map-wrap > svg, #trip-svg { display: block; width: 100%; height: 100%; max-height: none; }
   .map-wrap .prov { fill: #f2ede2; stroke: none; transition: fill 0.15s; }
   .map-wrap .prov-bounds { fill: none; stroke: #5e513f; stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
   .map-wrap .capital-prov { fill: none; stroke: #a9442e; stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
@@ -890,14 +907,16 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   @keyframes avatar-morph { from { transform: scale(var(--s0, 0.32)); opacity: 0.25; } to { transform: scale(1); opacity: 1; } }
   .map-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .map-avatar.sel { box-shadow: 0 0 0 2px #d98a2b, 0 1px 6px rgba(60, 50, 35, 0.4); }
-  .map-legend { position: relative; z-index: 2; background: #faf8f2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 112px 0 2px; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.02em; }
+  .map-legend { position: relative; z-index: 2; background: #faf8f2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 2px 0; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.02em; }
   .lg-group, .lg-item { display: inline-flex; align-items: center; gap: 4px; }
   .lg-sw { width: 13px; height: 9px; border: 1px solid #c7bca8; display: inline-block; }
   .lg-sw.h1 { background: #e9d9c1; } .lg-sw.h2 { background: #e1c8a5; } .lg-sw.h3 { background: #d6b38a; }
   .lg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1.5px solid #fffdf8; box-shadow: 0 0 0 1px #c7bca8; }
   .lg-dot.vis { background: #b02a1f; } .lg-dot.plan { background: #c9c1b3; } .lg-dot.sel { background: #d98a2b; }
   .lg-line { width: 16px; height: 0; border-top: 2px solid #a9442e; display: inline-block; }
-  .lg-note { margin-left: auto; }
+  .map-scale { position: absolute; z-index: 4; left: 12px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; background: rgba(250,248,242,0.9); border-radius: 3px; font-size: 0.66rem; color: #5e513f; letter-spacing: 0.02em; pointer-events: none; }
+  .ms-bar { display: inline-block; height: 6px; border: 1.5px solid #5e513f; border-top: none; box-sizing: border-box; }
+  body.page-trips.map-mode .city-view { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 10px; }
   .map-wrap .nine-dash { fill: none; stroke: #b9ad99; stroke-width: 1.1px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .map-dots .dot { fill: var(--accent); stroke: #fff; stroke-width: 0.07; cursor: pointer; }
   .map-dots .dot.plan { fill: #a9a193; }
@@ -905,7 +924,6 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .map-dots .dot.sel { fill: #d98a2b; }
   .map-dots .dot { outline: none; }
   .map-dots .dot:focus-visible { stroke: #2f2b26; stroke-width: 0.2; }
-  .map-info { border: 1px solid var(--rule); border-radius: 6px; padding: 14px; background: rgba(255,255,255,0.5); min-height: 120px; }
   .map-tip { margin: 0; font-size: 0.84rem; color: var(--muted); }
   .mi-city { font-family: var(--serif); font-size: 1.3rem; margin: 0 0 8px; font-weight: 600; }
   .mi-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; margin: 0 0 8px; }
@@ -937,4 +955,9 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .city-trips[hidden] { display: none; }
   .city-empty { margin: 0; color: var(--muted); font-size: 0.9rem; padding: 26px 0; }
   .city-trips { max-width: 480px; }
+  @media (max-width: 700px) {
+    .map-inset { width: 64px; }
+    .map-inset span { font-size: 0.5rem; }
+    .map-scale { left: 8px; bottom: 8px; font-size: 0.58rem; }
+  }
 </style>
