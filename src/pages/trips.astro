@@ -160,13 +160,6 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       <div class="city-gallery" id="city-gallery"></div>
       <ul class="mi-list city-trips" id="city-trips"></ul>
     </div>
-    <div class="city-view" id="city-view" hidden>
-      <button class="city-back" id="city-back" type="button">← 返回地图</button>
-      <h2 class="city-title" id="city-title"></h2>
-      <p class="city-sub" id="city-sub"></p>
-      <div class="city-gallery" id="city-gallery"></div>
-      <ul class="mi-list city-trips" id="city-trips"></ul>
-    </div>
     <script type="application/json" id="trip-map-data" set:html={JSON.stringify(mapPoints)} />
     <script type="application/json" id="trip-label-data" set:html={JSON.stringify(tripLabelsData)} />
   </div>
