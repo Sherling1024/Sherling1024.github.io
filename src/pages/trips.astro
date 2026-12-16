@@ -5,6 +5,7 @@ import chinaMap from "../data/china-map.json";
 import citiesData from "../data/cities.json";
 import cityBounds from "../data/city-bounds.json";
 import tripLabelsData from "../data/trip-labels.json";
+import tripOriginalsData from "../data/trip-originals.json";
 
 interface Trip {
   id: string;
@@ -78,12 +79,16 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
 <Editorial kind="custom" heading="旅行" wide bodyClass="page-trips map-mode" proseClass="trips-prose">
   <div class="trip-view" id="trip-cards" hidden>
 
+  <div class="trip-upload-row">
+    <button type="button" class="trip-upload" id="timeline-upload">上传图片</button>
+  </div>
+
   {years.map((group) => (
     <div class="year">
       <h2 class="year-h">{group.year}</h2>
       <div class="t-wall">
         {group.items.map((t) => (
-          <div class={`t-card st-${t.status}`}>
+          <div class={`t-card st-${t.status}`} data-trip-id={t.id} data-city={t.city}>
             {t.cover ? (
               <span class="ph" data-city={t.city}><img src={t.cover} alt={`${t.city} 的照片`} loading="lazy" decoding="async" /></span>
             ) : (
@@ -154,7 +159,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       </div>
     </div>
     <div class="city-view" id="city-view" hidden>
-      <button class="city-back" id="city-back" type="button">← 返回地图</button>
+      <div class="city-head">
+        <button class="city-back" id="city-back" type="button">← 返回地图</button>
+        <button class="city-upload" id="city-upload" type="button">上传图片</button>
+      </div>
       <h2 class="city-title" id="city-title"></h2>
       <p class="city-sub" id="city-sub"></p>
       <div class="city-gallery" id="city-gallery"></div>
@@ -162,11 +170,30 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     </div>
     <script type="application/json" id="trip-map-data" set:html={JSON.stringify(mapPoints)} />
     <script type="application/json" id="trip-label-data" set:html={JSON.stringify(tripLabelsData)} />
+    <script type="application/json" id="trip-original-data" set:html={JSON.stringify(tripOriginalsData)} />
   </div>
 
   <div class="view-tabs" role="tablist">
     <button type="button" class="view-tab on" data-view="map" role="tab">地图</button>
     <button type="button" class="view-tab" data-view="cards" role="tab">时间线</button>
+  </div>
+  <input type="file" id="trip-upload-input" accept="image/*" hidden />
+
+  <div class="photo-modal" id="photo-modal" hidden>
+    <form class="photo-modal-card" id="photo-form" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
+      <h3 class="photo-modal-title" id="photo-modal-title">补充图片信息</h3>
+      <p class="photo-modal-hint" id="photo-hint"></p>
+      <label class="photo-modal-field"><span>拍摄日期</span>
+        <input type="date" id="photo-date" required />
+      </label>
+      <label class="photo-modal-field"><span>图片标签</span>
+        <input type="text" id="photo-label" maxlength="60" placeholder="如：长江大桥" required />
+      </label>
+      <div class="photo-modal-actions">
+        <button type="button" id="photo-cancel">取消</button>
+        <button type="submit">上传</button>
+      </div>
+    </form>
   </div>
 
   <script is:inline>
@@ -494,16 +521,46 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
 
       let data = [];
       try { data = JSON.parse(dataEl.textContent || "[]"); } catch {}
+      const TRIP_LOCAL_PHOTOS = "sherling_trip_local_photos_v1";
+      let localTripPhotos = {};
+      try { localTripPhotos = JSON.parse(localStorage.getItem(TRIP_LOCAL_PHOTOS) || "{}") || {}; } catch {}
+      for (const c of data) {
+        for (const t of c.items) {
+          const extra = localTripPhotos[t.id];
+          if (!Array.isArray(extra) || !extra.length) continue;
+          const photos = Array.isArray(t.photos) && t.photos.length ? t.photos.slice() : (t.cover ? [t.cover] : []);
+          if (!Array.isArray(c.photos)) c.photos = [];
+          for (const p of extra) {
+            photos.push(p);
+            if (!c.photos.includes(p)) c.photos.push(p);
+            if (!t.cover) t.cover = p;
+          }
+          t.photos = photos;
+          if (!c.cover) c.cover = t.cover;
+        }
+      }
+      const IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(location.hostname);
+      const originalDataEl = document.getElementById("trip-original-data");
+      let tripOriginals = {};
+      try { tripOriginals = JSON.parse(originalDataEl?.textContent || "{}") || {}; } catch {}
       const labelDataEl = document.getElementById("trip-label-data");
       let serverTripLabels = {};
       try { serverTripLabels = JSON.parse(labelDataEl?.textContent || "{}") || {}; } catch {}
       const TRIP_LS = "sherling_trip_labels_v1";
       let localTripLabels = {};
       try { localTripLabels = JSON.parse(localStorage.getItem(TRIP_LS) || "{}") || {}; } catch {}
-      const tripLabel = (id, idx) => {
-        const key = id + ":" + idx;
-        return localTripLabels[key] ?? serverTripLabels[key] ?? "test";
+      const rawTripMeta = (key) => {
+        const v = localTripLabels[key] ?? serverTripLabels[key];
+        if (typeof v === "string") return { label: v };
+        return v && typeof v === "object" && !Array.isArray(v) ? v : {};
       };
+      const photoMeta = (id, idx) => rawTripMeta(id + ":" + idx);
+      const tripLabel = (id, idx) => String(photoMeta(id, idx).label ?? "");
+      const photoDateFromSrc = (src) => {
+        const m = String(src || "").match(/\/(?:\d{8}-)?(\d{4})(\d{2})(\d{2})\d{6}\.webp$/);
+        return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+      };
+      const tripPhotoDate = (id, idx, fallback, src) => String(photoMeta(id, idx).date || photoDateFromSrc(src) || fallback || "");
       const tripToken = () => { try { return localStorage.getItem("sherling_gh_token") || ""; } catch { return ""; } };
       const tripB64 = (str) => btoa(String.fromCharCode(...new TextEncoder().encode(str)));
       const tripApi = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/trip-labels.json";
@@ -524,7 +581,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           return;
         }
         const key = el.dataset.key;
-        localTripLabels[key] = text;
+        localTripLabels[key] = { ...rawTripMeta(key), label: text };
         el.dataset.before = text;
         if (capSaving) return;
         capSaving = true;
@@ -540,7 +597,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))));
             if (!json || typeof json !== "object" || Array.isArray(json)) json = {};
           }
-          json[key] = text;
+          const prevMeta = typeof json[key] === "string" ? { label: json[key] } : (json[key] && typeof json[key] === "object" ? json[key] : {});
+          json[key] = { ...prevMeta, label: text };
           const put = await fetch(tripApi, {
             method: "PUT",
             headers: Object.assign({}, headers, { "Content-Type": "application/json" }),
@@ -579,7 +637,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         el.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); capStart(el); });
         el.addEventListener("keydown", (ev) => {
           if (ev.key === "Enter") { ev.preventDefault(); el.blur(); }
-          else if (ev.key === "Escape") { el.textContent = el.dataset.before || "test"; capStop(el); }
+          else if (ev.key === "Escape") { el.textContent = el.dataset.before || ""; capStop(el); }
         });
         el.addEventListener("blur", () => { if (capEdit === el) capCommit(el); });
       };
@@ -603,6 +661,59 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       }
       const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const cityData = (city) => data.find((x) => x.city === city);
+      function updateTimelineCard(trip) {
+        if (!trip || !trip.cover) return;
+        const card = document.querySelector(`.t-card[data-trip-id="${trip.id}"]`);
+        if (!card) return;
+        const ph = card.querySelector(".ph");
+        if (!ph) return;
+        const existing = ph.querySelector("img");
+        if (existing) {
+          existing.src = trip.cover;
+          existing.alt = (trip.city || "") + " 的照片";
+          return;
+        }
+        ph.classList.remove("empty");
+        ph.textContent = "";
+        const img = document.createElement("img");
+        img.src = trip.cover; img.alt = (trip.city || "") + " 的照片";
+        img.loading = "lazy"; img.decoding = "async";
+        ph.appendChild(img);
+      }
+      function ensureAvatar(c) {
+        if (!avatarsEl || !c || !c.cover) return;
+        const old = avail.find((a) => a.city === c.city);
+        if (old) {
+          const img = old.el.querySelector("img");
+          if (img) img.src = c.cover;
+          return;
+        }
+        const dist = (a, b) => Math.hypot(parseFloat(a.x) - parseFloat(b.x), parseFloat(a.y) - parseFloat(b.y));
+        let near = 99;
+        for (const o of data) if (o.city !== c.city) near = Math.min(near, dist(c, o));
+        const el = document.createElement("div");
+        el.className = "map-avatar"; el.dataset.city = c.city;
+        const img = document.createElement("img");
+        img.src = c.cover; img.alt = "";
+        el.appendChild(img);
+        avatarsEl.appendChild(el);
+        avail.push({ el, city: c.city, x: parseFloat(c.x), y: parseFloat(c.y), near });
+        if (!map.hidden) apply();
+      }
+      function applyPhotoToData(city, tripId, url) {
+        const c = cityData(city);
+        if (!c) return null;
+        const t = c.items.find((x) => x.id === tripId);
+        if (!t) return null;
+        const photos = Array.isArray(t.photos) && t.photos.length ? t.photos.slice() : (t.cover ? [t.cover] : []);
+        photos.push(url);
+        t.photos = photos;
+        t.cover = url;
+        if (!Array.isArray(c.photos)) c.photos = [];
+        for (const p of photos) if (!c.photos.includes(p)) c.photos.push(p);
+        c.cover = url;
+        return t;
+      }
 
       const showThumb = (city, dot) => {
         const c = cityData(city);
@@ -625,15 +736,151 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       };
       const hideThumb = () => { thumb.hidden = true; thumbCity = ""; };
 
-      const openLightbox = (src, alt) => {
+      let lightboxTimer = 0;
+      const closeLightbox = (box) => {
+        if (!box || !box.isConnected) return;
+        box._cleanup?.();
+        clearTimeout(lightboxTimer);
+        box.remove();
+        document.documentElement.style.overflow = box._prevOverflow || "";
+        document.documentElement.style.scrollbarGutter = box._prevGutter || "";
+        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
+      };
+      const openLightbox = (src, alt, gallery, index) => {
+        if (document.querySelector(".lightbox")) return;
+        const list = Array.isArray(gallery) && gallery.length ? gallery : [src];
+        let at = Math.max(0, list.indexOf(src));
+        if (index != null) at = index;
         const box = document.createElement("div");
         box.className = "lightbox";
         const img = document.createElement("img");
-        img.src = src; img.alt = alt || "";
+        img.alt = alt || "";
+        img.decoding = "async";
+        const syncOrientation = () => {
+          const landscape = img.naturalWidth > img.naturalHeight;
+          img.classList.toggle("is-landscape", landscape);
+          img.classList.toggle("is-portrait", !landscape);
+          img.dataset.orientation = landscape ? "landscape" : "portrait";
+        };
+        img.addEventListener("load", syncOrientation);
         box.appendChild(img);
-        box.addEventListener("click", () => box.remove());
+
+        const prevZone = document.createElement("div");
+        prevZone.className = "lightbox-zone lightbox-zone-prev";
+        prevZone.innerHTML = '<span class="lightbox-nav">‹ 上一张</span>';
+        const nextZone = document.createElement("div");
+        nextZone.className = "lightbox-zone lightbox-zone-next";
+        nextZone.innerHTML = '<span class="lightbox-nav">下一张 ›</span>';
+
+        const closeZone = document.createElement("div");
+        closeZone.className = "lightbox-zone lightbox-zone-close";
+        const close = document.createElement("span");
+        close.className = "lightbox-close";
+        close.setAttribute("role", "button");
+        close.setAttribute("tabindex", "0");
+        close.setAttribute("aria-label", "退出预览");
+        close.textContent = "×";
+        closeZone.appendChild(close);
+
+        const downloadZone = document.createElement("div");
+        downloadZone.className = "lightbox-zone lightbox-zone-download";
+        const dl = document.createElement("a");
+        dl.className = "lightbox-download";
+        downloadZone.appendChild(dl);
+
+        box.append(prevZone, nextZone, closeZone, downloadZone);
+
+        const hint = document.createElement("div");
+        hint.className = "lightbox-hint";
+        hint.textContent = "移到左右边缘切换 · 右下角下载原图 · 右上角 × 退出";
+        box.appendChild(hint);
+
+        let current = at;
+        const render = (i) => {
+          current = ((i % list.length) + list.length) % list.length;
+          const s = list[current];
+          const original = tripOriginals[s];
+          img.src = original ? original.src : s;
+          img.alt = alt || "";
+          if (img.complete) syncOrientation();
+          dl.textContent = "";
+          if (original) {
+            dl.href = original.src;
+            dl.download = original.src.split("/").pop() || "";
+            const label = document.createElement("span");
+            label.textContent = "下载原图";
+            const size = document.createElement("small");
+            size.textContent = " " + (original.size / 1048576).toFixed(2) + " MB";
+            dl.append(label, size);
+            downloadZone.hidden = false;
+          } else {
+            dl.removeAttribute("href");
+            downloadZone.hidden = true;
+          }
+          const multi = list.length > 1;
+          prevZone.hidden = !multi;
+          nextZone.hidden = !multi;
+          box.dataset.src = s;
+        };
+        render(current);
+
+        const step = (delta) => {
+          if (list.length > 1) render(current + delta);
+        };
+        const ac = new AbortController();
+        const exit = (e) => {
+          e?.stopPropagation();
+          closeLightbox(box);
+        };
+        prevZone.addEventListener("click", (e) => { e.stopPropagation(); step(-1); }, { signal: ac.signal });
+        nextZone.addEventListener("click", (e) => { e.stopPropagation(); step(1); }, { signal: ac.signal });
+        close.addEventListener("click", exit, { signal: ac.signal });
+        close.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); exit(e); }
+        }, { signal: ac.signal });
+        dl.addEventListener("click", (e) => e.stopPropagation(), { signal: ac.signal });
+        box.addEventListener("click", (e) => {
+          if (e.target === box) closeLightbox(box);
+        }, { signal: ac.signal });
+        const onKey = (e) => {
+          if (e.key === "Escape") { e.preventDefault(); closeLightbox(box); }
+          else if (e.key === "ArrowLeft") step(-1);
+          else if (e.key === "ArrowRight") step(1);
+        };
+        document.addEventListener("keydown", onKey, { signal: ac.signal });
+        const onFs = () => {
+          if (document.fullscreenElement === box) box.dataset.fs = "1";
+          else if (box.dataset.fs === "1" && box.isConnected) closeLightbox(box);
+        };
+        document.addEventListener("fullscreenchange", onFs, { signal: ac.signal });
+        box._cleanup = () => ac.abort();
+
         document.body.appendChild(box);
+        box._prevOverflow = document.documentElement.style.overflow;
+        box._prevGutter = document.documentElement.style.scrollbarGutter;
+        document.documentElement.style.overflow = "hidden";
+        document.documentElement.style.scrollbarGutter = "auto";
+        const req = box.requestFullscreen || box.webkitRequestFullscreen;
+        if (req) {
+          try {
+            const p = box.requestFullscreen
+              ? box.requestFullscreen({ navigationUI: "hide" })
+              : box.webkitRequestFullscreen();
+            if (p && p.catch) p.catch(() => {});
+          } catch {}
+        }
+        requestAnimationFrame(() => hint.classList.add("show"));
+        lightboxTimer = setTimeout(() => hint.classList.remove("show"), 3000);
       };
+      const timelineCards = document.getElementById("trip-cards");
+      if (timelineCards) {
+        timelineCards.addEventListener("click", (e) => {
+          const img = e.target.closest && e.target.closest(".ph img");
+          if (!img) return;
+          openLightbox(img.getAttribute("src"), img.alt);
+        });
+      }
       const showCity = (city) => {
         if (!cityData(city)) return;
         selCity = city;
@@ -723,7 +970,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const tiles = [];
         for (const t of c.items) {
           const pics = Array.isArray(t.photos) && t.photos.length ? t.photos : (t.cover ? [t.cover] : []);
-          pics.forEach((src, i) => tiles.push({ src, tripId: t.id, idx: i, date: t.date || t.when || "" }));
+          pics.forEach((src, i) => tiles.push({ src, tripId: t.id, idx: i, date: tripPhotoDate(t.id, i, t.date || t.when || "", src) }));
         }
         cityTitle.textContent = c.city;
         citySub.textContent = tiles.length
@@ -734,7 +981,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           ? tiles.map((tile, i) => `<figure class="city-tile"><button type="button" class="city-photo" data-src="${esc(tile.src)}"><img src="${esc(tile.src)}" alt="${esc(c.city)} 照片 ${i + 1}" loading="lazy" decoding="async" /></button><figcaption class="city-cap"><span class="cap-date">${esc(tile.date)}</span><span class="cap-label" contenteditable="false" spellcheck="false" data-key="${esc(tile.tripId + ":" + tile.idx)}">${esc(tripLabel(tile.tripId, tile.idx))}</span></figcaption></figure>`).join("")
           : `<p class="city-empty">这个城市还没有照片。</p>`;
         cityGallery.querySelectorAll(".city-photo").forEach((btn) => {
-          btn.addEventListener("click", () => openLightbox(btn.dataset.src, c.city));
+          btn.addEventListener("click", () => openLightbox(btn.dataset.src, c.city, tiles.map((tile) => tile.src), tiles.findIndex((tile) => tile.src === btn.dataset.src)));
         });
         cityGallery.querySelectorAll(".cap-label").forEach(capBind);
         cityTrips.hidden = tiles.length > 0;
@@ -750,6 +997,445 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         requestAnimationFrame(() => apply());
       };
       cityBack.addEventListener("click", closeCity);
+
+      const photoModal = document.getElementById("photo-modal");
+      const photoForm = document.getElementById("photo-form");
+      const photoDateInput = document.getElementById("photo-date");
+      const photoLabelInput = document.getElementById("photo-label");
+      const photoHint = document.getElementById("photo-hint");
+      let photoMetaResolve = null;
+      const askPhotoMeta = (info) => new Promise((resolve) => {
+        photoMetaResolve = resolve;
+        photoDateInput.value = info.date || "";
+        photoLabelInput.value = info.label || "";
+        const missing = [];
+        if (!info.date) missing.push("拍摄日期");
+        if (!info.label) missing.push("图片标签");
+        photoHint.textContent = info.date || info.label
+          ? "已自动识别部分信息，请补充：" + missing.join("、")
+          : "没有识别到拍摄日期和图片标签，请填写。";
+        photoModal.hidden = false;
+        (info.date ? photoLabelInput : photoDateInput).focus();
+      });
+      const closePhotoMeta = (result) => {
+        photoModal.hidden = true;
+        const r = photoMetaResolve;
+        photoMetaResolve = null;
+        if (r) r(result);
+      };
+      photoForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const date = photoDateInput.value;
+        const label = photoLabelInput.value.trim();
+        if (!date || !label) {
+          if (window.SherlingAuth) window.SherlingAuth.showToast("请填写拍摄日期和图片标签");
+          (date ? photoLabelInput : photoDateInput).focus();
+          return;
+        }
+        closePhotoMeta({ date, label });
+      });
+      document.getElementById("photo-cancel").addEventListener("click", () => closePhotoMeta(null));
+      photoModal.addEventListener("click", (e) => { if (e.target === photoModal) closePhotoMeta(null); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !photoModal.hidden) { e.preventDefault(); e.stopPropagation(); closePhotoMeta(null); }
+      }, true);
+
+      const exifTypeSize = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+      function parseTiff(dv, base) {
+        const len = dv.byteLength;
+        if (base + 8 > len) return {};
+        let le;
+        if (dv.getUint16(base) === 0x4949) le = true;
+        else if (dv.getUint16(base) === 0x4d4d) le = false;
+        else return {};
+        if (dv.getUint16(base + 2, le) !== 42) return {};
+        const r16 = (o) => dv.getUint16(base + o, le);
+        const r32 = (o) => dv.getUint32(base + o, le);
+        const readIfd = (off) => {
+          const out = {};
+          if (!off || base + off + 2 > len) return out;
+          const n = r16(off);
+          if (n > 200) return out;
+          for (let i = 0; i < n; i++) {
+            const e = off + 2 + i * 12;
+            if (base + e + 12 > len) break;
+            const tag = r16(e), type = r16(e + 2), count = r32(e + 4);
+            const size = (exifTypeSize[type] || 1) * count;
+            if (count > 100000) continue;
+            const off2 = size <= 4 ? e + 8 : r32(e + 8);
+            out[tag] = { type, count, off: off2 };
+          }
+          return out;
+        };
+        const ifd0 = readIfd(r32(4));
+        const ptr = (ent) => ent ? r32(ent.off) : 0;
+        const exif = readIfd(ptr(ifd0[0x8769]));
+        const gps = readIfd(ptr(ifd0[0x8825]));
+        const ascii = (ent) => {
+          if (!ent) return "";
+          let s = "";
+          const max = Math.min(ent.count, 256);
+          for (let i = 0; i < max; i++) {
+            const p = base + ent.off + i;
+            if (p >= len) break;
+            const c = dv.getUint8(p);
+            if (!c) break;
+            s += String.fromCharCode(c);
+          }
+          return s.trim();
+        };
+        const rats = (ent) => {
+          if (!ent) return [];
+          const out = [];
+          const signed = ent.type === 10;
+          for (let i = 0; i < ent.count && i < 4; i++) {
+            const p = base + ent.off + i * 8;
+            if (p + 8 > len) break;
+            const a = signed ? dv.getInt32(p, le) : dv.getUint32(p, le);
+            const b = signed ? dv.getInt32(p + 4, le) : dv.getUint32(p + 4, le);
+            if (!b) return [];
+            out.push(a / b);
+          }
+          return out;
+        };
+        const dateOf = (s) => {
+          const m = String(s || "").match(/^(\d{4})[:\-\/](\d{2})[:\-\/](\d{2})/);
+          if (!m) return "";
+          const y = +m[1], mo = +m[2], d = +m[3];
+          const dt = new Date(Date.UTC(y, mo - 1, d));
+          if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return "";
+          return `${m[1]}-${m[2]}-${m[3]}`;
+        };
+        let date = dateOf(ascii(exif[0x9003])) || dateOf(ascii(exif[0x9004])) || dateOf(ascii(ifd0[0x0132])) || dateOf(ascii(gps[0x001d]));
+        let lat = null, lon = null;
+        const latR = rats(gps[0x0002]), lonR = rats(gps[0x0004]);
+        if (latR.length === 3 && lonR.length === 3) {
+          lat = latR[0] + latR[1] / 60 + latR[2] / 3600;
+          lon = lonR[0] + lonR[1] / 60 + lonR[2] / 3600;
+          if (ascii(gps[0x0001]).toUpperCase() === "S") lat = -lat;
+          if (ascii(gps[0x0003]).toUpperCase() === "W") lon = -lon;
+          if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) { lat = null; lon = null; }
+        }
+        return { date, lat, lon };
+      }
+      async function readExif(file) {
+        const head = new Uint8Array(await file.slice(0, Math.min(file.size || 0, 1024 * 1024)).arrayBuffer());
+        const dv = new DataView(head.buffer);
+        const hstr = (start, n) => {
+          let s = "";
+          for (let i = 0; i < n && start + i < head.length; i++) s += String.fromCharCode(head[start + i]);
+          return s;
+        };
+        if (head.length >= 4 && head[0] === 0xff && head[1] === 0xd8) {
+          let off = 2;
+          while (off + 4 <= head.length) {
+            if (head[off] !== 0xff) { off++; continue; }
+            const marker = head[off + 1];
+            if (marker === 0xff) { off++; continue; }
+            if (marker === 0xda || marker === 0xd9) break;
+            const size = (head[off + 2] << 8) | head[off + 3];
+            if (size < 2) break;
+            if (marker === 0xe1 && off + 10 <= head.length && hstr(off + 4, 6) === "Exif\0\0") return parseTiff(dv, off + 10);
+            off += 2 + size;
+          }
+        }
+        if (head.length >= 8 && head[0] === 0x89 && hstr(1, 3) === "PNG") {
+          let off = 8;
+          while (off + 8 <= head.length) {
+            const size = ((head[off] << 24) | (head[off + 1] << 16) | (head[off + 2] << 8) | head[off + 3]) >>> 0;
+            const type = hstr(off + 4, 4);
+            if (type === "eXIf") return parseTiff(dv, off + 8);
+            if (type === "IEND") break;
+            off += 12 + size;
+          }
+        }
+        if (head.length >= 12 && hstr(0, 4) === "RIFF" && hstr(8, 4) === "WEBP") {
+          let off = 12;
+          while (off + 8 <= head.length) {
+            const type = hstr(off, 4);
+            const size = (head[off + 4] | (head[off + 5] << 8) | (head[off + 6] << 16) | (head[off + 7] << 24)) >>> 0;
+            if (type === "EXIF") {
+              const p = off + 8;
+              const skip = hstr(p, 6) === "Exif\0\0" ? 6 : 0;
+              if (p + skip + 8 <= head.length) return parseTiff(dv, p + skip);
+            }
+            off += 8 + size + (size & 1);
+          }
+        }
+        return {};
+      }
+      function dateFromName(name) {
+        const stem = String(name || "").replace(/\.[^.]+$/, "");
+        const pats = [
+          /(?:^|[^\d])((?:19|20)\d{2})[-_.年\/](\d{1,2})[-_.月\/](\d{1,2})(?:日)?(?!\d)/,
+          /(?:^|[^\d])((?:19|20)\d{2})(\d{2})(\d{2})(?!\d)/,
+        ];
+        for (const re of pats) {
+          const m = stem.match(re);
+          if (!m) continue;
+          const y = +m[1], mo = +m[2], d = +m[3];
+          const dt = new Date(Date.UTC(y, mo - 1, d));
+          if (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) {
+            return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+          }
+        }
+        return "";
+      }
+      function labelFromName(name) {
+        let s = String(name || "").replace(/\.[^.]+$/, "");
+        s = s.replace(/^(?:IMG|DSC|DCIM|PXL|MVIMG|VID|Screenshot|Screen[\s_-]*Shot|mmexport|wx_camera|微信图片|微信截图|图片|照片|image|photo)[\s_-]*/i, "");
+        s = s.replace(/(?:19|20)\d{2}[-_.年\/]?\d{1,2}[-_.月\/]?\d{1,2}(?:日)?/g, "");
+        s = s.replace(/[_\-\s]+/g, " ").replace(/\d{5,}/g, "").replace(/^[\s._\-]+|[\s._\-]+$/g, "").trim();
+        if (s.length < 2) return "";
+        if (/^[0-9\s.\-]+$/.test(s)) return "";
+        if (/^(?:微信图片|微信截图|mmexport|screenshot|screen shot|image|photo|img|dsc|pxl)$/i.test(s)) return "";
+        return s.slice(0, 40);
+      }
+      function gpsLabel(lat, lon) {
+        const toRad = (d) => d * Math.PI / 180;
+        let best = null, bestD = Infinity;
+        for (const c of data) {
+          const dLat = toRad(lat - c.lat), dLon = toRad(lon - c.lon);
+          const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(c.lat)) * Math.sin(dLon / 2) ** 2;
+          const d = 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+          if (d < bestD) { bestD = d; best = c; }
+        }
+        if (best && bestD <= 350) return best.city;
+        return Math.abs(lat).toFixed(2) + "°" + (lat >= 0 ? "N" : "S") + ", " + Math.abs(lon).toFixed(2) + "°" + (lon >= 0 ? "E" : "W");
+      }
+      async function detectPhotoInfo(file) {
+        let exif = {};
+        try { exif = await readExif(file); } catch {}
+        const date = exif.date || dateFromName(file.name) || "";
+        let label = labelFromName(file.name) || "";
+        if (!label && exif.lat != null && exif.lon != null) label = gpsLabel(exif.lat, exif.lon);
+        return { date, label, lat: exif.lat ?? null, lon: exif.lon ?? null };
+      }
+
+      let uploadTarget = null, uploadBusy = false;
+      const uploadInput = document.getElementById("trip-upload-input");
+      // 本地/局域网预览一律走本机测试存储，避免真 token 把图片传到 GitHub 后本地 404；
+      // 需要验证远端上传时仅在本地预览加 ?upload=remote。
+      const isLocalUpload = () => IS_LOCAL && new URLSearchParams(location.search).get("upload") !== "remote";
+      const readBlob = (blob, asDataUrl) => new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => {
+          const s = String(fr.result || "");
+          resolve(asDataUrl ? s : (s.split(",")[1] || ""));
+        };
+        fr.onerror = () => reject(new Error("读取图片失败"));
+        fr.readAsDataURL(blob);
+      });
+      async function makeWebp(file) {
+        let src;
+        try { src = await createImageBitmap(file); }
+        catch {
+          src = await new Promise((resolve, reject) => {
+            const img = new Image();
+            const u = URL.createObjectURL(file);
+            img.onload = () => { URL.revokeObjectURL(u); resolve(img); };
+            img.onerror = () => { URL.revokeObjectURL(u); reject(new Error("图片打不开")); };
+            img.src = u;
+          });
+        }
+        const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight;
+        if (!sw || !sh) throw new Error("图片打不开");
+        const tries = [[1600, 0.82], [1400, 0.75], [1200, 0.68], [1000, 0.6], [800, 0.55]];
+        let out = null;
+        for (const [maxW, q] of tries) {
+          const scale = Math.min(1, maxW / Math.max(sw, sh));
+          const w = Math.max(1, Math.round(sw * scale)), h = Math.max(1, Math.round(sh * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(src, 0, 0, w, h);
+          out = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", q));
+          if (out && out.size <= 1024 * 1024) break;
+        }
+        if (src.close) src.close();
+        if (!out) throw new Error("图片转换失败");
+        if (out.size > 1024 * 1024) throw new Error("图片压缩后仍太大");
+        return out;
+      }
+      const ghHeaders = (t) => ({ Authorization: "Bearer " + t, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+      const tripApiBase = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/";
+      const apiError = (status, what) => {
+        const e = new Error(status === 401 ? "token 无效或已过期" : what + " " + status);
+        e.status = status;
+        return e;
+      };
+      async function uploadPhotoFile(t, path, blob) {
+        const b64 = await readBlob(blob, false);
+        const res = await fetch(tripApiBase + path, {
+          method: "PUT",
+          headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders(t)),
+          body: JSON.stringify({ message: "trips: add " + path.split("/").pop(), content: b64, branch: "main" }),
+        });
+        if (!res.ok) throw apiError(res.status, "图片上传失败");
+      }
+      async function addPhotoToTrips(t, city, tripId, url) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const getRes = await fetch(tripApiBase + "src/data/trips.json?ref=main&t=" + Date.now(), { headers: ghHeaders(t), cache: "no-store" });
+          if (!getRes.ok) throw apiError(getRes.status, "读取 trips.json 失败");
+          const cur = await getRes.json();
+          const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))));
+          const trip = (json.trips || []).find((x) => x.id === tripId);
+          if (!trip) throw new Error("找不到这次旅行");
+          const photos = Array.isArray(trip.photos) && trip.photos.length ? trip.photos.slice() : (trip.cover ? [trip.cover] : []);
+          photos.push(url);
+          trip.photos = photos;
+          trip.cover = url;
+          const put = await fetch(tripApiBase + "src/data/trips.json", {
+            method: "PUT",
+            headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders(t)),
+            body: JSON.stringify({
+              message: "trips: add photo to " + (trip.city || city),
+              content: tripB64(JSON.stringify(json, null, 2) + "\n"),
+              sha: cur.sha,
+              branch: "main",
+            }),
+          });
+          if (put.status === 409) continue;
+          if (!put.ok) throw apiError(put.status, "写入 trips.json 失败");
+          return { photos, index: photos.length - 1 };
+        }
+        throw new Error("写入冲突，稍后重试");
+      }
+      async function saveTripMeta(t, key, meta) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const headers = Object.assign({ "Content-Type": "application/json" }, ghHeaders(t));
+          const getRes = await fetch(tripApi + "?ref=main&t=" + Date.now(), { headers, cache: "no-store" });
+          let cur = null, json = {};
+          if (getRes.status === 404) json = {};
+          else if (!getRes.ok) throw apiError(getRes.status, "读取 trip-labels.json 失败");
+          else {
+            cur = await getRes.json();
+            json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))));
+            if (!json || typeof json !== "object" || Array.isArray(json)) json = {};
+          }
+          const prev = typeof json[key] === "string" ? { label: json[key] } : (json[key] && typeof json[key] === "object" ? json[key] : {});
+          json[key] = { ...prev, date: meta.date, label: meta.label };
+          const put = await fetch(tripApi, {
+            method: "PUT",
+            headers,
+            body: JSON.stringify({
+              message: "trip labels: " + key + " → " + meta.date + " " + meta.label.slice(0, 30),
+              content: tripB64(JSON.stringify(json, null, 2) + "\n"),
+              ...(cur ? { sha: cur.sha } : {}),
+              branch: "main",
+            }),
+          });
+          if (put.status === 409) continue;
+          if (!put.ok) throw apiError(put.status, "写入 trip-labels.json 失败");
+          return;
+        }
+        throw new Error("写入冲突，稍后重试");
+      }
+      const fmtStamp = () => {
+        const d = new Date(), p = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+      };
+      const photoFileName = (trip, blob) => {
+        const ext = blob.type === "image/png" ? "png" : blob.type === "image/jpeg" ? "jpg" : "webp";
+        const rawDate = String((trip && (trip.date || trip.when)) || "").replace(/[^0-9]/g, "").slice(0, 8);
+        const datePart = rawDate || fmtStamp().slice(0, 8);
+        const rand = Math.random().toString(36).slice(2, 6);
+        return `${datePart}-${fmtStamp()}-${rand}.${ext}`;
+      };
+      async function doUpload(file, target, meta) {
+        const trip = target.trip;
+        const blob = await makeWebp(file);
+        const hasMeta = !!(meta && (meta.date || meta.label));
+        let url, cacheFull = false, remoteAdded = null;
+        if (target.local) {
+          url = await readBlob(blob, true);
+          const list = Array.isArray(localTripPhotos[target.tripId]) ? localTripPhotos[target.tripId] : [];
+          list.push(url);
+          localTripPhotos[target.tripId] = list;
+          try { localStorage.setItem(TRIP_LOCAL_PHOTOS, JSON.stringify(localTripPhotos)); }
+          catch { cacheFull = true; }
+        } else {
+          const name = photoFileName(trip, blob);
+          await uploadPhotoFile(tripToken(), "public/trips/" + name, blob);
+          url = "/trips/" + name;
+          remoteAdded = await addPhotoToTrips(tripToken(), target.city, target.tripId, url);
+        }
+        const savedTrip = applyPhotoToData(target.city, target.tripId, url);
+        if (!savedTrip) throw new Error("保存后找不到这次旅行");
+        if (remoteAdded) {
+          savedTrip.photos = remoteAdded.photos.slice();
+          const c = cityData(target.city);
+          if (c) {
+            if (!Array.isArray(c.photos)) c.photos = [];
+            for (const p of remoteAdded.photos) if (!c.photos.includes(p)) c.photos.push(p);
+          }
+        }
+        let metaError = null;
+        if (hasMeta) {
+          // 标签键必须与远端/图库里的照片下标一致
+          const idx = target.local ? savedTrip.photos.length - 1 : remoteAdded.index;
+          const key = target.tripId + ":" + idx;
+          localTripLabels[key] = { ...rawTripMeta(key), date: meta.date, label: meta.label };
+          try { localStorage.setItem(TRIP_LS, JSON.stringify(localTripLabels)); } catch {}
+          if (!target.local) {
+            try { await saveTripMeta(tripToken(), key, meta); }
+            catch (err) { metaError = err; }
+          }
+        }
+        updateTimelineCard(savedTrip);
+        ensureAvatar(cityData(target.city));
+        if (cityOpen && selCity === target.city) openCity(target.city);
+        if (window.SherlingAuth) {
+          const desc = hasMeta ? " · " + meta.date + " · " + meta.label : "";
+          if (metaError) window.SherlingAuth.showToast("图片已上传，但日期/标签保存失败：" + (metaError.message || "请稍后再试"));
+          else if (target.local) window.SherlingAuth.showToast((cacheFull ? "本机缓存已满，这张图只在当前页面显示" : "已保存到本机（本地测试）") + desc);
+          else window.SherlingAuth.showToast("已上传" + desc);
+        }
+      }
+      const beginUpload = (city, tripId) => {
+        const c = cityData(city);
+        const t = c && c.items.find((x) => x.id === tripId);
+        if (!t) { if (window.SherlingAuth) window.SherlingAuth.showToast("找不到对应的旅行"); return; }
+        const local = isLocalUpload();
+        if (!local && !tripToken()) { if (window.SherlingAuth) window.SherlingAuth.needToken(); return; }
+        if (uploadBusy) return;
+        uploadTarget = { city, tripId, trip: t, local };
+        uploadInput.value = "";
+        uploadInput.click();
+      };
+      document.getElementById("city-upload").addEventListener("click", () => {
+        const c = cityData(selCity);
+        if (!c || !c.items.length) { if (window.SherlingAuth) window.SherlingAuth.showToast("这个城市还没有行程"); return; }
+        beginUpload(selCity, c.items[0].id);
+      });
+      document.getElementById("timeline-upload").addEventListener("click", () => {
+        const card = document.querySelector("#trip-cards .t-card");
+        if (!card) { if (window.SherlingAuth) window.SherlingAuth.showToast("还没有旅行记录"); return; }
+        beginUpload(card.dataset.city, card.dataset.tripId);
+      });
+      uploadInput.addEventListener("change", async () => {
+        const file = uploadInput.files && uploadInput.files[0];
+        const target = uploadTarget;
+        uploadTarget = null;
+        if (!file || !target) return;
+        uploadBusy = true;
+        try {
+          if (!file.type.startsWith("image/")) throw new Error("请选择图片");
+          const info = await detectPhotoInfo(file);
+          let meta = { date: info.date, label: info.label };
+          if (!meta.date || !meta.label) {
+            const filled = await askPhotoMeta(info);
+            if (!filled) return;
+            meta = filled;
+          }
+          await doUpload(file, target, meta);
+        } catch (err) {
+          if ((err.status === 401 || err.status === 403) && window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
+          else if (window.SherlingAuth) window.SherlingAuth.showToast("上传失败：" + (err.message || "请稍后再试"));
+        } finally {
+          uploadBusy = false;
+          uploadInput.value = "";
+        }
+      });
       const INTERACTIVE = "a,button,input,textarea,select,label,summary,details,[role=button],[tabindex],.map-canvas,.map-legend,.map-info,.map-thumb,.view-tab,.city-view,.lightbox,.code-card,.tabs,.notes,.note,.aux,.dyn,.dyn-fig,.tut-q";
       const resetAll = () => {
         if (map.hidden || cityOpen || k <= 1.01) return;
@@ -792,6 +1478,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (!(e.target && e.target.closest && e.target.closest(".dot"))) hideThumb();
       });
       window.addEventListener("resize", () => { if (!map.hidden) apply(); });
+      for (const c of data) for (const t of c.items) if (localTripPhotos[t.id] && localTripPhotos[t.id].length) updateTimelineCard(t);
       apply();
     })();
   </script>
@@ -879,8 +1566,28 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .map-thumb { position: absolute; z-index: 5; width: 132px; background: #fff; border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 6px 18px rgba(30, 27, 22, 0.16); padding: 4px; pointer-events: none; }
   .map-thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; }
   .map-thumb span { display: block; font-size: 0.72rem; color: var(--ink); text-align: center; padding: 3px 0 1px; }
-  .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(15, 14, 12, 0.86); display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
-  .lightbox img { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
+  .lightbox { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 100; background: #0f0e0c; display: flex; align-items: center; justify-content: center; padding: 0; cursor: default; overflow: hidden; }
+  .lightbox:fullscreen { width: 100vw; height: 100vh; background: #0f0e0c; }
+  .lightbox img { max-width: 100vw; max-height: 100vh; width: auto; height: auto; object-fit: contain; border-radius: 0; box-shadow: none; user-select: none; }
+  @media (min-width: 900px) and (orientation: landscape) {
+    .lightbox img.is-landscape { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; object-position: center; }
+  }
+  .lightbox-zone { position: absolute; z-index: 2; }
+  .lightbox-zone[hidden] { display: none; }
+  .lightbox-zone-prev { left: 0; top: 0; bottom: 0; width: 10%; display: flex; align-items: center; justify-content: flex-start; padding-left: max(16px, env(safe-area-inset-left)); cursor: pointer; }
+  .lightbox-zone-next { right: 0; top: 0; bottom: 0; width: 10%; display: flex; align-items: center; justify-content: flex-end; padding-right: max(16px, env(safe-area-inset-right)); cursor: pointer; }
+  .lightbox-nav { color: #f5f0e8; font-size: 0.95rem; letter-spacing: .06em; opacity: 0; pointer-events: none; transition: opacity .18s ease; text-shadow: 0 1px 6px rgba(0,0,0,.75); }
+  .lightbox-zone-prev:hover .lightbox-nav, .lightbox-zone-next:hover .lightbox-nav { opacity: 1; }
+  .lightbox-zone-close { top: 0; right: 0; width: 92px; height: 92px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 20px 24px; }
+  .lightbox-close { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: #f5f0e8; font-size: 1.8rem; line-height: 1; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .18s ease; text-shadow: 0 1px 6px rgba(0,0,0,.75); }
+  .lightbox-zone-close:hover .lightbox-close, .lightbox-close:focus-visible { opacity: 1; pointer-events: auto; }
+  .lightbox-zone-download { right: 0; bottom: 0; width: min(280px, 70vw); height: 104px; padding: 18px 24px; display: flex; align-items: flex-end; justify-content: flex-end; }
+  .lightbox-download { color: #f5f0e8; font-size: 0.86rem; letter-spacing: .02em; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 6px rgba(0,0,0,.75); opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .18s ease; }
+  .lightbox-zone-download:hover .lightbox-download, .lightbox-download:focus-visible { opacity: 1; pointer-events: auto; }
+  .lightbox-download small { font-size: 0.78rem; color: rgba(245, 240, 232, 0.78); }
+  .lightbox-hint { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: 86vw; color: rgba(245, 240, 232, 0.94); font-size: 0.86rem; line-height: 1.7; letter-spacing: .05em; text-align: center; text-shadow: 0 1px 8px rgba(0,0,0,.85); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+  .lightbox-hint.show { opacity: 1; }
+  .ph img { cursor: zoom-in; }
   .map-canvas.dragging { cursor: grabbing; }
   .all-cities { pointer-events: none; opacity: 0; transition: opacity 0.2s ease; }
   .map-wrap svg.labels-on .all-cities { opacity: 1; }
@@ -938,8 +1645,26 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .mi-when { color: var(--ink); }
   .mi-st { color: var(--muted); }
   .city-view { margin-top: 16px; }
-  .city-back { font: inherit; font-size: 0.9rem; color: var(--muted); background: none; border: none; padding: 0; cursor: pointer; margin: 0 0 18px; }
-  .city-back:hover { color: var(--accent); }
+  .city-head { display: flex; align-items: baseline; justify-content: flex-start; gap: 18px; margin: 0 0 18px; }
+  .city-back, .city-upload, .trip-upload { font: inherit; font-size: 0.9rem; color: var(--muted); background: none; border: none; padding: 0; cursor: pointer; }
+  .city-back:hover, .city-upload:hover, .trip-upload:hover { color: var(--accent); }
+  .city-upload, .trip-upload { padding: 8px 0; }
+  .trip-upload-row { display: flex; justify-content: flex-start; margin: 0; }
+  .trip-upload { font-size: 0.84rem; }
+  .trip-upload-row + .year { margin-top: 12px; }
+  .photo-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(34, 30, 24, 0.38); }
+  .photo-modal[hidden] { display: none; }
+  .photo-modal-card { width: min(100%, 360px); background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 22px 22px 18px; box-shadow: 0 14px 40px rgba(34, 30, 24, 0.18); }
+  .photo-modal-title { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; margin: 0 0 6px; }
+  .photo-modal-hint { color: var(--muted); font-size: 0.86rem; line-height: 1.5; margin: 0 0 14px; }
+  .photo-modal-field { display: block; margin: 0 0 12px; }
+  .photo-modal-field span { display: block; font-size: 0.78rem; color: var(--muted); margin: 0 0 4px; }
+  .photo-modal-field input { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.92rem; color: var(--ink); background: #fffdf8; border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px; }
+  .photo-modal-field input:focus { outline: none; border-color: var(--accent); }
+  .photo-modal-actions { display: flex; justify-content: flex-end; gap: 16px; align-items: baseline; margin-top: 16px; }
+  .photo-modal-actions button { font: inherit; font-size: 0.88rem; background: none; border: none; cursor: pointer; padding: 6px 0; color: var(--muted); }
+  .photo-modal-actions button[type="submit"] { color: var(--accent); }
+  .photo-modal-actions button:hover { color: var(--ink); }
   .city-title { font-family: var(--serif); font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; line-height: 1.1; margin: 0 0 6px; }
   .city-sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 20px; }
   .city-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
@@ -954,6 +1679,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .cap-label { color: var(--ink); padding: 1px 3px; cursor: text; max-width: calc(100% - 88px); overflow-wrap: anywhere; transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease; }
   .cap-label:hover { color: var(--accent); }
   .cap-label:focus { outline: none; }
+  .cap-label:empty::before { content: "添加标签"; color: var(--muted); opacity: 0.55; }
+  .cap-label:focus:empty::before { content: ""; }
   .cap-label.editing { background: #f3ece0; }
   .cap-label.saving { opacity: 0.55; }
   .cap-label.saved { color: #6f8a5a; }

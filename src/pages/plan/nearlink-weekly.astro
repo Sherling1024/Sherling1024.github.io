@@ -32,32 +32,30 @@ import { site } from "../../data/content";
 
     <div id="app" hidden>
       <section class="nl-block">
-        <h2>5 分钟骨架</h2>
-        <ul class="nl-skeleton">
-          <li><span class="nl-min">2 分钟</span><span class="nl-skel-body"><b>本周进展</b>一件主进展，带上关键数字。</span></li>
-          <li><span class="nl-min">2 分钟</span><span class="nl-skel-body"><b>卡点与请老师拍板</b>一个具体问题，加上你的倾向。</span></li>
-          <li><span class="nl-min">1 分钟</span><span class="nl-skel-body"><b>下周计划</b>一到两件可验证的产出。</span></li>
-        </ul>
-      </section>
-
-      <section class="nl-block">
         <h2 id="week-title"></h2>
-        <label class="nl-field">
-          <span>本周进展</span>
-          <textarea id="f-progress" rows="3" placeholder="一件主进展 + 关键数字"></textarea>
-        </label>
-        <label class="nl-field">
-          <span>卡点与请老师拍板</span>
-          <textarea id="f-blockers" rows="3" placeholder="具体问题 + 我的倾向"></textarea>
-        </label>
-        <label class="nl-field">
-          <span>下周计划</span>
-          <textarea id="f-next" rows="3" placeholder="1–2 件可验证的产出"></textarea>
-        </label>
-        <label class="nl-check">
-          <input type="checkbox" id="f-reported" />
-          已向老师汇报
-        </label>
+        <div class="nl-field">
+          <span class="nl-label">本周进展</span>
+          <p class="nl-edit" id="f-progress" contenteditable="true" role="textbox" aria-multiline="true" aria-label="本周进展" spellcheck="false" data-placeholder="点击填写"></p>
+        </div>
+        <div class="nl-field">
+          <span class="nl-label">卡点与请老师拍板</span>
+          <p class="nl-edit" id="f-blockers" contenteditable="true" role="textbox" aria-multiline="true" aria-label="卡点与请老师拍板" spellcheck="false" data-placeholder="点击填写"></p>
+        </div>
+        <div class="nl-field">
+          <span class="nl-label">下周计划</span>
+          <p class="nl-edit" id="f-next" contenteditable="true" role="textbox" aria-multiline="true" aria-label="下周计划" spellcheck="false" data-placeholder="点击填写"></p>
+        </div>
+        <div class="nl-field">
+          <span class="nl-label">汇报 PPT</span>
+          <p class="nl-file" id="current-file"></p>
+          <input
+            class="nl-file-input"
+            id="ppt-input"
+            type="file"
+            accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            aria-label="选择汇报 PPT"
+          />
+        </div>
       </section>
 
       <section class="nl-block" id="history-block" hidden>
@@ -170,107 +168,127 @@ import { site } from "../../data/content";
     .nl .nl-migrate button:hover { text-decoration: underline; text-underline-offset: 3px; }
     .nl .nl-migrate button:disabled { color: var(--muted); }
 
-    .nl .nl-skeleton { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-    .nl .nl-skeleton li {
-      display: grid;
-      grid-template-columns: 3.2em minmax(0, 1fr);
-      gap: 8px;
-      align-items: baseline;
-      font-size: 0.9rem;
-      line-height: 1.65;
-      color: #33302b;
-    }
-    .nl .nl-min {
-      font-family: var(--sans);
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
-    .nl .nl-skel-body { display: block; }
-    .nl .nl-skel-body b { font-weight: 500; margin-right: 0.45em; }
-
-    .nl .nl-field { display: block; margin: 0 0 16px; }
-    .nl .nl-field > span {
+    .nl .nl-field { display: block; margin: 0 0 26px; }
+    .nl .nl-field:last-child { margin-bottom: 0; }
+    .nl .nl-label {
       display: block;
       font-family: var(--sans);
-      font-size: 0.78rem;
-      letter-spacing: 0.04em;
-      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--accent);
       margin: 0 0 6px;
     }
-    .nl .nl-field textarea {
-      width: 100%;
-      min-height: 78px;
-      resize: vertical;
-      padding: 10px 12px;
-      border: 1px solid var(--rule);
-      border-radius: 6px;
-      background: #fffdf7;
+    .nl .nl-edit {
+      margin: 0;
+      padding-left: 1.15rem;
+      border-left: 1px solid var(--rule);
+      min-height: 1.8em;
       font: inherit;
-      font-size: 0.94rem;
-      line-height: 1.75;
+      font-size: 1.04rem;
+      line-height: 1.85;
       color: var(--ink);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      cursor: text;
+      outline: none;
     }
-    .nl .nl-field textarea::placeholder { color: #a39d92; }
-    .nl .nl-field textarea:focus { outline: none; border-color: var(--accent); }
-    .nl .nl-check {
-      display: inline-flex;
+    .nl .nl-field:focus-within .nl-edit { border-left-color: var(--accent); }
+    .nl .nl-edit:empty::before {
+      content: attr(data-placeholder);
+      color: #a39d92;
+    }
+    .nl .nl-file {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      min-height: 40px;
+      column-gap: 14px;
+      margin: 0;
+      padding-left: 1.15rem;
+      border-left: 1px solid var(--rule);
+      min-height: 1.8em;
       font-family: var(--sans);
-      font-size: 0.84rem;
+      font-size: 0.88rem;
+      line-height: 1.6;
       color: var(--muted);
-      cursor: pointer;
+      overflow-wrap: anywhere;
     }
-    .nl .nl-check input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .nl .nl-file-btn {
+      appearance: none;
+      border: 0;
+      background: none;
+      padding: 9px 0;
+      margin: -4px 0;
+      font: inherit;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--accent);
+      text-align: left;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    .nl .nl-file-btn:hover { color: var(--ink); }
+    .nl .nl-file-btn:disabled { color: var(--muted); cursor: default; }
+    .nl .nl-file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
 
     .nl .nl-rec { padding: 16px 0 18px; border-top: 1px dashed var(--rule); }
     .nl .nl-rec:first-child { border-top: 0; padding-top: 0; }
-    .nl .nl-rec-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 8px; }
+    .nl .nl-rec-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 12px; }
     .nl .nl-rec time {
       font-family: var(--sans);
       font-size: 0.82rem;
       letter-spacing: 0.03em;
       color: var(--muted);
     }
-    .nl .nl-rec-done {
-      font-family: var(--sans);
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      color: var(--accent);
-    }
-    .nl .nl-rec-field { margin: 0 0 10px; }
+    .nl .nl-rec-field { margin: 0 0 14px; }
+    .nl .nl-rec-field:last-child { margin-bottom: 0; }
     .nl .nl-rec-field b {
       display: block;
       font-family: var(--sans);
-      font-size: 0.74rem;
-      font-weight: 400;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      margin-bottom: 2px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 6px;
     }
     .nl .nl-rec-field p {
       margin: 0;
-      font-size: 0.92rem;
-      line-height: 1.75;
-      color: #33302b;
+      padding-left: 1.15rem;
+      border-left: 1px solid var(--rule);
+      font-size: 1.04rem;
+      line-height: 1.85;
+      color: var(--ink);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
 
     @media (max-width: 640px) {
       .nl { padding-top: 10px; }
-      .nl .nl-skeleton li { grid-template-columns: 2.9em minmax(0, 1fr); }
     }
   </style>
 
   <script>
     import {
       PBKDF2_ITERATIONS,
+      MAX_ATTACHMENT_BYTES,
       deriveKey,
       sealState,
       openEnvelope,
+      sealAttachment,
+      openAttachment,
       normalizeState,
       mergeStates,
       dateKey,
@@ -287,6 +305,11 @@ import { site } from "../../data/content";
     const FILE = "plan-state/nearlink-weekly.json";
     const API = "https://api.github.com/repos/" + REPO + "/contents/" + FILE;
     const USER_API = "https://api.github.com/user";
+    const GIT_API = "https://api.github.com/repos/" + REPO + "/git";
+    const FILE_BRANCH = "nearlink-files";
+    const FILE_PREFIX = "files/";
+    const RAW_PREFIX =
+      "https://raw.githubusercontent.com/" + REPO + "/" + FILE_BRANCH + "/";
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
     const keyCache = new Map();
@@ -304,7 +327,9 @@ import { site } from "../../data/content";
       ready: false,
       online: true,
       pushing: false,
+      uploading: false,
       pending: false,
+      version: 0,
       loading: false,
       pendingRemote: null,
       pendingLocal: null,
@@ -441,7 +466,7 @@ import { site } from "../../data/content";
 
     function hasContent(data) {
       return Object.values(data.entries).some(
-        (e) => e.progress || e.blockers || e.next || e.reported,
+        (e) => e.progress || e.blockers || e.next || e.reported || e.attachment,
       );
     }
 
@@ -453,10 +478,59 @@ import { site } from "../../data/content";
           blockers: "",
           next: "",
           reported: false,
+          attachment: null,
           updatedAt: 0,
         };
       }
       return entry;
+    }
+
+    function randomHex(length) {
+      return Array.from(randomBytes(length), (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function fieldText(el) {
+      return (el.innerText || "")
+        .replace(/\r/g, "")
+        .replace(/\u00a0/g, " ")
+        .trim();
+    }
+
+    function normalizeField(el) {
+      const text = fieldText(el);
+      if (el.textContent !== text) el.textContent = text;
+      return text;
+    }
+
+    function fileButton(text, onClick, title = "") {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "nl-file-btn";
+      button.textContent = text;
+      if (title) button.title = title;
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function filePicker(text) {
+      const button = fileButton(text, () => $("ppt-input").click());
+      button.disabled = state.uploading;
+      return button;
+    }
+
+    function renderCurrentAttachment() {
+      const host = $("current-file");
+      host.replaceChildren();
+      const entry = state.data.entries[state.current] || {};
+      const attachment = entry.attachment;
+      if (attachment) {
+        host.append(
+          fileButton(attachment.name, () => downloadAttachment(attachment), "下载 " + attachment.name),
+          filePicker("替换"),
+        );
+      } else {
+        host.append(filePicker("上传 PPT"));
+      }
     }
 
     function renderForm() {
@@ -464,10 +538,10 @@ import { site } from "../../data/content";
       const entry = state.data.entries[cur] || {};
       $("week-title").textContent =
         (cur === dateKey(new Date()) ? "今天 · " : "下次组会 · ") + formatMeetingDate(cur);
-      $("f-progress").value = entry.progress || "";
-      $("f-blockers").value = entry.blockers || "";
-      $("f-next").value = entry.next || "";
-      $("f-reported").checked = !!entry.reported;
+      $("f-progress").textContent = entry.progress || "";
+      $("f-blockers").textContent = entry.blockers || "";
+      $("f-next").textContent = entry.next || "";
+      renderCurrentAttachment();
     }
 
     function addRecordField(parent, label, value) {
@@ -482,6 +556,24 @@ import { site } from "../../data/content";
       parent.append(wrap);
     }
 
+    function addRecordAttachment(parent, attachment) {
+      if (!attachment) return;
+      const wrap = document.createElement("div");
+      wrap.className = "nl-rec-field";
+      const title = document.createElement("b");
+      title.textContent = "汇报 PPT";
+      const text = document.createElement("p");
+      text.append(
+        fileButton(
+          attachment.name,
+          () => downloadAttachment(attachment),
+          "下载 " + attachment.name,
+        ),
+      );
+      wrap.append(title, text);
+      parent.append(wrap);
+    }
+
     function renderHistory() {
       const cur = state.current;
       const keys = Object.keys(state.data.entries)
@@ -490,7 +582,7 @@ import { site } from "../../data/content";
         .reverse()
         .filter((key) => {
           const e = state.data.entries[key];
-          return e.progress || e.blockers || e.next || e.reported;
+          return e.progress || e.blockers || e.next || e.attachment;
         });
       $("history-block").hidden = keys.length === 0;
       const host = $("history");
@@ -504,16 +596,11 @@ import { site } from "../../data/content";
         const time = document.createElement("time");
         time.textContent = formatMeetingDate(key);
         head.append(time);
-        if (entry.reported) {
-          const done = document.createElement("span");
-          done.className = "nl-rec-done";
-          done.textContent = "已汇报";
-          head.append(done);
-        }
         article.append(head);
         addRecordField(article, "本周进展", entry.progress);
         addRecordField(article, "卡点与请老师拍板", entry.blockers);
         addRecordField(article, "下周计划", entry.next);
+        addRecordAttachment(article, entry.attachment);
         host.append(article);
       }
     }
@@ -555,11 +642,11 @@ import { site } from "../../data/content";
     function onEdit() {
       if (!state.ready) return;
       const entry = ensureEntry(state.current);
-      entry.progress = $("f-progress").value;
-      entry.blockers = $("f-blockers").value;
-      entry.next = $("f-next").value;
-      entry.reported = $("f-reported").checked;
+      entry.progress = fieldText($("f-progress"));
+      entry.blockers = fieldText($("f-blockers"));
+      entry.next = fieldText($("f-next"));
       entry.updatedAt = Date.now();
+      state.version += 1;
       state.dirty = true;
       state.syncedAt = null;
       setStatus("待同步…");
@@ -568,9 +655,216 @@ import { site } from "../../data/content";
       schedulePush();
     }
 
+    function onPaste(event) {
+      const clipboard = event.clipboardData || window.clipboardData;
+      if (!clipboard) return;
+      event.preventDefault();
+      const text = clipboard.getData("text/plain");
+      if (!text) return;
+      document.execCommand("insertText", false, text);
+    }
+
     function schedulePush(delay = 2200) {
       clearTimeout(pushTimer);
       pushTimer = setTimeout(pushNow, delay);
+    }
+
+    async function branchHead(tok) {
+      const res = await ghFetch(
+        "GET",
+        GIT_API + "/ref/heads/" + FILE_BRANCH,
+        null,
+        tok,
+      );
+      if (res.ok) {
+        const json = await res.json();
+        return { ok: true, sha: json.object && json.object.sha };
+      }
+      if (res.status !== 404 && res.status !== 409) return { ok: false, response: res };
+      const mainRes = await ghFetch("GET", GIT_API + "/ref/heads/main", null, tok);
+      if (!mainRes.ok) return { ok: false, response: mainRes };
+      const main = await mainRes.json();
+      const create = await ghFetch(
+        "POST",
+        GIT_API + "/refs",
+        { ref: "refs/heads/" + FILE_BRANCH, sha: main.object.sha },
+        tok,
+      );
+      if (create.ok) {
+        const json = await create.json();
+        return { ok: true, sha: json.object.sha };
+      }
+      if (create.status === 422) {
+        const retry = await ghFetch(
+          "GET",
+          GIT_API + "/ref/heads/" + FILE_BRANCH,
+          null,
+          tok,
+        );
+        if (retry.ok) {
+          const json = await retry.json();
+          return { ok: true, sha: json.object.sha };
+        }
+        return { ok: false, response: retry };
+      }
+      return { ok: false, response: create };
+    }
+
+    // 附件单独放进 nearlink-files 分支，不混进站点主分支，也不触发 Pages 构建。
+    async function uploadAttachmentFile(path, bytes, tok) {
+      const content = toBase64(bytes);
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const head = await branchHead(tok);
+        if (!head.ok) return head.response;
+        const headSha = head.sha;
+        const commitRes = await ghFetch(
+          "GET",
+          GIT_API + "/commits/" + headSha,
+          null,
+          tok,
+        );
+        if (!commitRes.ok) return commitRes;
+        const commit = await commitRes.json();
+        const blobRes = await ghFetch(
+          "POST",
+          GIT_API + "/blobs",
+          { content, encoding: "base64" },
+          tok,
+        );
+        if (!blobRes.ok) return blobRes;
+        const blob = await blobRes.json();
+        const treeRes = await ghFetch(
+          "POST",
+          GIT_API + "/trees",
+          {
+            base_tree: commit.tree.sha,
+            tree: [{ path, mode: "100644", type: "blob", sha: blob.sha }],
+          },
+          tok,
+        );
+        if (!treeRes.ok) return treeRes;
+        const tree = await treeRes.json();
+        const newCommitRes = await ghFetch(
+          "POST",
+          GIT_API + "/commits",
+          { message: "update weekly files", tree: tree.sha, parents: [headSha] },
+          tok,
+        );
+        if (!newCommitRes.ok) return newCommitRes;
+        const newCommit = await newCommitRes.json();
+        const updateRes = await ghFetch(
+          "PATCH",
+          GIT_API + "/refs/heads/" + FILE_BRANCH,
+          { sha: newCommit.sha, force: false },
+          tok,
+        );
+        if (updateRes.ok) return updateRes;
+        if (updateRes.status !== 409 && updateRes.status !== 422) return updateRes;
+      }
+      return new Response(null, { status: 409 });
+    }
+
+    async function attachmentBytes(attachment) {
+      const res = await fetch(RAW_PREFIX + attachment.path, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return new Uint8Array(await res.arrayBuffer());
+    }
+
+    function flashStatus(text) {
+      const previous = $("status").textContent;
+      setStatus(text);
+      setTimeout(() => {
+        if ($("status").textContent === text) setStatus(previous);
+      }, 2400);
+    }
+
+    async function downloadAttachment(attachment) {
+      if (state.uploading) return;
+      setStatus("下载中…");
+      try {
+        const cipher = await attachmentBytes(attachment);
+        const plain = await openAttachment(cipher, attachment);
+        const type = /\.pptx$/i.test(attachment.name)
+          ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          : "application/vnd.ms-powerpoint";
+        const url = URL.createObjectURL(new Blob([plain], { type }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = attachment.name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        flashStatus("已下载");
+      } catch (err) {
+        console.error(err);
+        setStatus("下载失败 · 稍后重试");
+      }
+    }
+
+    async function onPptPicked(event) {
+      const input = event.target;
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file || !state.ready || state.uploading) return;
+      if (!/\.pptx?$/i.test(file.name)) {
+        setStatus("只支持 PPT 文件");
+        return;
+      }
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        setStatus("PPT 太大 · 最多 50 MB");
+        return;
+      }
+      const tok = token();
+      if (!tok) {
+        showGate("需要 GitHub token", "去设置页粘贴 token，回来就能读取和保存。");
+        if (window.SherlingAuth) window.SherlingAuth.goSettings();
+        return;
+      }
+      state.uploading = true;
+      renderForm();
+      setStatus("加密中…");
+      try {
+        const sealed = await sealAttachment(new Uint8Array(await file.arrayBuffer()));
+        const meta = {
+          name: file.name,
+          size: file.size,
+          key: sealed.key,
+          iv: sealed.iv,
+          uploadedAt: Date.now(),
+          path: "",
+        };
+        setStatus("上传中…");
+        const path = FILE_PREFIX + randomHex(16) + ".bin";
+        const res = await uploadAttachmentFile(path, sealed.bytes, tok);
+        if (res.status === 401 || res.status === 403) {
+          setStatus("上传失败 · token 失效");
+          if (window.SherlingAuth) {
+            window.SherlingAuth.goSettings(
+              "Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页",
+            );
+          }
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        meta.path = path;
+        const entry = ensureEntry(state.current);
+        entry.attachment = meta;
+        entry.updatedAt = Date.now();
+        state.version += 1;
+        state.dirty = true;
+        state.syncedAt = null;
+        renderForm();
+        renderHistory();
+        await saveLocalNow();
+        await pushNow();
+      } catch (err) {
+        console.error(err);
+        setStatus("上传失败 · 稍后重试");
+      } finally {
+        state.uploading = false;
+        if (state.ready) renderForm();
+      }
     }
 
     async function putRemote(envelope) {
@@ -590,6 +884,7 @@ import { site } from "../../data/content";
       }
       state.pushing = true;
       state.pending = false;
+      let sentVersion = state.version;
       setStatus("同步中…");
       try {
         let res = await putRemote(
@@ -607,6 +902,8 @@ import { site } from "../../data/content";
             if (merged) {
               state.data = mergeStates(state.data, merged.data);
               state.sha = remote.sha;
+              state.version += 1;
+              sentVersion = state.version;
               renderForm();
               renderHistory();
               res = await putRemote(
@@ -622,9 +919,14 @@ import { site } from "../../data/content";
         if (!res.ok) throw new Error("HTTP " + res.status);
         const json = await res.json().catch(() => null);
         if (json && json.content && json.content.sha) state.sha = json.content.sha;
-        state.dirty = false;
-        state.syncedAt = Date.now();
-        setStatus("已同步 " + hhmm(state.syncedAt));
+        if (state.version === sentVersion) {
+          state.dirty = false;
+          state.syncedAt = Date.now();
+          setStatus("已同步 " + hhmm(state.syncedAt));
+        } else {
+          state.dirty = true;
+          state.pending = true;
+        }
         await saveLocalNow();
       } catch {
         setStatus(navigator.onLine === false ? "离线 · 仅本机" : "同步失败 · 稍后重试");
@@ -816,11 +1118,17 @@ import { site } from "../../data/content";
     }
 
     function init() {
-      $("f-progress").addEventListener("input", onEdit);
-      $("f-blockers").addEventListener("input", onEdit);
-      $("f-next").addEventListener("input", onEdit);
-      $("f-reported").addEventListener("change", onEdit);
+      for (const id of ["f-progress", "f-blockers", "f-next"]) {
+        const el = $(id);
+        el.addEventListener("input", onEdit);
+        el.addEventListener("paste", onPaste);
+        el.addEventListener("blur", () => {
+          normalizeField(el);
+          onEdit();
+        });
+      }
       $("btn-migrate").addEventListener("click", migrateOldToken);
+      $("ppt-input").addEventListener("change", onPptPicked);
       window.addEventListener("online", () => {
         if (state.ready && state.dirty && !state.pushing) schedulePush(300);
       });

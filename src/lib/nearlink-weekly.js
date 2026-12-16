@@ -2,6 +2,8 @@
 
 export const PBKDF2_ITERATIONS = 210000;
 const AAD = "sherling-nearlink-weekly:v1";
+const FILE_AAD = "sherling-nearlink-weekly-file:v1";
+export const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -79,8 +81,75 @@ export async function openEnvelope(envelope, key) {
   return JSON.parse(decoder.decode(plain));
 }
 
+// 附件用随机密钥单独加密；密钥、文件名、路径都保存在已加密的周报状态里。
+export async function sealAttachment(bytes) {
+  const rawKey = randomBytes(32);
+  const iv = randomBytes(12);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    rawKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"],
+  );
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: encoder.encode(FILE_AAD) },
+    key,
+    bytes,
+  );
+  return {
+    key: toBase64(rawKey),
+    iv: toBase64(iv),
+    bytes: new Uint8Array(ciphertext),
+  };
+}
+
+export async function openAttachment(bytes, attachment) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    fromBase64(attachment.key),
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"],
+  );
+  const plain = await crypto.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: fromBase64(attachment.iv),
+      additionalData: encoder.encode(FILE_AAD),
+    },
+    key,
+    bytes,
+  );
+  return new Uint8Array(plain);
+}
+
+function normalizeAttachment(value) {
+  if (!value || typeof value !== "object") return null;
+  const name = String(value.name || "");
+  const path = String(value.path || "");
+  const key = String(value.key || "");
+  const iv = String(value.iv || "");
+  if (!name || !path || !key || !iv) return null;
+  return {
+    name,
+    path,
+    size: Number(value.size) || 0,
+    key,
+    iv,
+    uploadedAt: Number(value.uploadedAt) || 0,
+  };
+}
+
 function blankEntry() {
-  return { progress: "", blockers: "", next: "", reported: false, updatedAt: 0 };
+  return {
+    progress: "",
+    blockers: "",
+    next: "",
+    reported: false,
+    attachment: null,
+    updatedAt: 0,
+  };
 }
 
 export function normalizeState(raw) {
@@ -95,6 +164,7 @@ export function normalizeState(raw) {
       blockers: String(value.blockers || ""),
       next: String(value.next || ""),
       reported: !!value.reported,
+      attachment: normalizeAttachment(value.attachment),
       updatedAt: Number(value.updatedAt) || 0,
     };
   }
