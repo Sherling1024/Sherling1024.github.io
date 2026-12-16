@@ -7,7 +7,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <Editorial
   title={`计划 · 总览 | ${site.title}`}
-  description="两份学习计划：嵌入式 Linux 七天入门、佛山家教初三数学提分。"
+  description="学习计划与每周任务：嵌入式 Linux 七天入门、佛山家教初三数学提分、每周三 FWM 老师组会。"
   kind="custom"
   wide
   flush
@@ -40,6 +40,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           <span class="parrow">进入 →</span>
         </a>
       </li>
+      <li class="pitem">
+        <a class="prow" href={`${base}/plan/nearlink-weekly/`} data-needs-token="1">
+          <span class="pidx">03</span>
+          <span class="pmain">
+            <span class="pmeta">每周三 15:00 / 15:30 · 约 40 分钟 · 我的部分 5 分钟</span>
+            <span class="ptitle">组会：星闪研究进度汇报（FWM 老师）</span>
+            <span class="pdesc">每周当面向 FWM 老师同步星闪与 TPUNB 研究进展，5 分钟讲清本周进展与卡点。</span>
+          </span>
+          <span class="parrow">进入 →</span>
+        </a>
+      </li>
     </ol>
 
   </div>
@@ -51,7 +62,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     .plist { list-style: none; margin: 0; padding: 0; }
     .pitem { border-top: 1px solid var(--line); }
     .prow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: clamp(18px, 3vw, 44px); align-items: start; padding: 30px 0 32px; text-decoration: none; color: inherit; }
-    .prow:hover .ptitle { color: var(--accent); }
+    a.prow:hover .ptitle { color: var(--accent); }
     .pidx { font-family: var(--serif); font-size: 0.92rem; letter-spacing: 0.08em; color: var(--muted); padding-top: 6px; }
     .pmain { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .pmeta { font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }

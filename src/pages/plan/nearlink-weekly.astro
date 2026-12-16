@@ -1,0 +1,844 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import { site } from "../../data/content";
+---
+
+<Editorial
+  title={`星闪研究周报 | ${site.title}`}
+  description="每周三 FWM 老师组会：5 分钟星闪研究进度汇报。"
+  kind="custom"
+  wide
+  active="plan"
+>
+  <div class="nl">
+    <p class="nl-kicker">FWM 老师 · 每周三</p>
+    <h1 class="nl-title">星闪研究周报</h1>
+    <p class="nl-meta">15:00 或 15:30 · 约 40 分钟 · 我的部分约 5 分钟</p>
+    <p class="nl-status" id="status">读取中…</p>
+
+    <section class="nl-gate" id="gate" hidden>
+      <h2 class="nl-gate-title" id="gate-title"></h2>
+      <p class="nl-gate-text" id="gate-text"></p>
+      <p class="nl-gate-link"><a href="/settings/">设置 token →</a></p>
+      <details class="nl-migrate" id="migrate" hidden>
+        <summary>刚换过 token？用旧 token 迁移</summary>
+        <div class="row">
+          <input id="old-token" type="password" placeholder="旧 token" autocomplete="off" />
+          <button id="btn-migrate" type="button">迁移</button>
+        </div>
+        <p class="nl-status" id="migrate-msg"></p>
+      </details>
+    </section>
+
+    <div id="app" hidden>
+      <section class="nl-block">
+        <h2>5 分钟骨架</h2>
+        <ul class="nl-skeleton">
+          <li><span class="nl-min">2 分钟</span><span class="nl-skel-body"><b>本周进展</b>一件主进展，带上关键数字。</span></li>
+          <li><span class="nl-min">2 分钟</span><span class="nl-skel-body"><b>卡点与请老师拍板</b>一个具体问题，加上你的倾向。</span></li>
+          <li><span class="nl-min">1 分钟</span><span class="nl-skel-body"><b>下周计划</b>一到两件可验证的产出。</span></li>
+        </ul>
+      </section>
+
+      <section class="nl-block">
+        <h2 id="week-title"></h2>
+        <label class="nl-field">
+          <span>本周进展</span>
+          <textarea id="f-progress" rows="3" placeholder="一件主进展 + 关键数字"></textarea>
+        </label>
+        <label class="nl-field">
+          <span>卡点与请老师拍板</span>
+          <textarea id="f-blockers" rows="3" placeholder="具体问题 + 我的倾向"></textarea>
+        </label>
+        <label class="nl-field">
+          <span>下周计划</span>
+          <textarea id="f-next" rows="3" placeholder="1–2 件可验证的产出"></textarea>
+        </label>
+        <label class="nl-check">
+          <input type="checkbox" id="f-reported" />
+          已向老师汇报
+        </label>
+      </section>
+
+      <section class="nl-block" id="history-block" hidden>
+        <h2>过往记录</h2>
+        <div id="history"></div>
+      </section>
+    </div>
+  </div>
+
+  <style is:global>
+    .nl { max-width: 48em; padding: 30px 0 12px; }
+    .nl [hidden] { display: none !important; }
+    .nl .nl-kicker {
+      font-family: var(--sans);
+      font-size: 0.74rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .nl .nl-title {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 4vw, 2.7rem);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+    .nl .nl-meta {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+      margin: 0 0 22px;
+    }
+    .nl .nl-status {
+      min-height: 1.3em;
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+    .nl .nl-block {
+      border-top: 1px solid var(--line);
+      padding: 22px 0 26px;
+    }
+    .nl .nl-block h2 {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .nl .nl-gate {
+      border-top: 1px solid var(--line);
+      padding: 26px 0 14px;
+      max-width: 34em;
+    }
+    .nl .nl-gate-title {
+      font-family: var(--serif);
+      font-size: 1.2rem;
+      font-weight: 500;
+      margin: 0 0 10px;
+    }
+    .nl .nl-gate-text {
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      line-height: 1.8;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+    .nl .nl-gate-link { margin: 0 0 12px; }
+    .nl .nl-gate-link a {
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      color: var(--accent);
+    }
+    .nl .nl-migrate {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+    .nl .nl-migrate summary { cursor: pointer; }
+    .nl .nl-migrate .row { display: flex; gap: 10px; margin-top: 10px; }
+    .nl .nl-migrate input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      background: #fffdf7;
+      font: inherit;
+      font-size: 0.85rem;
+      color: var(--ink);
+    }
+    .nl .nl-migrate button {
+      appearance: none;
+      border: 0;
+      background: none;
+      padding: 2px 0;
+      font: inherit;
+      font-size: 0.82rem;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .nl .nl-migrate button:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .nl .nl-migrate button:disabled { color: var(--muted); }
+
+    .nl .nl-skeleton { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .nl .nl-skeleton li {
+      display: grid;
+      grid-template-columns: 3.2em minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: #33302b;
+    }
+    .nl .nl-min {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .nl .nl-skel-body { display: block; }
+    .nl .nl-skel-body b { font-weight: 500; margin-right: 0.45em; }
+
+    .nl .nl-field { display: block; margin: 0 0 16px; }
+    .nl .nl-field > span {
+      display: block;
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+    .nl .nl-field textarea {
+      width: 100%;
+      min-height: 78px;
+      resize: vertical;
+      padding: 10px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: #fffdf7;
+      font: inherit;
+      font-size: 0.94rem;
+      line-height: 1.75;
+      color: var(--ink);
+    }
+    .nl .nl-field textarea::placeholder { color: #a39d92; }
+    .nl .nl-field textarea:focus { outline: none; border-color: var(--accent); }
+    .nl .nl-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nl .nl-check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+    .nl .nl-rec { padding: 16px 0 18px; border-top: 1px dashed var(--rule); }
+    .nl .nl-rec:first-child { border-top: 0; padding-top: 0; }
+    .nl .nl-rec-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 8px; }
+    .nl .nl-rec time {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .nl .nl-rec-done {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .nl .nl-rec-field { margin: 0 0 10px; }
+    .nl .nl-rec-field b {
+      display: block;
+      font-family: var(--sans);
+      font-size: 0.74rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .nl .nl-rec-field p {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.75;
+      color: #33302b;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 640px) {
+      .nl { padding-top: 10px; }
+      .nl .nl-skeleton li { grid-template-columns: 2.9em minmax(0, 1fr); }
+    }
+  </style>
+
+  <script>
+    import {
+      PBKDF2_ITERATIONS,
+      deriveKey,
+      sealState,
+      openEnvelope,
+      normalizeState,
+      mergeStates,
+      dateKey,
+      weekKey,
+      formatMeetingDate,
+      randomBytes,
+      toBase64,
+      fromBase64,
+    } from "../../lib/nearlink-weekly.js";
+
+    const TOKEN_KEY = "sherling_gh_token";
+    const LOCAL_KEY = "sherling-plan-nearlink-weekly-v1";
+    const REPO = "Sherling1024/Sherling1024.github.io";
+    const FILE = "plan-state/nearlink-weekly.json";
+    const API = "https://api.github.com/repos/" + REPO + "/contents/" + FILE;
+    const USER_API = "https://api.github.com/user";
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const keyCache = new Map();
+
+    const state = {
+      token: "",
+      key: null,
+      salt: "",
+      iter: PBKDF2_ITERATIONS,
+      data: { entries: {} },
+      sha: null,
+      dirty: false,
+      current: "",
+      syncedAt: null,
+      ready: false,
+      online: true,
+      pushing: false,
+      pending: false,
+      loading: false,
+      pendingRemote: null,
+      pendingLocal: null,
+    };
+
+    let localTimer = null;
+    let pushTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    const token = () => (localStorage.getItem(TOKEN_KEY) || "").trim();
+
+    function setStatus(text) {
+      const el = $("status");
+      if (el) el.textContent = text || "";
+    }
+
+    function hhmm(ts) {
+      return new Date(ts).toLocaleTimeString("zh-CN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      });
+    }
+
+    function ghFetch(method, url, body, tok) {
+      const headers = {
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      };
+      if (tok) headers.Authorization = "Bearer " + tok;
+      if (body) headers["Content-Type"] = "application/json";
+      return fetch(url, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        cache: "no-store",
+      });
+    }
+
+    async function deriveCached(tok, salt, iter) {
+      const cacheKey = tok + "|" + salt + "|" + iter;
+      if (keyCache.has(cacheKey)) return keyCache.get(cacheKey);
+      const key = await deriveKey(tok, salt, iter);
+      keyCache.set(cacheKey, key);
+      return key;
+    }
+
+    async function decryptRemote(tok, envelope) {
+      const iter = Number(envelope.iter) || PBKDF2_ITERATIONS;
+      const key = await deriveCached(tok, envelope.salt, iter);
+      const data = normalizeState(await openEnvelope(envelope, key));
+      return { key, salt: envelope.salt, iter, data };
+    }
+
+    async function readLocal(tok) {
+      let raw;
+      try {
+        raw = localStorage.getItem(LOCAL_KEY);
+      } catch {
+        return null;
+      }
+      if (!raw) return null;
+      let envelope;
+      try {
+        envelope = JSON.parse(raw);
+      } catch {
+        return null;
+      }
+      if (!envelope || !envelope.salt || !envelope.iv || !envelope.ct) return null;
+      const iter = Number(envelope.iter) || PBKDF2_ITERATIONS;
+      try {
+        const key = await deriveCached(tok, envelope.salt, iter);
+        const data = normalizeState(await openEnvelope(envelope, key));
+        return {
+          key,
+          salt: envelope.salt,
+          iter,
+          data,
+          dirty: !!envelope.dirty,
+          savedAt: Number(envelope.savedAt) || 0,
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    async function saveLocalNow() {
+      if (!state.key || !state.salt || !state.data) return;
+      try {
+        const envelope = await sealState(state.data, state.key, state.salt, state.iter);
+        localStorage.setItem(
+          LOCAL_KEY,
+          JSON.stringify({ ...envelope, dirty: !!state.dirty, savedAt: Date.now() }),
+        );
+      } catch {
+        // 本机缓存写不进时仍可继续在线同步。
+      }
+    }
+
+    async function fetchRemote(tok) {
+      let res;
+      try {
+        res = await ghFetch("GET", API + "?ref=main&t=" + Date.now(), null, tok);
+      } catch {
+        return { status: 0 };
+      }
+      if (res.status === 404) return { status: 404 };
+      if (!res.ok) return { status: res.status };
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        return { status: 500 };
+      }
+      let envelope;
+      try {
+        envelope = JSON.parse(decoder.decode(fromBase64(json.content)));
+      } catch {
+        return { status: 500 };
+      }
+      if (!envelope || !envelope.salt || !envelope.ct) return { status: 500 };
+      return { status: 200, sha: json.sha, envelope };
+    }
+
+    async function validateToken(tok) {
+      try {
+        const res = await ghFetch("GET", USER_API, null, tok);
+        return res.status;
+      } catch {
+        return 0;
+      }
+    }
+
+    function hasContent(data) {
+      return Object.values(data.entries).some(
+        (e) => e.progress || e.blockers || e.next || e.reported,
+      );
+    }
+
+    function ensureEntry(key) {
+      let entry = state.data.entries[key];
+      if (!entry) {
+        entry = state.data.entries[key] = {
+          progress: "",
+          blockers: "",
+          next: "",
+          reported: false,
+          updatedAt: 0,
+        };
+      }
+      return entry;
+    }
+
+    function renderForm() {
+      const cur = state.current;
+      const entry = state.data.entries[cur] || {};
+      $("week-title").textContent =
+        (cur === dateKey(new Date()) ? "今天 · " : "下次组会 · ") + formatMeetingDate(cur);
+      $("f-progress").value = entry.progress || "";
+      $("f-blockers").value = entry.blockers || "";
+      $("f-next").value = entry.next || "";
+      $("f-reported").checked = !!entry.reported;
+    }
+
+    function addRecordField(parent, label, value) {
+      if (!value) return;
+      const wrap = document.createElement("div");
+      wrap.className = "nl-rec-field";
+      const title = document.createElement("b");
+      title.textContent = label;
+      const text = document.createElement("p");
+      text.textContent = value;
+      wrap.append(title, text);
+      parent.append(wrap);
+    }
+
+    function renderHistory() {
+      const cur = state.current;
+      const keys = Object.keys(state.data.entries)
+        .filter((key) => key !== cur)
+        .sort()
+        .reverse()
+        .filter((key) => {
+          const e = state.data.entries[key];
+          return e.progress || e.blockers || e.next || e.reported;
+        });
+      $("history-block").hidden = keys.length === 0;
+      const host = $("history");
+      host.replaceChildren();
+      for (const key of keys) {
+        const entry = state.data.entries[key];
+        const article = document.createElement("article");
+        article.className = "nl-rec";
+        const head = document.createElement("header");
+        head.className = "nl-rec-head";
+        const time = document.createElement("time");
+        time.textContent = formatMeetingDate(key);
+        head.append(time);
+        if (entry.reported) {
+          const done = document.createElement("span");
+          done.className = "nl-rec-done";
+          done.textContent = "已汇报";
+          head.append(done);
+        }
+        article.append(head);
+        addRecordField(article, "本周进展", entry.progress);
+        addRecordField(article, "卡点与请老师拍板", entry.blockers);
+        addRecordField(article, "下周计划", entry.next);
+        host.append(article);
+      }
+    }
+
+    function showGate(title, text) {
+      state.ready = false;
+      $("app").hidden = true;
+      $("gate").hidden = false;
+      $("gate-title").textContent = title;
+      $("gate-text").textContent = text;
+      $("migrate").hidden = true;
+      setStatus("");
+    }
+
+    function hideGate() {
+      $("gate").hidden = true;
+    }
+
+    function showMigrate(remote, local) {
+      state.pendingRemote = remote;
+      state.pendingLocal = local;
+      $("migrate").hidden = false;
+      $("migrate-msg").textContent = "";
+      $("old-token").value = "";
+    }
+
+    function finishUnlock(online) {
+      state.ready = true;
+      state.online = online;
+      state.current = weekKey(new Date());
+      hideGate();
+      $("app").hidden = false;
+      renderForm();
+      renderHistory();
+      setStatus(state.dirty ? (online ? "待同步…" : "离线 · 仅本机") : "");
+      saveLocalNow();
+    }
+
+    function onEdit() {
+      if (!state.ready) return;
+      const entry = ensureEntry(state.current);
+      entry.progress = $("f-progress").value;
+      entry.blockers = $("f-blockers").value;
+      entry.next = $("f-next").value;
+      entry.reported = $("f-reported").checked;
+      entry.updatedAt = Date.now();
+      state.dirty = true;
+      state.syncedAt = null;
+      setStatus("待同步…");
+      clearTimeout(localTimer);
+      localTimer = setTimeout(saveLocalNow, 350);
+      schedulePush();
+    }
+
+    function schedulePush(delay = 2200) {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(pushNow, delay);
+    }
+
+    async function putRemote(envelope) {
+      const body = {
+        message: "update nearlink weekly",
+        content: toBase64(encoder.encode(JSON.stringify(envelope))),
+      };
+      if (state.sha) body.sha = state.sha;
+      return ghFetch("PUT", API, body, state.token);
+    }
+
+    async function pushNow() {
+      if (!state.ready || !state.dirty || !state.token || !state.key) return;
+      if (state.pushing) {
+        state.pending = true;
+        return;
+      }
+      state.pushing = true;
+      state.pending = false;
+      setStatus("同步中…");
+      try {
+        let res = await putRemote(
+          await sealState(state.data, state.key, state.salt, state.iter),
+        );
+        if (res.status === 409 || res.status === 422) {
+          const remote = await fetchRemote(state.token);
+          if (remote.status === 200) {
+            let merged = null;
+            try {
+              merged = await decryptRemote(state.token, remote.envelope);
+            } catch {
+              merged = null;
+            }
+            if (merged) {
+              state.data = mergeStates(state.data, merged.data);
+              state.sha = remote.sha;
+              renderForm();
+              renderHistory();
+              res = await putRemote(
+                await sealState(state.data, state.key, state.salt, state.iter),
+              );
+            }
+          }
+        }
+        if (res.status === 401 || res.status === 403) {
+          setStatus("同步失败 · token 失效");
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const json = await res.json().catch(() => null);
+        if (json && json.content && json.content.sha) state.sha = json.content.sha;
+        state.dirty = false;
+        state.syncedAt = Date.now();
+        setStatus("已同步 " + hhmm(state.syncedAt));
+        await saveLocalNow();
+      } catch {
+        setStatus(navigator.onLine === false ? "离线 · 仅本机" : "同步失败 · 稍后重试");
+      } finally {
+        state.pushing = false;
+        if (state.pending) {
+          state.pending = false;
+          schedulePush(800);
+        }
+      }
+    }
+
+    async function migrateOldToken() {
+      const oldToken = $("old-token").value.trim();
+      const msg = $("migrate-msg");
+      if (!oldToken) {
+        msg.textContent = "先粘贴旧 token";
+        return;
+      }
+      if (!state.pendingRemote) return;
+      const button = $("btn-migrate");
+      button.disabled = true;
+      msg.textContent = "验证中…";
+      try {
+        const remote = state.pendingRemote;
+        let result;
+        try {
+          result = await decryptRemote(oldToken, remote.envelope);
+        } catch {
+          msg.textContent = "旧 token 也无法解密。";
+          return;
+        }
+        let merged = result.data;
+        try {
+          const local = await readLocal(oldToken);
+          if (local && local.dirty) merged = mergeStates(local.data, merged);
+        } catch {
+          // 忽略本机缓存
+        }
+        const salt = toBase64(randomBytes(16));
+        const iter = PBKDF2_ITERATIONS;
+        const key = await deriveCached(state.token, salt, iter);
+        state.key = key;
+        state.salt = salt;
+        state.iter = iter;
+        state.data = normalizeState(merged);
+        state.sha = remote.sha;
+        state.dirty = true;
+        state.syncedAt = null;
+        state.online = true;
+        state.ready = true;
+        state.current = weekKey(new Date());
+        hideGate();
+        $("app").hidden = false;
+        renderForm();
+        renderHistory();
+        setStatus("重新加密并上传中…");
+        await saveLocalNow();
+        await pushNow();
+        if (state.dirty) setStatus("上传失败 · 内容暂存在本机");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function boot() {
+      if (state.loading) return;
+      state.loading = true;
+      state.ready = false;
+      state.pending = false;
+      state.pendingRemote = null;
+      state.pendingLocal = null;
+      clearTimeout(pushTimer);
+      clearTimeout(localTimer);
+      $("app").hidden = true;
+      $("gate").hidden = true;
+      setStatus("读取中…");
+      try {
+        const tok = token();
+        if (!tok) {
+          showGate("需要 GitHub token", "去设置页粘贴 token，回来就能读取和保存。");
+          if (window.SherlingAuth) window.SherlingAuth.goSettings();
+          return;
+        }
+        if (!(window.crypto && window.crypto.subtle)) {
+          showGate("需要 HTTPS", "这页的加密只在 HTTPS 或 localhost 下可用。");
+          return;
+        }
+        state.token = tok;
+        const local = await readLocal(tok);
+        const validation = await validateToken(tok);
+        if (validation === 401) {
+          showGate("token 无效或已过期", "去设置页更新后再回来。");
+          if (window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
+          return;
+        }
+        let online = validation !== 0;
+        let remote = null;
+        if (online) {
+          const result = await fetchRemote(tok);
+          if (result.status === 404) {
+            remote = null;
+          } else if (result.status === 200) {
+            remote = result;
+          } else if (result.status === 401) {
+            showGate("token 无效或已过期", "去设置页更新后再回来。");
+            if (window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
+            return;
+          } else if (result.status === 0 || result.status === 403 || result.status >= 500) {
+            online = false;
+          } else {
+            showGate("读取失败", "GitHub 返回 HTTP " + result.status + "。");
+            return;
+          }
+        }
+
+        if (remote) {
+          let result = null;
+          try {
+            result = await decryptRemote(tok, remote.envelope);
+          } catch {
+            result = null;
+          }
+          if (result) {
+            state.key = result.key;
+            state.salt = result.salt;
+            state.iter = result.iter;
+            state.sha = remote.sha;
+            state.data = result.data;
+            if (local && local.dirty) {
+              const merged = mergeStates(local.data, state.data);
+              if (JSON.stringify(merged) !== JSON.stringify(state.data)) {
+                state.data = merged;
+                state.dirty = true;
+              }
+            }
+            finishUnlock(online);
+            if (state.dirty) pushNow();
+            return;
+          }
+          if (local && local.dirty) {
+            state.key = local.key;
+            state.salt = local.salt;
+            state.iter = local.iter;
+            state.data = local.data;
+            state.sha = remote.sha;
+            state.dirty = true;
+            finishUnlock(online);
+            pushNow();
+            return;
+          }
+          showGate(
+            "解密失败",
+            "这个 token 不是加密时的那个。换过 token 就展开下面，用旧 token 重新加密。",
+          );
+          showMigrate(remote, local);
+          return;
+        }
+
+        if (local) {
+          state.key = local.key;
+          state.salt = local.salt;
+          state.iter = local.iter;
+          state.data = local.data;
+          state.sha = null;
+          state.dirty = local.dirty;
+          if (online && !state.dirty && hasContent(state.data)) state.dirty = true;
+          finishUnlock(online);
+          if (state.dirty) pushNow();
+          return;
+        }
+        if (online) {
+          state.salt = toBase64(randomBytes(16));
+          state.iter = PBKDF2_ITERATIONS;
+          state.key = await deriveCached(tok, state.salt, state.iter);
+          state.data = { entries: {} };
+          state.sha = null;
+          state.dirty = false;
+          finishUnlock(true);
+          return;
+        }
+        showGate("读取失败", "网络不可用，本机也没有缓存。");
+      } catch (err) {
+        console.error(err);
+        showGate("读取失败", "网络或数据异常，稍后再试。");
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    function init() {
+      $("f-progress").addEventListener("input", onEdit);
+      $("f-blockers").addEventListener("input", onEdit);
+      $("f-next").addEventListener("input", onEdit);
+      $("f-reported").addEventListener("change", onEdit);
+      $("btn-migrate").addEventListener("click", migrateOldToken);
+      window.addEventListener("online", () => {
+        if (state.ready && state.dirty && !state.pushing) schedulePush(300);
+      });
+      window.addEventListener("focus", () => {
+        if (state.loading) return;
+        const tok = token();
+        if (tok !== state.token) boot();
+      });
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) boot();
+      });
+      boot();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
+    }
+  </script>
+</Editorial>

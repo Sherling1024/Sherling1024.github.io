@@ -1,0 +1,93 @@
+---
+// Shared GitHub-token gate: toast + 1s redirect to the settings page.
+// Included in <head> of pages so window.SherlingAuth exists before page scripts run.
+---
+<script is:inline>
+  (() => {
+    if (window.SherlingAuth) return;
+
+    const TOKEN_KEY = "sherling_gh_token";
+    const DEFAULT_MSG = "您还未设置Github Token哦，先去设置一下吧。1秒后自动弹至设置页";
+    let redirecting = false;
+
+    const readToken = () => {
+      try { return (localStorage.getItem(TOKEN_KEY) || "").trim(); } catch { return ""; }
+    };
+
+    function showToast(message) {
+      let el = document.getElementById("sh-token-toast");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "sh-token-toast";
+        el.className = "sh-token-toast";
+        el.setAttribute("role", "status");
+        el.setAttribute("aria-live", "polite");
+        (document.body || document.documentElement).appendChild(el);
+      }
+      el.textContent = message || DEFAULT_MSG;
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+    }
+
+    function goSettings(message, target) {
+      if (redirecting) return;
+      if (location.pathname.startsWith("/settings")) {
+        const input = document.getElementById("token");
+        if (input) input.focus();
+        showToast(message || "您还未设置Github Token哦，请先在下方填写并保存");
+        return;
+      }
+      redirecting = true;
+      showToast(message);
+      const next = target || (location.pathname + location.search + location.hash);
+      setTimeout(() => {
+        location.href = "/settings/?next=" + encodeURIComponent(next) + "#token";
+      }, 1000);
+    }
+
+    function needToken(message) {
+      if (readToken()) return false;
+      goSettings(message);
+      return true;
+    }
+
+    window.SherlingAuth = { TOKEN_KEY, token: readToken, needToken, goSettings, showToast };
+
+    document.addEventListener("click", (event) => {
+      const link = event.target && event.target.closest ? event.target.closest("a[data-needs-token]") : null;
+      if (!link) return;
+      if (!readToken()) {
+        event.preventDefault();
+        goSettings(undefined, link.pathname + link.search + link.hash);
+      }
+    }, true);
+  })();
+</script>
+
+<style is:global>
+  .sh-token-toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translate(-50%, -16px);
+    z-index: 99999;
+    max-width: calc(100vw - 28px);
+    padding: 12px 18px;
+    border-radius: 8px;
+    background: #1f1b16;
+    color: #fbf7ee;
+    font-family: var(--sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    text-align: center;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .sh-token-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) {
+    .sh-token-toast { transition: none; }
+  }
+</style>

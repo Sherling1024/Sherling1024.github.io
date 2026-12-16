@@ -129,7 +129,10 @@ const items = ((data.items || []) as Thought[])
     };
     const mutate = async (fn, message) => {
       const token = tok();
-      if (!token) throw new Error("还没有 token，先去「设置」连接。");
+      if (!token) {
+        if (window.SherlingAuth) window.SherlingAuth.needToken();
+        throw new Error("请先设置 GitHub token");
+      }
       for (let attempt = 0; attempt < 2; attempt++) {
         const { sha, obj } = await readFile(token);
         obj.items = Array.isArray(obj.items) ? obj.items : [];
@@ -152,13 +155,22 @@ const items = ((data.items || []) as Thought[])
     };
 
     toggle.addEventListener("click", () => {
+      if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
       if (mode) setMode(null);
       form.hidden = !form.hidden;
       if (!form.hidden) { text.focus(); say(""); }
     });
     cancel.addEventListener("click", () => { form.hidden = true; say(""); });
-    btnEdit.addEventListener("click", () => { if (editState) return; setMode("edit"); });
-    btnDel.addEventListener("click", () => { if (editState) return; setMode("del"); });
+    btnEdit.addEventListener("click", () => {
+      if (editState) return;
+      if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+      setMode("edit");
+    });
+    btnDel.addEventListener("click", () => {
+      if (editState) return;
+      if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+      setMode("del");
+    });
 
     const cancelEdit = () => {
       if (!editState) return;
@@ -263,8 +275,9 @@ const items = ((data.items || []) as Thought[])
     pub.addEventListener("click", async () => {
       const val = text.value.trim();
       if (!val) { say("先写点内容。", "err"); return; }
+      if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
       const token = tok();
-      if (!token) { say("还没有 token，先去「设置」连接。", "err"); return; }
+      if (!token) { say("请先到「设置」连接 GitHub。", "err"); return; }
       pub.disabled = true;
       say("发布中…");
       try {

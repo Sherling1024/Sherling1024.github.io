@@ -6,6 +6,7 @@ import ver from "../data/version.json";
 <Editorial kind="custom" heading="设置" wide>
   <section class="set-card">
     <h2>GitHub token</h2>
+    <p class="small" id="next-hint" hidden>保存 token 后会自动返回你刚才的页面。</p>
 
     <div class="set-view" id="view" hidden>
       <code id="masked" class="masked">••••••••</code>
@@ -37,13 +38,15 @@ import ver from "../data/version.json";
   </section>
 
   <p class="set-note">版本 <b>v{ver.version}</b> · <a href="https://github.com/Sherling1024/Sherling1024.github.io/blob/main/VERSIONS.md" target="_blank" rel="noopener">VERSIONS.md</a></p>
-  <p class="set-note">计划页同步写入公开仓库的 <code>plan-state/embedded-linux-7days.json</code>。</p>
+  <p class="set-note">计划页同步写入公开仓库的 <code>plan-state/embedded-linux-7days.json</code>；组会周报以密文写入 <code>plan-state/nearlink-weekly.json</code>，用它解密。</p>
 </Editorial>
 
 <script is:inline>
   (() => {
     const TOKEN_KEY = "sherling_gh_token";
     const API = "https://api.github.com";
+    const rawNext = new URLSearchParams(location.search).get("next") || "";
+    const returnTo = rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/settings") ? rawNext : "";
 
     const $ = (id) => document.getElementById(id);
     const msg = (text, kind) => {
@@ -103,7 +106,8 @@ import ver from "../data/version.json";
         localStorage.setItem(TOKEN_KEY, t);
         $("token").value = "";
         await refreshStatus();
-        msg("已保存，@" + u.login + " 可用。", "good");
+        msg("已保存，@" + u.login + " 可用。" + (returnTo ? "正在返回刚才的页面…" : ""), "good");
+        if (returnTo) setTimeout(() => { location.href = returnTo; }, 700);
       } catch (e) {
         msg("保存失败：" + e.message, "bad");
       } finally {
@@ -140,6 +144,14 @@ import ver from "../data/version.json";
       msg("token 已清除", "muted");
     });
 
+    if (returnTo) {
+      const hint = $("next-hint");
+      if (hint) hint.hidden = false;
+    }
+    if (!token() && (returnTo || location.hash === "#token")) {
+      const input = $("token");
+      if (input) requestAnimationFrame(() => input.focus());
+    }
     refreshStatus();
   })();
 </script>

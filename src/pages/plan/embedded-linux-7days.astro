@@ -1,5 +1,6 @@
 ---
 import { site } from "../../data/content";
+import TokenGate from "../../components/TokenGate.astro";
 
 const days = [
   {
@@ -233,6 +234,7 @@ const faqs = [
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbf9f4'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' font-family='Georgia,serif' fill='%231a1a1a'%3ES%3C/text%3E%3C/svg%3E"
     />
+    <TokenGate />
   </head>
   <body>
     <div class="wrap">
@@ -244,7 +246,7 @@ const faqs = [
           <a href="/trips/">旅行</a>
           <a href="/writings/">文章</a>
           <a href="/about/">关于</a>
-          <a href="/write/">写</a>
+          <a href="/write/" data-needs-token="1">写</a>
         </nav>
       </header>
 
@@ -776,18 +778,15 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
 
         async function openNote(day, text) {
           if (!drawer) return;
+          if (!tok()) {
+            if (window.SherlingAuth) window.SherlingAuth.needToken();
+            return;
+          }
           drawerState = { day, text, slug: safeName(text), sha: null };
           drawer.hidden = false;
           document.documentElement.style.overflow = "hidden";
           drawerTitleEl.textContent = text;
           const saveBtn = drawer.querySelector(".drawer-save");
-          if (!tok()) {
-            sayDrawer("未连接 GitHub，先到「设置」连接");
-            drawerArea.value = "";
-            drawerArea.readOnly = true;
-            if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "先连接 GitHub"; }
-            return;
-          }
           drawerArea.readOnly = false;
           if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "保存"; }
           drawerArea.value = "";
@@ -818,7 +817,7 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
           drawer.addEventListener("click", (e) => { if (e.target === drawer) closeNote(); });
           drawer.querySelector(".drawer-save").addEventListener("click", async (e) => {
             if (!drawerState || drawerArea.readOnly) return;
-            if (!tok()) { sayDrawer("未连接 GitHub，先到「设置」连接"); return; }
+            if (!tok()) { if (window.SherlingAuth) window.SherlingAuth.needToken(); return; }
             const btn = e.currentTarget;
             btn.disabled = true;
             sayDrawer("保存中…");

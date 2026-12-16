@@ -517,11 +517,15 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         capStop(el);
         if (text === before) return;
         if (!text) { el.textContent = before; return; }
+        const t = tripToken();
+        if (!t) {
+          el.textContent = before;
+          if (window.SherlingAuth) window.SherlingAuth.needToken();
+          return;
+        }
         const key = el.dataset.key;
         localTripLabels[key] = text;
         el.dataset.before = text;
-        const t = tripToken();
-        if (!t) { capSaveLocal(el); return; }
         if (capSaving) return;
         capSaving = true;
         el.classList.add("saving");
@@ -558,6 +562,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       };
       const capStart = (el) => {
         if (capEdit === el) return;
+        if (!tripToken()) { if (window.SherlingAuth) window.SherlingAuth.needToken(); return; }
         if (capEdit) capCommit(capEdit);
         capEdit = el;
         el.contentEditable = "true";

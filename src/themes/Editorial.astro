@@ -1,6 +1,7 @@
 ---
 import { site, posts, now, type Post } from "../data/content";
 import ContactLinks from "../components/ContactLinks.astro";
+import TokenGate from "../components/TokenGate.astro";
 
 interface Props {
   kind: "home" | "about" | "list" | "post" | "custom";
@@ -63,13 +64,14 @@ const pageTitle =
     <meta name="twitter:image" content={ogImage} />
     <link rel="alternate" type="application/rss+xml" title={site.name} href={new URL("/rss.xml", Astro.site).href} />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbf9f4'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' font-family='Georgia,serif' fill='%231a1a1a'%3ES%3C/text%3E%3C/svg%3E" />
+    <TokenGate />
   </head>
   <body class={bodyClass || undefined}>
     <div class="wrap">
       <header class="site-head">
         <a class="brand" href={`${base}/`}>{site.name}</a>
         <nav>
-          {navItems.map((n) => <a href={n.href} class={isNavOn(n.href) ? "on" : undefined}>{n.label}</a>)}
+          {navItems.map((n) => <a href={n.href} class={isNavOn(n.href) ? "on" : undefined} data-needs-token={n.href.includes("/write/") ? "1" : undefined}>{n.label}</a>)}
         </nav>
       </header>
 
@@ -235,7 +237,7 @@ const pageTitle =
       if (text === before) { say(""); return; }
       if (!text) { el.textContent = before; say("不能为空", true); return; }
       const t = token();
-      if (!t) { el.textContent = before; say("先到「设置」里连接一次", true); return; }
+      if (!t) { el.textContent = before; if (window.SherlingAuth) window.SherlingAuth.needToken(); else say("先到「设置」里连接一次", true); return; }
       if (saving) { el.textContent = before; say("上一次还没保存完", true); return; }
       saving = true;
       el.classList.add("saving");
@@ -280,7 +282,12 @@ const pageTitle =
 
     line.querySelectorAll(".now-text").forEach((el) => {
       el.dataset.before = el.textContent;
-      el.addEventListener("click", (ev) => { ev.preventDefault(); startEdit(el); });
+      el.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+        if (!token()) { say("先到「设置」里连接一次", true); return; }
+        startEdit(el);
+      });
       el.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter") { ev.preventDefault(); el.blur(); }
         else if (ev.key === "Escape") { el.textContent = el.dataset.before || ""; stopEdit(el); }

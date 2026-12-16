@@ -1,5 +1,6 @@
 ---
 import { site } from "../data/content";
+import TokenGate from "../components/TokenGate.astro";
 
 const OWNER = "Sherling1024";
 const REPO = "Sherling1024.github.io";
@@ -14,6 +15,7 @@ const BRANCH = "main";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>写 · {site.name}</title>
     <meta name="robots" content="noindex" />
+    <TokenGate />
   </head>
   <body>
     <div class="wrap">
@@ -25,7 +27,7 @@ const BRANCH = "main";
           <a href="/trips/">旅行</a>
           <a href="/writings/">文章</a>
           <a href="/about/">关于</a>
-          <a href="/write/" class="on">写</a>
+          <a href="/write/" class="on" data-needs-token="1">写</a>
         </nav>
         <span class="status" id="status" hidden><a href="/settings/">未连接 · 去设置</a></span>
       </header>
@@ -301,7 +303,7 @@ const BRANCH = "main";
 
   async function connect() {
     const token = (localStorage.getItem(TOKEN_KEY) || "").trim();
-    if (!token) { msg("还没配置 token，去「设置」填一次", "bad"); return; }
+    if (!token) { if (window.SherlingAuth) window.SherlingAuth.needToken(); else msg("还没配置 token，去「设置」填一次", "bad"); return; }
     state.token = token;
     try {
       const login = await whoAmI();
@@ -422,7 +424,7 @@ const BRANCH = "main";
   }
 
   async function publish() {
-    if (!state.token) { msg("先连接 GitHub（第 1 步）", "bad"); return; }
+    if (!state.token) { if (window.SherlingAuth) window.SherlingAuth.needToken(); else msg("先连接 GitHub（第 1 步）", "bad"); return; }
     let post;
     try { post = buildPost(); } catch (e) { msg(e.message, "bad"); return; }
 
@@ -617,6 +619,7 @@ const BRANCH = "main";
             localStorage.removeItem(TOKEN_KEY);
             state.token = "";
             setConnected("");
+            if (window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
           } else {
             const st = $("status");
             st.hidden = false;
@@ -625,6 +628,8 @@ const BRANCH = "main";
             if (retry) retry.onclick = (ev) => { ev.preventDefault(); connect(); };
           }
         });
+    } else if (window.SherlingAuth) {
+      window.SherlingAuth.needToken();
     }
   }
 

@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-15。站点当前版本：**v2.24.bug-fixed.2**（远端 `acca08c`，本地 `a547bfd`；之后若已发布新版本，以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-16。站点当前版本：**v2.26**（本次发布：星闪组会周报 + 统一 GitHub Token 引导；之后若已发布新版本，以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -16,7 +16,8 @@
 | 路由 | 文件 | 用途 |
 |---|---|---|
 | `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在；右计划、最近写的 |
-| `/plan/` | `src/pages/plan/index.astro` | 计划总览（无大标题，只有「计划」+两行列表） |
+| `/plan/` | `src/pages/plan/index.astro` | 计划总览（无大标题，只有「计划」+三行列表；第三项进入 `/plan/nearlink-weekly/`） |
+| `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：5 分钟骨架、本周记录、过往记录；内容用 GitHub token 加密同步 |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
 | `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课、AuxFigure/DynFigure 动效、题目卡片） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
@@ -45,7 +46,9 @@
 - `src/data/tutoring/2026-12-12.json`、`tutoring-now.json` — 家教课次/题目/动效配置。
 - `src/components/tutoring/` — `AuxFigure.astro`（辅助线分步）、`DynFigure.astro`（动点滑块）、`QuestionCard.astro`、`TeachFigure.astro`、`TutoringBody.astro`。
 - `src/components/ContactLinks.astro` — 关于页联系方式图标（QQ/B 站/GitHub）。
+- `src/components/TokenGate.astro` — 全站 token 未设置引导：`window.SherlingAuth`（`token` / `needToken` / `goSettings` / `showToast`），拦截 `a[data-needs-token]`，顶部 toast + 1 秒后跳 `/settings/?next=...#token`。
 - `src/lib/markdown.ts` — 零依赖 Markdown 渲染：支持标题/列表/引用/代码块/粗体/链接；实现了「代码卡」（可有语言标签、行号、深色、复制、下载）与 ```` ```output ```` 折叠「预期输出」，以及 `[[词条]]` 链到 `/glossary/<term>/`。
+- `src/lib/nearlink-weekly.js` — 星闪组会周报的 PBKDF2 + AES-GCM 加解密、周日期与状态合并工具（页面与 Node 测试共用）。
 - `src/themes/Editorial.astro` — 在用主题，含全局内联：token 状态读取、站内链接 hover/focus/touch 预取、Service Worker 注册。
 - `public/sw.js` — Service Worker（缓存名 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON SWR）。改版后如需强制更新可提升缓存名。
 - `astro.config.mjs` — `site: "https://sherling1024.github.io"`、`trailingSlash: "always"`、`build.format: "directory"`、`inlineStylesheets: "always"`、`vite.server.port: 4321`。
@@ -60,6 +63,7 @@
 - 建议 Fine-grained token：仅 `Sherling1024.github.io` 仓库，Contents 读写，90 天有效。
 - 只存在浏览器，不上传、不进仓库、不写进聊天。
 - 写入仓库均通过 `api.github.com` Contents API；无 token 时部分功能只留本地。
+- 未设置 token 时，需要 token 的入口由 `TokenGate` 统一提示「您还未设置Github Token哦，先去设置一下吧。1秒后自动弹至设置页」，1 秒后跳 `/settings/?next=...#token` 并聚焦输入框；保存后返回目标页。token 无效/过期同样跳设置页。
 
 **localStorage key（已验证）**
 - `sherling_gh_token` — 全站 GitHub token
@@ -67,11 +71,13 @@
 - `sherling-plan-embedded-linux-7d` — 计划页勾选/笔记等本地状态（另有 `-ts` 时间、笔记 key）
 - `sherling-plan-notes-embedded-linux-7d` — 计划页笔记
 - `sherling_trip_labels_v1` — 旅行照片标签本地缓存
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 2.24.bug-fixed.2）。
+- `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 2.26）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
 - `plan-state/embedded-linux-7days.json` — 计划页跨设备同步（手机端经常只改这个文件！推送前务必同步远端，否则整树覆盖会冲掉）。
+- `plan-state/nearlink-weekly.json` — 组会周报密文（包含 `salt` / `iv` / `ct`，用全站 GitHub token 作口令解密；网页内可写，不要手改内容）。
 - `state/tutoring-now.json`（若存在）/`src/data/tutoring-now.json` — 家教页当前状态。
 
 ## 5. 交互与设计约定（已确认）
@@ -167,7 +173,8 @@ npm run build      # 当前 29 页；可在 .tmp 下用 Edge headless 截图验�
 ## 11. 近期状态与待办
 
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
-- 本文件 `docs/context.md` 正在由当前会话补上并推送（线上可读）。
+- v2.26（本次发布）：计划页新增第三项「组会：星闪研究进度汇报（FWM 老师）」并链接到 `/plan/nearlink-weekly/`；周报以密文写入 `plan-state/nearlink-weekly.json`，复用全站 token 解密/保存，支持本机缓存、离线保留、冲突合并与换 token 后旧 token 迁移。全站统一未设置 token 的入口：顶部 toast「您还未设置Github Token哦，先去设置一下吧。1秒后自动弹至设置页」+ 1 秒后跳设置页并聚焦输入框，保存后返回刚才的目标页面；token 无效/过期同样跳设置页。
+- `docs/context.md` 由当前会话维护并随本次发布同步（线上可读）。
 - 仍待处理/待决定：
   - 手机真机（Via）测试暂缓（站主曾要求先不管手机；以后需真机测试时按约定发线上测试入口或让手机接入同网段）。
   - 旅行地图宽矮窗口左右留白的取舍（已告知，等站主决定是否允许滚动/裁切）；`plan/foshan-tutoring/preview.astro` 测试页是否保留待定。
