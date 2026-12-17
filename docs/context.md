@@ -56,7 +56,7 @@
 - `public/sw.js` — Service Worker（缓存名 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON SWR）。改版后如需强制更新可提升缓存名。
 - `astro.config.mjs` — `site: "https://sherling1024.github.io"`、`trailingSlash: "always"`、`build.format: "directory"`、`inlineStylesheets: "always"`、`vite.server.port: 4321`、`devToolbar.enabled: false`（本地预览不显示遮挡底部按钮的黑色 Astro 工具条）。
 - `deploy/` — `gh.mjs`/`gh.ps1`（GitHub API 封装：commit/ref/tag/untag/runs/pages/workflow 等）、`push-api.mjs`/`push-api.ps1`/`push.ps1`（推送兜底）、`tag-release.ps1`（直连 git，网络不通时会失败）、`check-publish.ps1`、`check-parity.mjs`。
-- `docs/web-creation-experience.md` — 站主已确认的网页设计经验（5 条）与 AI 候选的审核规则（AI 候选先给站主审核，批准后才写进去）。
+- `docs/web-creation-experience.md` — 站主已确认的网页设计经验（7 条）与 AI 候选的审核规则（AI 候选先给站主审核，批准后才写进去）。
 - `docs/context.md` — 本文件。
 
 ## 4. 存储、token 与同步
@@ -76,7 +76,7 @@
 - `sherling_trip_labels_v1` — 旅行照片元数据本地缓存（`tripId:index` → `{date,label}` 或旧标签字符串）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.0，本地改动尚未推送）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.1，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -93,7 +93,7 @@
 4. **同一数据只定义一处**，多处展示从它派生（避免重复维护）。
 5. **移动端**：图标按钮触控区约 40px；`+` 可大一些；移动端输入框、文本、图片不横向溢出。
 6. 细节：站点字体正文衬线；**地图省/市名** `font-family: "Iowan Old Style", Georgia, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif`（中西混排，解决小号中文衬线发虚）；地图省界/市界/首都省会用色与线宽见 §6；图例含热度 1/2/3+ 城、去过/计划/选中、首都·省会·首府。
-7. 新增经验：先给站主 2–5 个候选，明确说“待审核”，用户批准后再写入 `docs/web-creation-experience.md`。当前该文件待审核栏为空，已确认 5 条。
+7. 新增经验：先给站主 2–5 个候选，明确说“待审核”，用户批准后再写入 `docs/web-creation-experience.md`。当前该文件待审核栏为空，已确认 7 条。
 
 ## 6. 旅行地图（`/trips/`）专项
 
@@ -138,9 +138,10 @@
 **本地开发**
 ```bash
 cd D:\\Users\\22856\\Documents\\deepseek-harness\\default-workspace\\sherling-site
-npm run dev        # http://localhost:4321
+npm run dev -- --host 0.0.0.0 --port 4321   # 本机 http://localhost:4321；手机 http://<局域网IP>:4321
 npm run build      # 当前 35 页；可在 .tmp 下用 Edge headless 截图验证
 ```
+- 本地测试默认必须监听 `0.0.0.0`（不要只绑 `127.0.0.1`），并确认防火墙放行 4321，手机真机才能通过局域网 IP 访问；Windows 已有入站规则 `DSH Astro Preview 4321`。经验见 `docs/web-creation-experience.md` 第 6 条。
 - 验证脚本常放在 `.tmp/*.mjs`（Edge headless + CDP，截图进 `sherling-site/.shots/`）；截图/大输出不要反复全量读入上下文（省 token）。
 - 改动前先读原文；修改后回读/构建/看控制台错误；`git status` 看改动。
 
@@ -149,7 +150,7 @@ npm run build      # 当前 35 页；可在 .tmp 下用 Edge headless 截图验�
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File deploy/gh.ps1 commit Sherling1024/Sherling1024.github.io
    ```
-   用 `deploy/gh.ps1 api GET "/repos/.../compare/<base>...<remote>"` 看变更；手机常改 `plan-state/embedded-linux-7days.json`、`src/data/thoughts.json`、`trip-labels.json`、`now.json`。**先同步这些文件到本地**（内容 base64 取回写本地），否则整树覆盖会冲掉手机端修改。
+   用 `deploy/gh.ps1 api GET "/repos/.../compare/<base>...<remote>"` 看变更；手机常改 `plan-state/embedded-linux-7days.json`、`src/data/thoughts.json`、`trip-labels.json`、`now.json`。**先同步这些文件到本地**（内容 base64 取回写本地），否则整树覆盖会冲掉手机端修改。这一步是站主 2026-12-17 确认的经验第 7 条：上线前必须检查线上新内容并与本地改动整合。
 2. 改版本：`src/data/version.json`、`package.json`、`VERSIONS.md`（新功能 +二级号；仅修 bug 用 `.bug-fixed.N`；一级号由站主决定）。纯文档（如本文件）可不升版本。
 3. 构建：`npm run build`。
 4. 提交本地：`git add -A && git commit -m "..."`（本地 git 可能位于 `D:\Program Files\Git\cmd\git.exe`）。
@@ -181,7 +182,8 @@ npm run build      # 当前 35 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.0（本地测试，待站主审核）：计划页精简+网站优化与更新入口；Linux 提示词展开箭头、随想直接点击编辑与图标重绘、组会竖线悬停色、发布状态位置、全站 Ctrl/Cmd+A 作用域、旅行跨图册连续预览与首尾提示、关闭热区/图标放大；新增 Markdown 示例文章。
+- v3.1（本次发布）：移动端方案 2 排版（≤640px 17px/1.85、左右 20px、导航 14px）、计划页移动端收紧；Linux 计划进度显示总数；沉浸式移动端关闭热区再缩小 30%；退出灯箱回到最后浏览城市二级页；组会竖线三态渐变；随想与网站更新页操作图标移到标题右侧；本地测试默认开放局域网访问；开发经验新增第 7 条（上线前先检查并整合线上新内容）。远端已有更新已同步整合：`now.json`、`thoughts.json`、`site-updates.json`、`plan-state/embedded-linux-7days.json`、`plan-state/nearlink-weekly.json`。
+- v3.0（已发布）：计划页精简+网站优化与更新入口；Linux 提示词展开箭头、随想直接点击编辑与图标重绘、组会竖线悬停色、发布状态位置、全站 Ctrl/Cmd+A 作用域、旅行跨图册连续预览与首尾提示、关闭热区/图标放大；新增 Markdown 示例文章。
 - v2.33（本地历史，尚未推送）：沉浸式预览横图在桌面横屏（3200×2000、1920×1080）以 `object-fit: cover` 居中裁切铺满，无黑边；竖屏/正方形照片不裁切；手机竖屏暂不处理交互与裁切。
 - v2.32（本地历史，尚未推送）：南京恢复 `IMG_20251008_092337.jpg` 归属并覆盖日期 2025-10-07，上海保留自己的 10.8 照片；照片大图改为沉浸式预览（Fullscreen API 进入电脑全屏，不可用时回退视口铺满），隐藏交互：右上角 `×`、右下角纯文字下载原图与两位小数 MB、左右 10% 边缘切换同城市相册（佛山 4 张用例）、底部 3 秒操作提示；未使用带边框按钮。
 - v2.31（本地历史，尚未推送）：校正东莞/深圳（2024-07-12 上午/晚上）、杭州/南京/上海（2025-10-07~10-08）、港深、成都/九寨沟/青海时间线与照片归属；城市相册日期支持按 WebP 文件名时间戳推断（`trip-labels` 的 `date` 优先）；其中南京照片曾误移入上海，已在 v2.32 恢复。

@@ -1550,19 +1550,27 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
   .themes { display: flex; gap: 14px; }
   .themes a:hover { color: var(--accent); }
 
-  @media (max-width: 600px) {
-    .facts { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 640px) {
+    body { font-size: 17px; line-height: 1.85; }
+    .wrap { width: calc(100% - 40px); }
+    .site-head { flex-wrap: wrap; row-gap: 10px; padding: 16px 0 12px; }
+    nav { flex-wrap: wrap; gap: 14px; font-size: 0.875rem; }
+    .p-hero { padding: 30px 0 24px; }
+    .p-hero h1 { font-size: clamp(1.65rem, 8.2vw, 2.05rem); line-height: 1.22; }
+    .p-lede { margin-top: 18px; font-size: 17px; line-height: 1.75; }
+    .facts { grid-template-columns: repeat(2, 1fr); margin-top: 26px; }
+    .facts > div { padding: 12px 10px; }
+    .band { padding: 28px 0 6px; }
+    .band-head { padding-top: 14px; margin-bottom: 14px; }
     .stds { grid-template-columns: 1fr; gap: 22px; }
     .day-head h3 { min-width: 100%; }
+    details.faq { padding: 12px 0; }
+    .p-foot { margin-top: 32px; padding-top: 14px; }
     .foot-left { display: flex; flex-direction: column; gap: 4px; }
-
-  .themes { display: flex; gap: 14px; }
-  .themes a:hover { color: var(--accent); }
-  .site-foot { flex-direction: column; }
+    .themes { display: flex; gap: 14px; }
+    .themes a:hover { color: var(--accent); }
+    .site-foot { flex-direction: column; gap: 10px; padding: 18px 0 28px; }
     table.budget { font-size: 0.84rem; }
     table.budget td:nth-child(4) { font-size: 0.76rem; }
-    .site-head { flex-wrap: wrap; row-gap: 10px; }
-    nav { flex-wrap: wrap; gap: 14px; }
-    .p-hero h1 { font-size: clamp(2rem, 11vw, 2.9rem); }
   }
 </style>

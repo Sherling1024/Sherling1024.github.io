@@ -81,9 +81,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     }
     @media (max-width: 640px) {
       .planov { padding-top: 6px; }
-      .prow { padding: 22px 0 18px; }
-      .pitem:last-child .prow { padding-bottom: 6px; }
-      .planov h1 { margin-bottom: 8px; }
+      .planov h1 { margin-bottom: 8px; font-size: clamp(1.7rem, 7vw, 2rem); line-height: 1.25; }
+      .prow { padding: 16px 0 14px; gap: 12px 14px; }
+      .pitem:last-child .prow { padding-bottom: 4px; }
+      .pidx { font-size: 0.82rem; padding-top: 4px; }
+      .ptitle { font-size: 1.16rem; line-height: 1.4; }
+      .pstatus { margin-top: 2px; font-size: 0.78rem; }
+      .parrow { padding-top: 0; font-size: 0.78rem; }
       .pdesc { display: none; }
     }
   </style>
@@ -92,9 +96,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     (() => {
       let st = {};
       try { st = JSON.parse(localStorage.getItem("sherling-plan-embedded-linux-7d") || "{}"); } catch {}
-      const done = Object.values(st).filter((v) => v === true || v === 1).length;
+      const total = 22;
+      const done = Object.entries(st).filter(([k, v]) => !k.startsWith("cleanup-") && (v === true || v === 1)).length;
       const l = document.getElementById("linux-status");
-      if (l) l.textContent = done ? "已勾选 " + done + " 项" : "尚未开始";
+      if (l) l.textContent = (done ? "已勾选 " + done + " 项" : "尚未开始") + " · 共 " + total + " 项";
     })();
   </script>
 </Editorial>

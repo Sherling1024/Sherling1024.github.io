@@ -765,6 +765,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         document.documentElement.style.scrollbarGutter = box._prevGutter || "";
         if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
         else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
+        const lastCity = box._lastCity;
+        if (lastCity) openCity(lastCity);
       };
       const openLightbox = (src, alt) => {
         if (document.querySelector(".lightbox")) return;
@@ -846,6 +848,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           const s = item.src;
           const original = tripOriginals[s];
           const album = item.city || alt || "";
+          box._lastCity = album;
           img.src = original ? original.src : s;
           img.alt = album ? album + "的照片" : "";
           if (img.complete) syncOrientation();
@@ -1637,6 +1640,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .lightbox-nav { color: #f5f0e8; font-size: 0.95rem; letter-spacing: .06em; opacity: 0; pointer-events: none; transition: opacity .18s ease; text-shadow: 0 1px 6px rgba(0,0,0,.75); }
   .lightbox-zone-prev:hover .lightbox-nav, .lightbox-zone-next:hover .lightbox-nav { opacity: 1; }
   .lightbox-zone-close { top: 0; right: 0; width: 230px; height: 230px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 20px 24px; }
+  @media (max-width: 760px) { .lightbox-zone-close { width: 161px; height: 161px; } }
   .lightbox-close { width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; color: #f5f0e8; font-size: 3.6rem; line-height: 1; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .18s ease; text-shadow: 0 1px 6px rgba(0,0,0,.75); }
   .lightbox-zone-close:hover .lightbox-close, .lightbox-close:focus-visible { opacity: 1; pointer-events: auto; }
   .lightbox-zone-download { right: 0; bottom: 0; width: min(280px, 70vw); height: 104px; padding: 18px 24px; display: flex; align-items: flex-end; justify-content: flex-end; }

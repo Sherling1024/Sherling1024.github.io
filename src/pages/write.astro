@@ -141,10 +141,15 @@ const BRANCH = "main";
   .site-foot a:hover { color: var(--accent); }
   .themes { display: flex; gap: 14px; }
   .themes a:hover { color: var(--accent); }
-  @media (max-width: 600px) {
-    .site-foot { flex-direction: column; gap: 10px; }
-    .head { flex-wrap: wrap; row-gap: 10px; }
-    nav { flex-wrap: wrap; gap: 14px; }
+  @media (max-width: 640px) {
+    body { font-size: 17px; line-height: 1.85; }
+    .wrap { width: calc(100% - 40px); padding-bottom: 56px; }
+    .head { flex-wrap: wrap; row-gap: 10px; padding: 16px 0 12px; }
+    nav { flex-wrap: wrap; gap: 14px; font-size: 0.875rem; }
+    h1 { font-size: 1.7rem; line-height: 1.25; margin: 22px 0 6px; }
+    .hint { margin-bottom: 18px; }
+    .card { padding: 18px 0 22px; }
+    .site-foot { flex-direction: column; gap: 10px; margin-top: 36px; padding: 18px 0 28px; }
   }
   .status { font-size: 0.8rem; color: var(--muted); }
   .status.on { color: var(--ok); }
