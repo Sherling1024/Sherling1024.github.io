@@ -62,6 +62,31 @@
         goSettings(undefined, link.pathname + link.search + link.hash);
       }
     }, true);
+
+    // Ctrl/Cmd+A: 编辑框内保持浏览器默认（只选当前框）；未聚焦编辑框时只选正文，不含站头/站尾。
+    document.addEventListener("keydown", (event) => {
+      if (!(event.key === "a" || event.key === "A")) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      const active = document.activeElement;
+      if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT" || active.isContentEditable)) return;
+      const main = document.querySelector("main");
+      let wrap = null, head = null, foot = null;
+      if (!main) {
+        wrap = document.querySelector(".wrap") || document.querySelector("body");
+        if (!wrap) return;
+        head = wrap.querySelector(":scope > header");
+        foot = wrap.querySelector(":scope > footer");
+      }
+      event.preventDefault();
+      const range = document.createRange();
+      if (main) range.selectNodeContents(main);
+      else if (head && foot) { range.setStartAfter(head); range.setEndBefore(foot); }
+      else range.selectNodeContents(wrap);
+      const sel = window.getSelection();
+      if (!sel) return;
+      sel.removeAllRanges();
+      sel.addRange(range);
+    });
   })();
 </script>
 

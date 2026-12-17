@@ -193,6 +193,8 @@ import { site } from "../../data/content";
       cursor: text;
       outline: none;
     }
+    .nl .nl-edit:hover,
+    .nl .nl-file:hover { border-left-color: #c08a70; }
     .nl .nl-field:focus-within .nl-edit { border-left-color: var(--accent); }
     .nl .nl-edit:empty::before {
       content: attr(data-placeholder);

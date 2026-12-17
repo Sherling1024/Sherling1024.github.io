@@ -21,9 +21,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         <a class="prow" href={`${base}/plan/embedded-linux-7days/`}>
           <span class="pidx">01</span>
           <span class="pmain">
-            <span class="pmeta">7 天 · WSL 路线 · 每天 2 小时</span>
             <span class="ptitle">嵌入式 Linux 七天入门</span>
-            <span class="pdesc">用 WSL 替代虚拟机，从命令行一路到登录开发板。两条标准并行：师兄的七件事决定做什么，AI 能力边界决定做到什么程度算会。</span>
             <span class="pstatus"><em>进度</em><span id="linux-status">点进去开始勾选 →</span></span>
           </span>
           <span class="parrow">进入 →</span>
@@ -33,9 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         <a class="prow" href={`${base}/plan/foshan-tutoring/`}>
           <span class="pidx">02</span>
           <span class="pmain">
-            <span class="pmeta">每周六 2 小时 · 佛山 · 到 1 月底</span>
             <span class="ptitle">佛山家教：初三数学提分</span>
-            <span class="pdesc">内容按学生的实际情况逐步补充。</span>
           </span>
           <span class="parrow">进入 →</span>
         </a>
@@ -44,9 +40,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         <a class="prow" href={`${base}/plan/nearlink-weekly/`} data-needs-token="1">
           <span class="pidx">03</span>
           <span class="pmain">
-            <span class="pmeta">每周三 15:00 / 15:30 · 约 40 分钟 · 我的部分 5 分钟</span>
             <span class="ptitle">组会：星闪研究进度汇报（FWM 老师）</span>
-            <span class="pdesc">每周当面向 FWM 老师同步星闪与 TPUNB 研究进展，5 分钟讲清本周进展与卡点。</span>
+          </span>
+          <span class="parrow">进入 →</span>
+        </a>
+      </li>
+      <li class="pitem">
+        <a class="prow" href={`${base}/plan/site-updates/`}>
+          <span class="pidx">04</span>
+          <span class="pmain">
+            <span class="ptitle">网站优化与更新</span>
           </span>
           <span class="parrow">进入 →</span>
         </a>
@@ -56,12 +59,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   </div>
 
   <style is:global>
-    .planov { max-width: 62em; padding-top: 40px; }
-    .planov h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.2rem); font-weight: 500; letter-spacing: 0.04em; margin: 0 0 18px; color: var(--ink); }
+    .planov { max-width: 62em; padding-top: 24px; }
+    .planov h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.2rem); font-weight: 500; letter-spacing: 0.04em; margin: 0 0 10px; color: var(--ink); }
 
     .plist { list-style: none; margin: 0; padding: 0; }
     .pitem { border-top: 1px solid var(--line); }
-    .prow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: clamp(18px, 3vw, 44px); align-items: start; padding: 30px 0 32px; text-decoration: none; color: inherit; }
+    .prow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: clamp(18px, 3vw, 44px); align-items: start; padding: 22px 0 24px; text-decoration: none; color: inherit; }
     a.prow:hover .ptitle { color: var(--accent); }
     .pidx { font-family: var(--serif); font-size: 0.92rem; letter-spacing: 0.08em; color: var(--muted); padding-top: 6px; }
     .pmain { display: flex; flex-direction: column; gap: 8px; min-width: 0; }

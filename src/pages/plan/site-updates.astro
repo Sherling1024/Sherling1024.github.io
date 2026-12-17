@@ -1,0 +1,322 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import data from "../../data/site-updates.json";
+
+interface UpdateItem { id?: string; date?: string; ts?: string; text: string }
+
+const fmt = (value?: string) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
+};
+const ms = (t: UpdateItem) => {
+  const d = Date.parse(t.ts || t.date || "");
+  return Number.isNaN(d) ? 0 : d;
+};
+const items = ((data.items || []) as UpdateItem[])
+  .filter((t) => t && t.text)
+  .sort((a, b) => ms(b) - ms(a));
+---
+
+<Editorial
+  title="网站优化与更新"
+  description="记录网站优化、修复与新功能的想法与进展。"
+  kind="custom"
+  heading="网站优化与更新"
+  wide
+  compact
+  flush
+  active="plan"
+>
+  <p class="muted small su-count" id="su-count">共 {items.length} 条</p>
+
+  <div class="su-list" id="su-list">
+    {items.map((t) => (
+      <article class="su-item" data-id={t.id || ""}>
+        <p class="su-line">
+          <time class="su-time" data-ts={t.ts || ""}>{t.ts ? fmt(t.ts) : (t.date || "")}</time>
+          <span class="su-text">{t.text}</span>
+        </p>
+      </article>
+    ))}
+    {items.length === 0 && <p class="muted small" id="su-empty">还没有。点 + 写第一条。</p>}
+  </div>
+
+  <div class="su-tools">
+    <button type="button" class="su-icon su-plus" id="su-toggle" aria-label="写一条" title="写一条">
+      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5v15"/><path d="M4.5 12h15"/></svg>
+    </button>
+    <button type="button" class="su-icon" id="su-del" aria-label="删除更新记录" title="删除">
+      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14"/><path d="M9.2 7.5V5.3c0-.5.4-.9.9-.9h3.8c.5 0 .9.4.9.9v2.2"/><path d="M7 7.5l.8 10.9c.05.75.65 1.35 1.4 1.35h5.6c.75 0 1.35-.6 1.4-1.35L17 7.5"/><path d="M10.3 11.2v5.4M13.7 11.2v5.4"/></svg>
+    </button>
+    <span class="su-status" id="su-msg" role="status"></span>
+  </div>
+
+  <div class="su-form" id="su-form" hidden>
+    <textarea id="su-text" rows="3" maxlength="1000" placeholder="记录一条网站优化或更新……"></textarea>
+    <div class="su-actions">
+      <button type="button" class="su-pub" id="su-pub">发布</button>
+      <button type="button" class="su-cancel" id="su-cancel">取消</button>
+      <span class="su-status" id="su-status" role="status"></span>
+    </div>
+  </div>
+</Editorial>
+
+<style is:global>
+  .su-count { margin: 0 0 6px; }
+  .su-list { margin: 22px 0 8px; border-top: 1px solid var(--rule); }
+  .su-item { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .su-line { margin: 0; font-size: 1rem; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+  .su-time { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 0.8em; white-space: nowrap; }
+  .su-edit-area { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; font-size: 1rem; line-height: 1.9; color: var(--ink); border: 0; border-bottom: 1px solid var(--accent); background: transparent; padding: 0 0 2px; resize: none; overflow: hidden; outline: none; }
+  .su-list.mode-del .su-item { cursor: pointer; }
+  .su-list.mode-del .su-item:hover .su-text { color: var(--accent); }
+  .su-tools { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .su-icon { appearance: none; border: 0; background: none; padding: 4px 6px; color: var(--muted); cursor: pointer; font: inherit; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 4px; transition: color 0.15s ease; }
+  .su-icon:hover { color: var(--ink); }
+  .su-icon.on { color: var(--accent); }
+  .su-icon svg { display: block; width: 27px; height: 27px; }
+  .su-plus { padding: 2px 6px; }
+  .su-form { margin-top: 12px; }
+  .su-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: rgba(255, 255, 255, 0.6); resize: vertical; min-height: 96px; }
+  .su-form textarea:focus { outline: none; border-color: var(--accent); }
+  .su-actions { display: flex; align-items: center; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
+  .su-pub, .su-cancel { appearance: none; font: inherit; font-size: 0.84rem; padding: 2px 0; cursor: pointer; border: 0; background: none; color: var(--muted); }
+  .su-pub { color: var(--accent); }
+  .su-pub:hover, .su-cancel:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .su-pub:disabled { opacity: 0.5; cursor: default; }
+  .su-status { font-size: 0.78rem; color: var(--muted); }
+  .su-status.ok { color: #2f7d5c; }
+  .su-status.err { color: var(--accent); }
+  @media (max-width: 640px) {
+    .su-item { padding: 14px 0; }
+    .su-tools { gap: 6px; }
+    .su-icon { padding: 10px; min-width: 40px; min-height: 40px; }
+    .su-icon svg { width: 32px; height: 32px; }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/site-updates.json";
+    const KEY = "sherling_gh_token";
+    const tok = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
+    const b64e = (s) => btoa(unescape(encodeURIComponent(s)));
+    const b64d = (s) => decodeURIComponent(escape(atob(s.replace(/\s/g, ""))));
+    const fmt = (d) => new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
+    const list = document.getElementById("su-list");
+    const countEl = document.getElementById("su-count");
+    const toggle = document.getElementById("su-toggle");
+    const form = document.getElementById("su-form");
+    const text = document.getElementById("su-text");
+    const pub = document.getElementById("su-pub");
+    const cancel = document.getElementById("su-cancel");
+    const status = document.getElementById("su-status");
+    const msgEl = document.getElementById("su-msg");
+    const btnDel = document.getElementById("su-del");
+    const say = (m, cls) => { if (!status) return; status.textContent = m; status.className = "su-status " + (cls || ""); };
+    const msg = (m, cls) => { if (!msgEl) return; msgEl.textContent = m; msgEl.className = "su-status " + (cls || ""); };
+    const count = () => { if (countEl) countEl.textContent = "共 " + list.querySelectorAll(".su-item").length + " 条"; };
+
+    list.querySelectorAll(".su-time").forEach((el) => {
+      if (!el.dataset.ts) return;
+      const d = new Date(el.dataset.ts);
+      if (!isNaN(d.getTime())) el.textContent = fmt(d);
+    });
+
+    const readFile = async (token) => {
+      const g = await fetch(API + "?ref=main&t=" + Date.now(), { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token }, cache: "no-store" });
+      if (g.status === 401 || g.status === 403) throw new Error("token 无效或无权限");
+      if (g.status === 200) { const j = await g.json(); return { sha: j.sha, obj: JSON.parse(b64d(j.content) || '{"items":[]}') }; }
+      if (g.status === 404) return { sha: "", obj: { items: [] } };
+      throw new Error("读取失败 " + g.status);
+    };
+    const writeFile = async (token, obj, message, sha) => {
+      const body = { message, content: b64e(JSON.stringify(obj, null, 2) + "\n"), branch: "main" };
+      if (sha) body.sha = sha;
+      const p = await fetch(API, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (p.status === 409 || p.status === 422) return false;
+      if (!p.ok) throw new Error("保存失败 " + p.status);
+      return true;
+    };
+    const mutate = async (fn, message) => {
+      const token = tok();
+      if (!token) {
+        if (window.SherlingAuth) window.SherlingAuth.needToken();
+        throw new Error("请先设置 GitHub token");
+      }
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const { sha, obj } = await readFile(token);
+        obj.items = Array.isArray(obj.items) ? obj.items : [];
+        fn(obj);
+        if (await writeFile(token, obj, message, sha)) return obj;
+      }
+      throw new Error("保存冲突，请再试一次。");
+    };
+
+    let mode = null;
+    let editState = null;
+    const setMode = (m) => {
+      mode = mode === m ? null : m;
+      btnDel.classList.toggle("on", mode === "del");
+      list.classList.toggle("mode-del", mode === "del");
+      msg("");
+      if (mode) form.hidden = true;
+    };
+
+    toggle.addEventListener("click", () => {
+      if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+      if (mode) setMode(null);
+      form.hidden = !form.hidden;
+      if (!form.hidden) { text.focus(); say(""); }
+    });
+    cancel.addEventListener("click", () => { form.hidden = true; say(""); });
+    btnDel.addEventListener("click", () => {
+      if (editState) return;
+      if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+      setMode("del");
+    });
+
+    const cancelEdit = () => {
+      if (!editState) return;
+      const st = editState;
+      editState = null;
+      st.ta.remove();
+      st.line.style.display = "";
+      setMode(null);
+    };
+    const finishEdit = async () => {
+      if (!editState) return;
+      const st = editState;
+      const val = st.ta.value.trim();
+      if (!val || val === st.orig) { cancelEdit(); return; }
+      editState = null;
+      st.ta.disabled = true;
+      try {
+        await mutate((obj) => {
+          const it = obj.items.find((x) => x.id === st.item.dataset.id);
+          if (!it) throw new Error("找不到这一条，可能已被改动，请刷新。");
+          it.text = val;
+        }, "site-updates: 编辑更新记录");
+        st.span.textContent = val;
+        st.ta.remove();
+        st.line.style.display = "";
+        setMode(null);
+        msg("已保存，约 1 分钟生效。", "ok");
+      } catch (e) {
+        st.ta.remove();
+        st.line.style.display = "";
+        setMode(null);
+        msg(String((e && e.message) || e), "err");
+      }
+    };
+    const startEdit = (item) => {
+      if (editState) return;
+      const line = item.querySelector(".su-line");
+      const span = item.querySelector(".su-text");
+      if (!line || !span) return;
+      const orig = span.textContent;
+      const ta = document.createElement("textarea");
+      ta.className = "su-edit-area";
+      ta.value = orig;
+      ta.setAttribute("aria-label", "编辑更新记录");
+      const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+      line.style.display = "none";
+      line.parentNode.insertBefore(ta, line.nextSibling);
+      editState = { item, line, span, ta, orig };
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+      fit();
+      ta.addEventListener("input", fit);
+      ta.addEventListener("blur", () => { finishEdit(); });
+      ta.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { e.preventDefault(); cancelEdit(); }
+      });
+    };
+    const ensureEmpty = () => {
+      if (list.querySelector(".su-item")) {
+        const e = document.getElementById("su-empty");
+        if (e) e.remove();
+      } else if (!document.getElementById("su-empty")) {
+        const p = document.createElement("p");
+        p.className = "muted small";
+        p.id = "su-empty";
+        p.textContent = "还没有。点 + 写第一条。";
+        list.appendChild(p);
+      }
+    };
+    const addItem = (entry) => {
+      const item = document.createElement("article");
+      item.className = "su-item";
+      item.dataset.id = entry.id;
+      const line = document.createElement("p");
+      line.className = "su-line";
+      const tm = document.createElement("time");
+      tm.className = "su-time";
+      tm.dataset.ts = entry.ts;
+      tm.textContent = fmt(new Date(entry.ts));
+      const sp = document.createElement("span");
+      sp.className = "su-text";
+      sp.textContent = entry.text;
+      line.append(tm, sp);
+      item.append(line);
+      list.prepend(item);
+      count();
+      ensureEmpty();
+    };
+    const deleteItem = async (item) => {
+      if (item.dataset.busy) return;
+      item.dataset.busy = "1";
+      try {
+        await mutate((obj) => {
+          const i = obj.items.findIndex((x) => x.id === item.dataset.id);
+          if (i < 0) throw new Error("找不到这一条，可能已被改动，请刷新。");
+          obj.items.splice(i, 1);
+        }, "site-updates: 删除更新记录");
+        item.remove();
+        setMode(null);
+        count();
+        ensureEmpty();
+        msg("已删除，约 1 分钟生效。", "ok");
+      } catch (e) {
+        delete item.dataset.busy;
+        msg(String((e && e.message) || e), "err");
+      }
+    };
+
+    list.addEventListener("click", (e) => {
+      if (editState) return;
+      const item = e.target.closest(".su-item");
+      if (!item) return;
+      if (mode === "del") deleteItem(item);
+      else {
+        if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+        startEdit(item);
+      }
+    });
+
+    pub.addEventListener("click", async () => {
+      const val = text.value.trim();
+      if (!val) { say("先写点内容。", "err"); return; }
+      if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+      const token = tok();
+      if (!token) { say("请先到「设置」连接 GitHub。", "err"); return; }
+      pub.disabled = true;
+      say("发布中…");
+      try {
+        const now = new Date();
+        const entry = { id: "u" + now.getTime(), date: fmt(now).slice(0, 10), ts: now.toISOString(), text: val };
+        await mutate((obj) => { obj.items.unshift(entry); }, "site-updates: 加一条更新记录");
+        addItem(entry);
+        text.value = "";
+        form.hidden = true;
+        say("已发布，约 1 分钟生效。", "ok");
+      } catch (e) {
+        say(String((e && e.message) || e), "err");
+      } finally {
+        pub.disabled = false;
+      }
+    });
+  })();
+</script>

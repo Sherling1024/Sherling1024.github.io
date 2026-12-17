@@ -661,6 +661,25 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       }
       const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const cityData = (city) => data.find((x) => x.city === city);
+      const buildPhotoSequence = () => {
+        const photos = [];
+        let order = 0;
+        for (const c of data) {
+          for (const t of c.items || []) {
+            const tripDate = String(t.date || t.when || "");
+            const pics = Array.isArray(t.photos) && t.photos.length ? t.photos : (t.cover ? [t.cover] : []);
+            pics.forEach((src, i) => photos.push({
+              src,
+              city: c.city,
+              date: tripPhotoDate(t.id, i, tripDate, src),
+              tripDate,
+              order: order++,
+            }));
+          }
+        }
+        photos.sort((a, b) => b.tripDate.localeCompare(a.tripDate) || a.order - b.order);
+        return photos;
+      };
       function updateTimelineCard(trip) {
         if (!trip || !trip.cover) return;
         const card = document.querySelector(`.t-card[data-trip-id="${trip.id}"]`);
@@ -747,11 +766,14 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
         else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
       };
-      const openLightbox = (src, alt, gallery, index) => {
+      const openLightbox = (src, alt) => {
         if (document.querySelector(".lightbox")) return;
-        const list = Array.isArray(gallery) && gallery.length ? gallery : [src];
-        let at = Math.max(0, list.indexOf(src));
-        if (index != null) at = index;
+        let list = buildPhotoSequence();
+        let at = list.findIndex((item) => item.src === src);
+        if (at < 0) {
+          list = [{ src, city: alt || "", date: "" }];
+          at = 0;
+        }
         const box = document.createElement("div");
         box.className = "lightbox";
         const img = document.createElement("img");
@@ -791,19 +813,48 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
 
         box.append(prevZone, nextZone, closeZone, downloadZone);
 
+        const toastsEl = document.createElement("div");
+        toastsEl.className = "lightbox-toasts";
+        box.appendChild(toastsEl);
+        const toastEls = {};
+        const toastTimers = {};
+        const showToast = (kind, text) => {
+          let el = toastEls[kind];
+          if (!el) {
+            el = document.createElement("div");
+            el.className = "lightbox-toast";
+            el.dataset.kind = kind;
+            toastsEl.appendChild(el);
+            toastEls[kind] = el;
+          }
+          el.textContent = text;
+          el.classList.add("show");
+          clearTimeout(toastTimers[kind]);
+          toastTimers[kind] = setTimeout(() => el.classList.remove("show"), 2400);
+        };
+
         const hint = document.createElement("div");
         hint.className = "lightbox-hint";
         hint.textContent = "移到左右边缘切换 · 右下角下载原图 · 右上角 × 退出";
         box.appendChild(hint);
 
         let current = at;
+        let lastAlbum = "";
         const render = (i) => {
-          current = ((i % list.length) + list.length) % list.length;
-          const s = list[current];
+          current = Math.max(0, Math.min(list.length - 1, i));
+          const item = list[current];
+          const s = item.src;
           const original = tripOriginals[s];
+          const album = item.city || alt || "";
           img.src = original ? original.src : s;
-          img.alt = alt || "";
+          img.alt = album ? album + "的照片" : "";
           if (img.complete) syncOrientation();
+          if (album !== lastAlbum) {
+            lastAlbum = album;
+            if (album) showToast("album", "正在浏览" + album + "图册");
+          }
+          if (current === 0) showToast("edge", "已是第一张");
+          else if (current === list.length - 1) showToast("edge", "已是最后一张");
           dl.textContent = "";
           if (original) {
             dl.href = original.src;
@@ -826,7 +877,11 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         render(current);
 
         const step = (delta) => {
-          if (list.length > 1) render(current + delta);
+          if (list.length <= 1) return;
+          const next = current + delta;
+          if (next < 0) { showToast("edge", "已是第一张"); return; }
+          if (next >= list.length) { showToast("edge", "已是最后一张"); return; }
+          render(next);
         };
         const ac = new AbortController();
         const exit = (e) => {
@@ -854,7 +909,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           else if (box.dataset.fs === "1" && box.isConnected) closeLightbox(box);
         };
         document.addEventListener("fullscreenchange", onFs, { signal: ac.signal });
-        box._cleanup = () => ac.abort();
+        box._cleanup = () => {
+          ac.abort();
+          Object.values(toastTimers).forEach(clearTimeout);
+        };
 
         document.body.appendChild(box);
         box._prevOverflow = document.documentElement.style.overflow;
@@ -981,7 +1039,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           ? tiles.map((tile, i) => `<figure class="city-tile"><button type="button" class="city-photo" data-src="${esc(tile.src)}"><img src="${esc(tile.src)}" alt="${esc(c.city)} 照片 ${i + 1}" loading="lazy" decoding="async" /></button><figcaption class="city-cap"><span class="cap-date">${esc(tile.date)}</span><span class="cap-label" contenteditable="false" spellcheck="false" data-key="${esc(tile.tripId + ":" + tile.idx)}">${esc(tripLabel(tile.tripId, tile.idx))}</span></figcaption></figure>`).join("")
           : `<p class="city-empty">这个城市还没有照片。</p>`;
         cityGallery.querySelectorAll(".city-photo").forEach((btn) => {
-          btn.addEventListener("click", () => openLightbox(btn.dataset.src, c.city, tiles.map((tile) => tile.src), tiles.findIndex((tile) => tile.src === btn.dataset.src)));
+          btn.addEventListener("click", () => openLightbox(btn.dataset.src, c.city));
         });
         cityGallery.querySelectorAll(".cap-label").forEach(capBind);
         cityTrips.hidden = tiles.length > 0;
@@ -1578,13 +1636,16 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .lightbox-zone-next { right: 0; top: 0; bottom: 0; width: 10%; display: flex; align-items: center; justify-content: flex-end; padding-right: max(16px, env(safe-area-inset-right)); cursor: pointer; }
   .lightbox-nav { color: #f5f0e8; font-size: 0.95rem; letter-spacing: .06em; opacity: 0; pointer-events: none; transition: opacity .18s ease; text-shadow: 0 1px 6px rgba(0,0,0,.75); }
   .lightbox-zone-prev:hover .lightbox-nav, .lightbox-zone-next:hover .lightbox-nav { opacity: 1; }
-  .lightbox-zone-close { top: 0; right: 0; width: 92px; height: 92px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 20px 24px; }
-  .lightbox-close { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: #f5f0e8; font-size: 1.8rem; line-height: 1; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .18s ease; text-shadow: 0 1px 6px rgba(0,0,0,.75); }
+  .lightbox-zone-close { top: 0; right: 0; width: 230px; height: 230px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 20px 24px; }
+  .lightbox-close { width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; color: #f5f0e8; font-size: 3.6rem; line-height: 1; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .18s ease; text-shadow: 0 1px 6px rgba(0,0,0,.75); }
   .lightbox-zone-close:hover .lightbox-close, .lightbox-close:focus-visible { opacity: 1; pointer-events: auto; }
   .lightbox-zone-download { right: 0; bottom: 0; width: min(280px, 70vw); height: 104px; padding: 18px 24px; display: flex; align-items: flex-end; justify-content: flex-end; }
   .lightbox-download { color: #f5f0e8; font-size: 0.86rem; letter-spacing: .02em; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 6px rgba(0,0,0,.75); opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .18s ease; }
   .lightbox-zone-download:hover .lightbox-download, .lightbox-download:focus-visible { opacity: 1; pointer-events: auto; }
   .lightbox-download small { font-size: 0.78rem; color: rgba(245, 240, 232, 0.78); }
+  .lightbox-toasts { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 4; pointer-events: none; width: max-content; max-width: 86vw; }
+  .lightbox-toast { padding: 7px 15px; background: rgba(15, 14, 12, 0.74); color: #f5f0e8; font-size: 0.84rem; line-height: 1.6; letter-spacing: 0.04em; text-align: center; border-radius: 3px; opacity: 0; transition: opacity 0.25s ease; }
+  .lightbox-toast.show { opacity: 1; }
   .lightbox-hint { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: 86vw; color: rgba(245, 240, 232, 0.94); font-size: 0.86rem; line-height: 1.7; letter-spacing: .05em; text-align: center; text-shadow: 0 1px 8px rgba(0,0,0,.85); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
   .lightbox-hint.show { opacity: 1; }
   .ph img { cursor: zoom-in; }

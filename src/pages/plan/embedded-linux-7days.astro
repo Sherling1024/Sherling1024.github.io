@@ -1399,7 +1399,8 @@ Get-PSDrive D | Select-Object Used, Free                   # 看空间回来</co
   .day-prompt { margin: 10px 0 0; }
   .dp-toggle { appearance: none; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 0.82rem; color: var(--accent); cursor: pointer; letter-spacing: 0.02em; }
   .dp-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .dp-caret { font-size: 0.7rem; }
+  .dp-caret { display: inline-block; font-size: 0.7rem; transition: transform 0.18s ease; }
+  .dp-toggle[aria-expanded="true"] .dp-caret { transform: rotate(180deg); }
   .dp-box { margin: 8px 0 4px; border: 1px solid var(--line); background: #faf7ef; border-radius: 4px; }
   .dp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; border-bottom: 1px dashed var(--line); font-size: 0.76rem; color: var(--muted); letter-spacing: 0.04em; }
   .dp-copy { appearance: none; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 0.76rem; color: var(--accent); cursor: pointer; }
