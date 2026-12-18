@@ -20,7 +20,7 @@
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步 |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
-| `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课、AuxFigure/DynFigure 动效、题目卡片） |
+| `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12 与 12-19 两课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
 | `/trips/` | `src/pages/trips.astro` | 旅行：默认地图、时间线两词切换；城市 gallery + 图片上传（返回地图旁）；时间线 2027 上方也有「上传图片」（左侧）；从任一一侧上传后最新图成为封面，并同步时间线卡片、地图城市头像与城市相册；照片大图支持沉浸式全屏预览与隐藏交互；顶部无标题，底部纯文字词切换 |
 | `/writings/` | `src/pages/writings/index.astro`、`[slug].astro` | 文章列表与详情（Markdown 渲染、代码卡、`[[term]]` 词条链接） |
@@ -46,8 +46,8 @@
 - `src/data/trip-originals.json` — 旅行照片原图映射（键为 WebP 路径，值为 `{src, size}` 原图相对路径与字节数）；对应原图在 `public/trips/originals/`，由「小米互传」批次中 23 张按时间戳匹配的旅行照复制而来。v2.35 起其中 4 张原图做过人物处理（0917 佛山竖屏裁掉上方人物；0422/0502/0629 只模糊人脸），1013/1019/1207 已恢复原图（WebP 与原图同步恢复）；对应 WebP 封面按需同步，`size` 为当前文件字节数。
 - `src/data/now.json`、`src/data/media.json`、`src/data/glossary.json`（词条，含 `rm`）、`src/data/version.json`（页面显示版本）。
 - `src/data/china-map.json`（34 省界）、`china-cities.json`（城市中心）、`cities.json`、`city-bounds.json`（18 旅行城市 + 省会/首府特殊轮廓 `capitalProv`）、`public/city-bounds-all.json`（370 个地级行政区界线，仅 k≥2.2 时懒加载）。
-- `src/data/tutoring/2026-12-12.json`、`tutoring-now.json` — 家教课次/题目/动效配置。
-- `src/components/tutoring/` — `AuxFigure.astro`（辅助线分步）、`DynFigure.astro`（动点滑块）、`QuestionCard.astro`、`TeachFigure.astro`、`TutoringBody.astro`。
+- `src/data/tutoring/2026-12-12.json`、`2026-12-19.json`、`tutoring-now.json` — 家教课次/题目/动效配置（后者含 9 题与每题 `methods` 一题多解）。
+- `src/components/tutoring/` — `AuxFigure.astro`（辅助线分步）、`DynFigure.astro`（动点滑块）、`GeoSteps.astro`（通用几何分步 SVG）、`QuestionCard.astro`、`TeachFigure.astro`、`TutoringBody.astro`。
 - `src/components/ContactLinks.astro` — 关于页联系方式图标（QQ/B 站/GitHub）。
 - `src/components/TokenGate.astro` — 全站 token 未设置引导：`window.SherlingAuth`（`token` / `needToken` / `goSettings` / `showToast`），拦截 `a[data-needs-token]`，顶部 toast + 1 秒后跳 `/settings/?next=...#token`。
 - `src/lib/markdown.ts` — 零依赖 Markdown 渲染：支持标题/列表/引用/代码块/粗体/链接；实现了「代码卡」（可有语言标签、行号、深色、复制、下载）与 ```` ```output ```` 折叠「预期输出」，以及 `[[词条]]` 链到 `/glossary/<term>/`。
@@ -184,7 +184,8 @@ npm run build      # 当前 35 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.5（本次发布）：旅行图册浏览顺序改为地点按最近浏览时间从新到旧、同地点照片相邻，地点内按日期从新到旧；相册标签/日期以线上 `trip-labels.json` 为准，本地旧缓存不再覆盖线上值（修复岗什卡雪峰标签显示）；移动端地图单击进图册、点图进沉浸预览。
+- v3.6（本次发布）：佛山家教页新增 2026-12-19「平行四边形的性质与判定综合」9 题，附基础图与分步图；每题增加「一题多解」（建系法 + 传统几何法，标明考场推荐度；不适合建系的说明原因）；交互预览支持 9 题分步演示。
+- v3.5（已发布）：旅行图册浏览顺序改为地点按最近浏览时间从新到旧、同地点照片相邻，地点内按日期从新到旧；相册标签/日期以线上 `trip-labels.json` 为准，本地旧缓存不再覆盖线上值（修复岗什卡雪峰标签显示）；移动端地图单击进图册、点图进沉浸预览。
 - v3.4.bug-fixed（已发布）：存档图标改为与 `+`、垃圾桶一致的线性 SVG 软盘图标，统一热区并居中对齐。
 - v3.4（已发布）：随想/站点优化与更新支持存档与待办/存档视图，表单移到工具下方；移动端地图红点单击直接进城市相册、相册点图进沉浸预览；新增 `scripts/site-ops/`（线上领取/QQ 提醒/在线存档）及 DSH 定时巡检（每天 12:00、18:00、20:00），站主审核后才推送上线。
 - v3.1（已发布）：移动端方案 2 排版（≤640px 17px/1.85、左右 20px、导航 14px）、计划页移动端收紧；Linux 计划进度显示总数；沉浸式移动端关闭热区再缩小 30%；退出灯箱回到最后浏览城市二级页；组会竖线三态渐变；随想与网站更新页操作图标移到标题右侧；本地测试默认开放局域网访问；开发经验新增第 7 条（上线前先检查并整合线上新内容）。远端已有更新已同步整合：`now.json`、`thoughts.json`、`site-updates.json`、`plan-state/embedded-linux-7days.json`、`plan-state/nearlink-weekly.json`。

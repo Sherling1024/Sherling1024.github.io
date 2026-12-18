@@ -1,0 +1,101 @@
+---
+interface Step { id: string; text: string; why: string }
+interface Props { svg: string; steps: Step[] }
+const { svg, steps } = Astro.props;
+---
+
+<div class="geo">
+  <div class="geo-svg" set:html={svg}></div>
+
+  <ol class="geo-steps">
+    {steps.map((s, i) => (
+      <li class="geo-step" data-idx={i} data-sid={s.id} data-why={s.why}>
+        <button type="button" class="geo-step-btn">
+          <span class="geo-num">{i + 1}</span>
+          <span class="geo-text">{s.text}</span>
+        </button>
+      </li>
+    ))}
+  </ol>
+
+  <p class="geo-why" aria-live="polite"></p>
+
+  <div class="geo-ui">
+    <button type="button" class="geo-prev">← 上一步</button>
+    <button type="button" class="geo-next">下一步 →</button>
+    <button type="button" class="geo-reset">重来</button>
+    <span class="geo-count"></span>
+  </div>
+</div>
+
+<style is:global>
+  .geo { margin: 18px 0 8px; padding: 16px; background: #f8fafc; border: 1px solid var(--line); border-radius: 4px; }
+  .geo-svg svg { display: block; width: 100%; height: auto; max-height: 560px; margin: 0 auto; }
+  .geo-svg [data-step]:not([data-step="0"]) { display: none; }
+  .geo-svg text { font-family: var(--serif); fill: var(--ink); }
+  .geo-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .geo-step { border-left: 2px solid transparent; padding-left: 2px; }
+  .geo-step[data-on="1"] { border-left-color: var(--accent); }
+  .geo-step[data-cur="1"] { background: #fff; }
+  .geo-step[data-sel="1"] .geo-step-btn { background: #fff; }
+  .geo-step-btn { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 6px 6px 6px 8px; font: inherit; color: var(--ink); cursor: pointer; border-radius: 3px; }
+  .geo-step-btn:hover { background: #fff; }
+  .geo-step[data-on="0"] .geo-step-btn { color: var(--muted); }
+  .geo-num { flex: 0 0 auto; font-family: var(--mono); font-size: 0.76rem; color: var(--accent); padding-top: 3px; }
+  .geo-text { font-size: 0.92rem; line-height: 1.6; }
+  .geo-why { margin: 10px 0 0; font-size: 0.84rem; line-height: 1.7; color: #5c554a; border-top: 1px dashed var(--line); padding-top: 8px; min-height: 2.6em; }
+  .geo-ui { display: flex; align-items: center; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .geo-ui button { appearance: none; font: inherit; font-size: 0.8rem; padding: 2px 0; border: 0; background: none; cursor: pointer; color: var(--ink); }
+  .geo-ui button:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .geo-ui button:disabled { opacity: 0.4; cursor: default; color: var(--muted); text-decoration: none; }
+  .geo-count { font-size: 0.74rem; color: var(--muted); margin-left: auto; }
+</style>
+
+<script is:inline>
+  (() => {
+    const NS = "http://www.w3.org/2000/svg";
+    document.querySelectorAll(".geo").forEach((box) => {
+      const svg = box.querySelector(".geo-svg svg");
+      const stepEls = [...box.querySelectorAll(".geo-svg [data-step]")];
+      const steps = [...box.querySelectorAll(".geo-step")];
+      const why = box.querySelector(".geo-why");
+      const count = box.querySelector(".geo-count");
+      const prev = box.querySelector(".geo-prev");
+      const next = box.querySelector(".geo-next");
+      const reset = box.querySelector(".geo-reset");
+      let idx = 0;
+
+      const show = () => {
+        stepEls.forEach((n) => {
+          const s = Number(n.getAttribute("data-step") || 0);
+          n.style.display = s <= idx ? "" : "none";
+        });
+        steps.forEach((li, i) => {
+          li.dataset.on = String(i < idx);
+          li.dataset.cur = String(i === idx - 1);
+        });
+        prev.disabled = idx === 0;
+        next.disabled = idx >= steps.length;
+        count.textContent = `${idx} / ${steps.length}`;
+      };
+
+      const explain = (i) => {
+        const li = steps[i];
+        if (!li) return;
+        const t = li.querySelector(".geo-text").textContent;
+        why.innerHTML = `<b>${i + 1}.</b> ${t}<br><span style="color:#6b6357">为什么：</span>${li.dataset.why || ""}`;
+        steps.forEach((s, j) => { s.dataset.sel = String(j === i); });
+      };
+
+      steps.forEach((li, i) => li.querySelector("button").addEventListener("click", () => {
+        idx = i + 1;
+        show();
+        explain(i);
+      }));
+      prev.addEventListener("click", () => { if (idx > 0) { idx--; show(); if (idx > 0) explain(idx - 1); } });
+      next.addEventListener("click", () => { if (idx < steps.length) { idx++; show(); explain(idx - 1); } });
+      reset.addEventListener("click", () => { idx = 0; show(); why.textContent = ""; });
+      show();
+    });
+  })();
+</script>

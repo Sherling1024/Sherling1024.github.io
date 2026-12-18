@@ -1,0 +1,561 @@
+{
+  "date": "2026-12-19",
+  "title": "平行四边形的性质与判定综合",
+  "questions": [
+    {
+      "id": "p22-8",
+      "source": "典中点 P22 · 第 8 题",
+      "title": "正方形中的垂直与手拉手",
+      "stem": "正方形 ABCD 的边 AB=AD=3√2，E 是 AC 上一点，EF⊥DE 交 BC 于 F，作矩形 DEFG。(1) 求证：四边形 DEFG 是正方形；(2) 求 CE+CG 的值；(3) 求 DG 的最小值。",
+      "figure": "p22-8",
+      "answer": "(1) 见证明；(2) 6；(3) 3",
+      "idea": [
+        "(1) 先证 DE=EF：作 E 到 BC、CD 的垂线，利用 E 在对角线 AC 上得两垂线段相等，再证两个直角三角形全等。",
+        "(2) 正方形给出 DE=DG 且 DE⊥DG，识别“手拉手”旋转 90°，把 AE 搬到 CG，CE+CG=AC。",
+        "(3) DG=DE，E 在 AC 上；点到直线的垂线段最短，取 E 为 AC 中点。"
+      ],
+      "steps": [
+        "(1) 作 EP⊥BC 于 P、EQ⊥CD 于 Q；E 在 AC 上 ⇒ EP=EQ。∠PEQ=90°，∠DEF=90°，同角的余角相等 ⇒ ∠DEP=∠FEQ；∠EPD=∠EQF=90°，△DEP≅△EFQ（ASA）⇒ DE=EF，矩形 DEFG 是正方形。",
+        "(2) DA=DC，DE=DG，∠ADC=∠EDG=90°，∠ADE=∠CDG（同减 ∠EDC）⇒ △DAE≅△DCG，AE=CG。CE+CG=CE+AE=AC=√2·3√2=6。",
+        "(3) DG=DE；设 O 为 AC 中点，DO⊥AC，DO=AC/2=3。E 在 AC 上移动，当 E=O 时 DE 最小，所以 DGmin=3。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p22-8-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "作 EP⊥BC、EQ⊥CD，证 △DEP≌△EFQ，得 DE=EF",
+            "why": "E 在正方形对角线 AC 上，到 BC、CD 的距离相等（EP=EQ）；∠PEQ=∠DEF=90°，同角的余角相等，得 ∠DEP=∠FEQ，再配直角，矩形 DEFG 邻边相等，成为正方形。"
+          },
+          {
+            "id": "s2",
+            "text": "△DAE 绕 D 旋转 90° 得到 △DCG ⇒ AE=CG",
+            "why": "DA=DC，∠ADC=90°，DE=DG，∠EDG=90°，两次夹等角，实际只需看旋转：∠ADE+∠EDC=90°，∠CDG+∠EDC=90°，所以 ∠ADE=∠CDG；SAS 得 △DAE≌△DCG。"
+          },
+          {
+            "id": "s3",
+            "text": "CE+CG=CE+AE=AC=6",
+            "why": "上面证到 AE=CG，而 E 在 AC 上，AE+CE=AC。AC 是正方形对角线，AC=√2·AD=√2·3√2=6。"
+          },
+          {
+            "id": "s4",
+            "text": "DG=DE≥D 到 AC 的距离 =3，E 为 AC 中点时取等",
+            "why": "DG 是正方形边长，等于 DE；E 在 AC 上移动，D 到直线 AC 的垂线段最短，即 DO（O 为 AC 中点）。D 到 AC 的距离 = 对角线一半 = 3。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "可行，计算略多",
+          "lines": [
+            "设正方形边长 a=3√2，取 B(0,0)、C(a,0)、D(a,a)、A(0,a)。",
+            "设 E(t,a−t)（因为 E 在对角线 AC 上）。由 EF⊥DE、F 在 BC 上，求 F、G，算得 DE=EF，矩形变正方形；旋转关系可得 G=(a+t,t)。",
+            "CE=√2(a−t)，CG=√2t，相加 =√2a=6；DG²=DE²=(a−t)²+t²，最小在 t=a/2，DGmin=a/√2=3。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "推荐，辅助线少",
+          "lines": [
+            "(1) 作 EP⊥BC、EQ⊥CD，利用 E 在 AC 上得 EP=EQ，再证 Rt△DEP≅Rt△EFQ ⇒ DE=EF，矩形 DEFG 为正方形。",
+            "(2) 证 △DAE≅△DCG（或旋转 90°）⇒ AE=CG，故 CE+CG=AC=6。",
+            "(3) DG=DE，D 到 AC 的垂线段最短，即 DO=3（O 为 AC 中点）。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p17-4",
+      "source": "典中点 P17 · 第 4 题",
+      "title": "菱形中的 60° 旋转",
+      "stem": "菱形 ABCD 的边长 AB=BC=CD=DA=2，∠ABC=60°。M 在 BC 上，N 在 CD 上，且 ∠MAN=60°。证明：(1) △AMN 是等边三角形；(2) 求 △CMN 面积的最大值。",
+      "figure": "p17-4",
+      "answer": "(1) 见证明；(2) √3/4",
+      "idea": [
+        "(1) 菱形 + 60° ⇒ △ABC、△ACD 是等边三角形；识别绕 A 旋转 60° 的手拉手：B→C、C→D、M→N。",
+        "(2) 设 BM=CN=x，把 CM、CN 和夹角表示出来；面积是关于 x 的二次函数，配方求最大值。"
+      ],
+      "steps": [
+        "(1) 菱形边长为 2，∠ABC=60° ⇒ ∠BAC=∠BCA=∠CAD=60°，AB=AC=AD，∠BAD=∠BCD=120°。绕 A 旋转 60° 使 B→C、C→D，BC→CD，所以 M 的对应点 N 在 CD 上。于是 AM=AN，∠MAN=60°，△AMN 是等边三角形。",
+        "(2) 由旋转 BM=CN。设 BM=CN=x，则 CM=2−x；∠MCN=120°。过 N 作 CM 的垂线，高为 √3x/2，S=½·(2−x)·√3x/2=√3/4·x(2−x)=√3/4·[1−(x−1)²]≤√3/4。x=1（M、N 为中点）时取等号。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p17-4-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "绕 A 旋转 60°：B→C，C→D，所以 M→N；AM=AN",
+            "why": "菱形 AB=AD=BC=CD=2，∠ABC=60°，△ABD、△BCD 都是等边三角形；∠BAC=∠CAD=60°。旋转 60° 把 BC 边送到 CD 边，M 在 BC 上，所以对应点落在 CD 上且对应 N。"
+          },
+          {
+            "id": "s2",
+            "text": "AM=AN 且 ∠MAN=60° ⇒ △AMN 是等边三角形",
+            "why": "有两边相等且夹角 60° 的三角形既等腰又等边：两底角都是 (180°−60°)÷2=60°。"
+          },
+          {
+            "id": "s3",
+            "text": "设 BM=CN=x，则 CM=2−x；求 △CMN 面积",
+            "why": "旋转把 BM 送到 CN，所以 CN=BM=x；BC=2，CM=2−x。∠MCN 是菱形邻角 ∠BCD=120° 的一部分，等于 120°；过 N 作 CM 的垂线，高为 x·sin60°=√3x/2（用 30°−60°−90° 三边比），面积 S=½·(2−x)·(√3x/2)=√3/4·x(2−x)。"
+          },
+          {
+            "id": "s4",
+            "text": "x(2−x) 最大在 x=1 ⇒ 最大面积 √3/4",
+            "why": "x(2−x)=−(x−1)²+1，x=1 时最大 1，所以 Smax=√3/4。此时 M、N 分别是 BC、CD 中点。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "可行",
+          "lines": [
+            "取 B(0,0)、C(2,0)，则 A(1,√3)、D(3,√3)。设 M(m,0)，N(2+m/2,√3m/2)。",
+            "由 ∠MAN=60° 解出 N 随 M 的关系，验证 AM=AN；",
+            "S△CMN=½(2−m)·(√3m/2)=√3/4·m(2−m)，在 m=1 时最大 √3/4。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "推荐",
+          "lines": [
+            "(1) 绕 A 旋转 60°：B→C、C→D，M→N，得 AM=AN；又 ∠MAN=60°，△AMN 为等边三角形。",
+            "(2) BM=CN=x，CM=2−x，∠MCN=120°；以 CM 为底、N 到 CM 的高为 √3x/2，面积 =√3/4·x(2−x)≤√3/4，x=1 时取等号。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p5-10",
+      "source": "典中点 P5 · 第 10 题",
+      "title": "菱形中的距离和最小值",
+      "stem": "在菱形 ABCD 中，AB=AD=5，BD=8。P 为对角线 BD 上一动点，PE⊥BC 于 E，PF⊥CD 于 F。求 PA+PE+PF 的最小值。",
+      "figure": "p5-10",
+      "answer": "39/5",
+      "idea": [
+        "AB=AD=5 且 BD=8 ⇒ 菱形；对角线垂直平分给出 AO=3，面积固定。",
+        "P 在 BD 上，PE、PF 分别是 P 到 BC、CD 的距离；用面积把 PE+PF 化为定值。",
+        "PA 的最小值用垂线段最短：P 在 BD 上，A 到 BD 的垂足是 O。"
+      ],
+      "steps": [
+        "菱形 ABCD 中 BO=DO=4；对角线 AC⊥BD，Rt△AOB 中 AO=√(5²−4²)=3。",
+        "S△BCD=½·BD·OC=½·8·3=12；P 在 BD 上时，△BCP 与 △DCP 拼成 △BCD，S=½·BC·PE+½·CD·PF=½·5(PE+PF)，所以 PE+PF=24/5。",
+        "PA≥AO=3（垂线段最短），当 P=O 时取等号；最小值为 24/5+3=39/5。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p5-10-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "AB=AD=5 ⇒ 菱形；BD=8，BO=DO=4，AO=CO=3",
+            "why": "菱形的四条边相等，对角线互相垂直平分；在 Rt△AOB 中用勾股：AO=√(5²−4²)=3。"
+          },
+          {
+            "id": "s2",
+            "text": "用面积：S△BCD=½·BD·OC=12=½·5(PE+PF) ⇒ PE+PF=24/5",
+            "why": "P 在 BD 上，△BCP 和 △DCP 拼成 △BCD；两个小三角形的底 BC=CD=5，高分别是 P 到 BC、CD 的距离 PE、PF，所以面积和 =½·5·(PE+PF)。"
+          },
+          {
+            "id": "s3",
+            "text": "PA 的最小值 = AO = 3（垂线段最短）",
+            "why": "点 A 固定，P 在直线 BD 上；A 到直线 BD 的垂线段是 AO，P 与 O 重合时 PA 最小。若 P 在 BD 线段上，O 也在线段上，能取到。"
+          },
+          {
+            "id": "s4",
+            "text": "最小总值 24/5+3=39/5",
+            "why": "PE+PF 是定值 24/5，PA 只影响这一项；P=O 时 PA 最小，所以直接相加。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "可行但化简较多",
+          "lines": [
+            "取菱形中心 O(0,0)，BD 在 x 轴：B(−4,0)、D(4,0)、A(0,3)、C(0,−3)，P(p,0)。",
+            "利用点到直线 BC、CD 的距离公式或面积法求 PE、PF；",
+            "PA=√(p²+9)，PE+PF 为定值 24/5，故最小值在 p=0，得 39/5。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "推荐",
+          "lines": [
+            "菱形对角线互相垂直平分 ⇒ BO=DO=4，AO=CO=3。",
+            "面积法：S△BCD=½·8·3=12=½·5(PE+PF) ⇒ PE+PF=24/5。",
+            "垂线段最短：PA≥AO=3，P=O 时取等号，最小值 24/5+3=39/5。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p62-1",
+      "source": "重难点必刷 P62 · 第 1 题",
+      "title": "对角线平方和与手拉手",
+      "stem": "(1) 求证：平行四边形 ABCD 中，AC²+BD²=2(AB²+BC²)；(2) 如图，AB=AC=6，AD=AE=4，∠BAC=∠DAE=90°，连接 BE、CD，若 BE=5，求 CD。",
+      "figure": "p62-1",
+      "answer": "(1) 见证明；(2) 5",
+      "idea": [
+        "(1) 平行四边形的对角线平方和等于四条边平方和（即 2(AB²+BC²)）；用两条垂线构造直角三角形，勾股展开相加。",
+        "(2) 两个等腰直角三角形共顶点且顶角都是 90°，识别旋转 90° 的全等（手拉手模型），BE 与 CD 是对应边。"
+      ],
+      "steps": [
+        "(1) 作 AE⊥BC 于 E，DH⊥BC 于 H。设 AB=CD=c，BC=AD=a，BE=x。则 EC=a−x，CH=x，AE=DH=h。AC²=(a−x)²+h²，BD²=(a+x)²+h²；相加 =2(a²+x²+h²)=2(a²+c²)=2(BC²+AB²)。",
+        "(2) 在 △ABE 与 △ACD 中：AB=AC=6，AE=AD=4，且 ∠BAE=∠BAC+∠CAE=90°+∠CAE，∠CAD=∠DAE+∠CAE=90°+∠CAE，所以 ∠BAE=∠CAD。SAS ⇒ △ABE≅△ACD，CD=BE=5。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p62-1-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "作 AE、DH 垂直 BC（及延长线），用两勾股证 AC²+BD²=2(AB²+BC²)",
+            "why": "设 AB=CD=c，BC=AD=a；在 Rt△ABE 中 AB²=BE²+AE²，在 Rt△DHC 中 CD²=CH²+DH²。由平行四边形得 AE=DH，并且把两条对角线用底边与高表示后相加，交叉项会抵消：AC²+BD²=2(a²+c²)。"
+          },
+          {
+            "id": "s2",
+            "text": "△ABC 与 △ADE 是共顶点 A 的等腰直角三角形；绕 A 旋转 90°：B→C，E→D",
+            "why": "AB=AC，AD=AE，∠BAC=∠DAE=90°；AB⊥AC、AE⊥AD。把 AB 绕 A 旋转 90° 正好落到 AC，同时 AE 落到 AD，所以整个 △ABE 与 △ACD 对应（SAS）。"
+          },
+          {
+            "id": "s3",
+            "text": "对应边 BE=CD=5",
+            "why": "旋转不改变长度，BE 的对应边是 CD。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "可行，第(1)问较繁",
+          "lines": [
+            "设 B(0,0)、C(a,0)，A(x,y)，则 D(x+a,y)。",
+            "用两点距离公式：AC²=(x−a)²+y²，BD²=(x+a)²+y²；AB²=x²+y²，BC²=a²，相加即可验证平方和关系。",
+            "第(2)问把手拉手直角三角形放进坐标系会多出参数；直接识别旋转全等更快。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "推荐",
+          "lines": [
+            "(1) 作 AE、DH 垂直 BC（或延长线），在直角三角形中两次用勾股，并把 AC²、BD² 展开相加，交叉项抵消，得 AC²+BD²=2(AB²+BC²)。",
+            "(2) AB=AC，AD=AE，∠BAC=∠DAE=90°；绕 A 旋转 90° 使 B→C、E→D，所以 △ABE≅△ACD，CD=BE=5。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p62-2",
+      "source": "重难点必刷 P62 · 第 2 题",
+      "title": "已知三边求对角线",
+      "stem": "平行四边形 ABCD 中，AB=5，BC=6。(1) 若对角线 AC=4，BD=n，求 n 及平行四边形的面积；(2) 若 AC=m，BD=n，求 m²+n²。",
+      "figure": "p62-2",
+      "answer": "(1) BD=√106，面积 15√7/2；(2) 122",
+      "idea": [
+        "第(1)问：把已知的对角线 AC 放进 △ABC，作 BC 边上的高，用两次勾股求出高；平行四边形面积 = 2S△ABC。",
+        "两条对角线一起考虑时用对角线平方和公式：AC²+BD²=2(AB²+BC²)。"
+      ],
+      "steps": [
+        "(1) 设 AH⊥BC 于 H，BH=x。由勾股：AH²=25−x²=16−(6−x)²，解得 x=15/4，AH=5√7/4。S△ABC=½·6·5√7/4=15√7/4，S▱ABCD=2S△ABC=15√7/2。",
+        "用对角线平方和：AC²+BD²=2(5²+6²)=122；AC=4 ⇒ BD²=122−16=106，BD=√106。",
+        "(2) m²+n²=2(25+36)=122。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p62-2-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "平行四边形对角线平方和：AC²+BD²=2(AB²+BC²)=122 ⇒ BD²=122−16=106",
+            "why": "用上一题结论，或直接对 △ABC、△BCD 两次用勾股/中点；AC=m=4，AB=5，BC=6。"
+          },
+          {
+            "id": "s2",
+            "text": "△ABC 面积：设高 h 到 BC，两次勾股求 BH、CH",
+            "why": "设 A 在 BC 上的垂足为 H，BH=x，则 AH²=25−x²=16−(6−x)²；解得 x=15/4，AH=5√7/4。△ABC 面积=½·6·5√7/4=15√7/4；平行四边形面积是它的 2 倍 =15√7/2。"
+          },
+          {
+            "id": "s3",
+            "text": "BD=√106，所以 m²+n²=4²+106=122",
+            "why": "直接平方相加，也可用对角线平方和公式：m²+n²=2(25+36)=122。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "推荐（三边已知，坐标直接）",
+          "lines": [
+            "取 B(0,0)、C(6,0)，设 A(x,y)。由 AB=5、AC=4：x²+y²=25，(x−6)²+y²=16，解得 x=15/4，y=5√7/4。",
+            "BD²=(x+6)²+y²=106 ⇒ BD=√106；(1) 面积 = 底×高 = 6y = 15√7/2（平行四边形面积是 △ABC 的 2 倍）。",
+            "(2) m²+n²=4²+106=122。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "可行（中位线/面积法）",
+          "lines": [
+            "(1) 用对角线平方和关系：m²+n²=2(AB²+BC²)=2(25+36)=122；已知 m=4，所以 n²=122−16=106，n=√106。",
+            "△ABC 三边 5、6、4，设 BC 边上的高为 h，利用勾股两次求 h=5√7/4；平行四边形面积=2S△ABC=15√7/2。",
+            "(2) 即对角线平方和公式：m²+n²=122。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p61-3",
+      "source": "重难点必刷 P61 · 第 3 题",
+      "title": "垂线、全等与 45° 角",
+      "stem": "在平行四边形 ABCD 中，∠ABD=45°，BE⊥CD 于 E，DF⊥BC 于 F，BE 与 DF 交于点 G。(1) 求证：△DEG≅△BEC；(2) 求 BF+√2·PB 与 DF 的数量关系（给出推导）。",
+      "figure": "p61-3",
+      "answer": "(1) 见证明；(2) BF+√2·PB=DF",
+      "idea": [
+        "(1) 45° + BE⊥CD ⇒ △BDE 是等腰直角三角形，DE=BE；再找另一组直角和一组角（ASA）证全等。",
+        "(2) ∠P=45° 时，把 PB 放进等腰直角三角形转化为 PB=√2·BQ；B 到 PE 的距离等于 E 到 BC 的距离 EK。",
+        "由 BE=DE、BE⊥DE 把 D、E 投影到 BC 方向，得到 DF−BF=2EK。"
+      ],
+      "steps": [
+        "(1) AB∥CD ⇒ ∠BDC=∠ABD=45°。BE⊥CD ⇒ ∠BED=90°，在 Rt△BDE 中 ∠DBE=45°，所以 BE=DE。∠DEG=∠BEC=90°；DF⊥BC、BE⊥CD，∠EDG 与 ∠EBC 都与两条垂线的夹角互余，故 ∠EDG=∠EBC；ASA ⇒ △DEG≅△BEC。",
+        "(2) 作 K 为 E 到 BC 的垂足，作 BQ⊥PE 于 Q。PE∥BC ⇒ BQ=EK；∠BPE=45° ⇒ Rt△BPQ 是等腰直角三角形，PB=√2·BQ=√2·EK。由 BE=DE 且 BE⊥DE，取坐标方向沿 BC、垂直 BC 表示：E 到 BC 距离为 h，则 D 到 BC 距离与 B 到 F 距离之差为 2h=2EK，即 DF−BF=2EK。代入得 BF+√2·PB=DF。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p61-3-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "AB∥CD ⇒ ∠BDC=∠ABD=45°；BE⊥CD ⇒ △BDE 是等腰直角三角形",
+            "why": "两直线平行，内错角相等；直角三角形中一个锐角 45° ⇒ 另一个锐角也是 45°，对边相等，所以 BE=DE。"
+          },
+          {
+            "id": "s2",
+            "text": "Rt△DEG≌Rt△BEC（ASA）",
+            "why": "∠DEG=∠BEC=90°；DE=BE；又 DF⊥BC、BE⊥CD，把 ∠EDG 和 ∠EBC 分别看作“两条互相垂直的直线夹角”的余角，它们都与 BC、CD 的夹角互余，故相等。角角边（一直角、一锐角、夹边）对应全等。"
+          },
+          {
+            "id": "s3",
+            "text": "作 BQ⊥PE 于 Q：∠BPE=45° ⇒ PB=√2·BQ=√2·EK",
+            "why": "PE∥BC，所以 B 到 PE 的距离等于 E 到 BC 的距离；设 K 为 E 到 BC 的垂足，BQ=EK。直角三角形 BQP 中 ∠BPQ=45°，是等腰直角三角形，斜边 PB=√2·BQ。"
+          },
+          {
+            "id": "s4",
+            "text": "由 BE=DE 且 BE⊥DE 可得 DF−BF=2EK ⇒ BF+√2PB=DF",
+            "why": "可作 E 到 BC 的垂足 K，把 B、E 分别投影到 BC 方向；在 Rt△BDE 中 BE=DE、BE⊥DE 相当于把 BE 转 90° 得 DE，所以 D 到 BC 的距离比 F 到 B 的水平距离多 2EK（用全等或坐标验证），再把 PB=√2EK 代入即得结论。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "可行，但步骤较长，考场不推荐",
+          "lines": [
+            "取 B(0,0)、D(6,0)，由 ∠ABD=45° 设 A(t,t)、C(t+2,t−6)（用 AB∥CD、AD∥BC）。",
+            "BE、DF 分别为点到直线 CD、BC 的垂线，联立直线求 E、F、G；第二问 P 在过 E 且平行 BC 的直线上，设未知数后求 BF、DF，能算但字母多。",
+            "考试更建议用几何法，避免多字母坐标运算。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "推荐",
+          "lines": [
+            "(1) ∠BDC=45°，△BDE 是等腰直角三角形 ⇒ BE=DE；再证 Rt△DEG≅Rt△BEC（ASA）。",
+            "(2) 作 BQ⊥PE 得 PB=√2·BQ=√2·EK（K 为 E 到 BC 的垂足）；由 BE=DE 且 BE⊥DE 得 DF−BF=2EK，代入得 BF+√2PB=DF。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p60-7",
+      "source": "重难点必刷 P60 · 第 7 题",
+      "title": "等腰直角三角形中的中点距离",
+      "stem": "在等腰直角三角形 ABC 中，∠ACB=90°，AC=BC=5，E、F 分别是边 CA、CB 上的点，且 CE=CF=1，M、N 分别是 AF、BE 的中点。求 MN 的长。",
+      "figure": "p60-7",
+      "answer": "2√2",
+      "idea": [
+        "有直角、有长度 ⇒ 建系最直接：把 C 放原点，两条直角边放坐标轴。",
+        "也可以发现 AB∥EF，M、N 是梯形 ABFE 两条对角线的中点，用中位线求差。"
+      ],
+      "steps": [
+        "C(0,0)，A(5,0)，B(0,5)，E(1,0)，F(0,1)；M 为 AF 中点 ⇒ M(2.5,0.5)，N 为 BE 中点 ⇒ N(0.5,2.5)。",
+        "MN=√[(2.5−0.5)²+(0.5−2.5)²]=√8=2√2。",
+        "几何法：AB∥EF，取 BF 中点 P，PM=½AB=5√2/2，PN=½EF=√2/2，M、P、N 共线 ⇒ MN=2√2。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p60-7-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "建立坐标：C(0,0)，A(5,0)，B(0,5)；E(1,0)，F(0,1)",
+            "why": "等腰直角三角形的两条直角边分别落在坐标轴，AC=BC=5；CE=CF=1，所以 E、F 是直角边上已知点。"
+          },
+          {
+            "id": "s2",
+            "text": "M、N 为 AF、BE 中点 ⇒ M(2.5,0.5)，N(0.5,2.5)",
+            "why": "中点坐标=(两点横坐标平均，纵坐标平均)；也可直接用中位线/勾股。"
+          },
+          {
+            "id": "s3",
+            "text": "MN²=(2.5−0.5)²+(0.5−2.5)²=8 ⇒ MN=2√2",
+            "why": "C 为直角顶点，M、N 的坐标差可作直角三角形，用勾股定理求两点距离。"
+          },
+          {
+            "id": "s4",
+            "text": "几何法：AB∥EF，M、N 是梯形 ABFE 两条对角线 AF、BE 的中点，MN=½(AB−EF)=(5√2−√2)/2=2√2",
+            "why": "取 BF 中点 P：PM 是 △ABF 中位线 ⇒ PM=½AB；PN 是 △BEF 中位线 ⇒ PN=½EF；AB∥EF 所以 M、P、N 共线，MN=PM−PN。EF 是等腰直角三角形斜边，EF=√2，AB=5√2。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "推荐",
+          "lines": [
+            "C(0,0)、A(5,0)、B(0,5)，E(1,0)、F(0,1)。",
+            "M、N 是 AF、BE 中点 ⇒ M(2.5,0.5)、N(0.5,2.5)。",
+            "MN=√[(2)²+(−2)²]=2√2。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "可行（中位线）",
+          "lines": [
+            "EF∥AB（等腰直角三角形斜边方向），AB=5√2，EF=√2。",
+            "取 BF 中点 P：PM 是 △ABF 中位线 =½AB，PN 是 △BEF 中位线 =½EF，且 AB∥EF ⇒ M、P、N 共线。",
+            "MN=PM−PN=(5√2−√2)/2=2√2。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p60-8",
+      "source": "重难点必刷 P60 · 第 8 题",
+      "title": "中点连线的角度与等腰三角形",
+      "stem": "(1) 四边形 ABCD 中，AB=CD，E、F 分别是 AD、BC 的中点，直线 EF 分别交 BA、CD 的延长线于 M、N。求证：∠BME=∠CNE。 (2) 四边形 ADBC 中，AB 与 CD 交于 O，E、F 分别是 BC、AD 的中点，直线 EF 分别交 DC、AB 于 M、N。求证：△OMN 是等腰三角形。",
+      "figure": "p60-8",
+      "answer": "(1)(2) 见证明",
+      "idea": [
+        "出现两组“中点” ⇒ 找公共中点构造中位线。两题都可以取 AC 的中点 P。",
+        "(1) PE=½CD，PF=½AB；AB=CD ⇒ PE=PF ⇒ 等腰，再沿平行线把角搬过去。",
+        "(2) 新图中 E、F 仍在 BC、AD 上，取 AC 中点 P 后 PE∥AB、PF∥CD；同样先得 PE=PF，再证 ∠ONM=∠OMN。"
+      ],
+      "steps": [
+        "(1) 取 AC 中点 P，连 PE、PF。在 △ACD 中，E、P 是中点 ⇒ PE∥CD，PE=½CD；在 △ABC 中，F、P 是中点 ⇒ PF∥AB，PF=½AB。AB=CD ⇒ PE=PF ⇒ ∠PEF=∠PFE。PE∥CD ⇒ ∠CNE=∠PEF；PF∥AB ⇒ ∠BME=∠PFE。所以 ∠BME=∠CNE。",
+        "(2) 仍然取 AC 中点 P，连 PE、PF。E 是 BC 中点 ⇒ PE 是 △ABC 中位线：PE∥AB，PE=½AB；F 是 AD 中点 ⇒ PF 是 △ACD 中位线：PF∥CD，PF=½CD。AB=CD ⇒ PE=PF。PF∥CD ⇒ ∠ONM=∠PFE；PE∥AB ⇒ ∠OMN=∠PEF。所以 ∠ONM=∠OMN，△OMN 是等腰三角形。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p60-8-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "取 AC 中点 P；PE=½CD，PF=½AB（中位线）",
+            "why": "在 △ACD 中 E 是 AD 中点、P 是 AC 中点 ⇒ PE∥CD 且 PE=½CD；在 △ABC 中 F 是 BC 中点、P 是 AC 中点 ⇒ PF∥AB 且 PF=½AB。"
+          },
+          {
+            "id": "s2",
+            "text": "AB=CD ⇒ PE=PF ⇒ ∠PEF=∠PFE",
+            "why": "等量代换得等腰三角形，再用等边对等角。"
+          },
+          {
+            "id": "s3",
+            "text": "∠BME=∠PFE，∠CNE=∠PEF；所以 ∠BME=∠CNE",
+            "why": "ME 与 EF 共线（M、N、E、F 在同一直线上），由 PE∥CD 得 ∠PFE=∠CNE；由 PF∥AB 得 ∠PEF=∠BME，两组角分别相等，再用 PE=PF 的底角相等连接。"
+          },
+          {
+            "id": "s4",
+            "text": "第(2)问：AB、CD 交于 O，同样取 AC 中点 P；PE∥AB，PF∥CD，PE=PF ⇒ ∠ONM=∠OMN ⇒ △OMN 等腰（OM=ON）",
+            "why": "新图只是把四边形的顶点次序变成 A-D-B-C，E、F 仍是 BC、AD 的中点；中位线换到 △ABC、△ACD 后同理得到 PE=PF，再沿平行线导角。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "可行，但设点多、计算长，考场不推荐",
+          "lines": [
+            "设 A(a,b)、B(c,d)、C(e,f)、D(g,h)，由 AB=CD 和 E、F 为中点列坐标；再用中点连线斜率/距离证明平行关系。",
+            "第(2)问四边形 ADBC 的字母位置与前图不同，需要重新设四个点；能验证结论，但字母运算量偏大。",
+            "这些“中点中点”条件正是中位线定理的信号，考场上优先几何法。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "推荐",
+          "lines": [
+            "(1) 取 AC 中点 P；PE=½CD，PF=½AB，AB=CD ⇒ PE=PF；再沿 PE∥CD、PF∥AB 导角得 ∠BME=∠CNE。",
+            "(2) 第二图同样取 AC 中点 P；PE∥AB、PF∥CD 且 PE=PF ⇒ ∠ONM=∠OMN ⇒ △OMN 是等腰三角形（OM=ON）。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p161-1",
+      "source": "重难点必刷 P161 · 第 1 题",
+      "title": "平行四边形中的三种特殊构造",
+      "stem": "在平行四边形 ABCD 中，BC=2。 (1) 如图1，以 BC 为边作等边三角形 BCE，E 在 AD 上，求平行四边形 ABCD 的面积； (2) 如图2，以 BC 为斜边作等腰直角三角形 BCF，F 在 AD 上，CG⊥CD 交 BF 于 G，连接 AG，求平行四边形 ABCD 的面积，并证明 CG=CD+AG； (3) 如图3，以 BC 为边作平行四边形 BCMN，∠CMN=60°，BN=3，AN⊥BD，求 BD²+AN² 的值。",
+      "figure": "p161-1",
+      "answer": "(1) 2√3；(2) 面积 2，CG=CD+AG；(3) 19",
+      "idea": [
+        "(1) 等边三角形的高就是平行四边形的高。",
+        "(2) 等腰直角三角形的斜边中线（高）=斜边一半；CG=CD+AG 用“关于 BF 对称 + 等腰 + 共线”证明。",
+        "(3) 建系最快；传统几何可利用 BN 与 BC 成 60°、特殊角求长度，再用平移+全等把 BD、NA 放进同一个直角三角形。"
+      ],
+      "steps": [
+        "(1) 等边△BCE 边长 2，高 √3，E 在 AD 上 ⇒ 平行四边形高 √3，面积 2√3。",
+        "(2) 等腰直角△BCF 斜边 BC=2，F 到 BC 的距离为 1，面积=2。作 A 关于 BF 的对称点 E：G 在 BF 上 ⇒ GA=GE；EF⊥BC 且平分 BC ⇒ EB=EC；BA=BE，AB=CD ⇒ CE=CD。又 ∠BCE=90°−∠ABC，∠BCD=180°−∠ABC ⇒ ∠ECD=90°，所以 C、E、G 共线，CG=CE+EG=CD+AG。",
+        "(3) 由平行四边形 BCMN 得 BN=CM=3，MN=BC=2；∠CMN=60°，CM∥BN，MN∥BC ⇒ BN 与 BC 夹角 60°。取 B 为原点、BC 为 x 轴，N(3/2,3√3/2)，M(7/2,3√3/2)。设 A(t,h)、D(t+2,h)；NA⊥BD（坐标关系）⇒ (t+2)(t−3/2)+h(h−3√3/2)=0。展开 BD²+NA² = (t+2)²+h²+(t−3/2)²+(h−3√3/2)²，代入关系式得 19。",
+        "几何法：过 B 作 BA'∥NA 且 BA'=NA ⇒ BA'⊥BD；Rt△BDA' 中 BD²+NA²=DA'²。证 △DAA'≅△BCM（DA=BC=2，AA'=BN=CM=3，夹角 120°）⇒ DA'=BM。△BCM 中 BC=2，CM=3，∠BCM=120°，作高得 BM²=(2+3/2)²+(3√3/2)²=19。"
+      ],
+      "aux": {
+        "kind": "geo",
+        "file": "p161-1-steps",
+        "steps": [
+          {
+            "id": "s1",
+            "text": "图1：△BCE 等边，E 在 AD 上 ⇒ 高 √3，S▱ABCD=2√3",
+            "why": "BC=2，等边三角形高=√3；E 在 AD 上说明平行四边形的高就是 √3，底 BC=2。"
+          },
+          {
+            "id": "s2",
+            "text": "图2：△BCF 是斜边 BC=2 的等腰直角三角形 ⇒ 高 1，S▱ABCD=2",
+            "why": "斜边中线等于斜边一半，F 到 BC 的高为 1；平行四边形高为 1，面积 2。连接 CG 可证 CG=CD+AG（作 A 关于 BF 的对称点 E，G 在 BF 上得 GA=GE，再证 CE=CD、C、E、G 共线）。"
+          },
+          {
+            "id": "s3",
+            "text": "图3：由 ∠CMN=60°，BN=3，得 N(3/2, 3√3/2)",
+            "why": "BCMN 中 BC=MN=2，BN=CM=3；CM∥BN，MN∥BC ⇒ BN 与 BC 夹角 60°，解特殊直角三角形得 N 的坐标。"
+          },
+          {
+            "id": "s4",
+            "text": "几何法：把 NA 平移到 BA'，则 BA'⊥BD；证 △DAA'≌△BCM ⇒ DA'=BM；Rt△BDA' 中 BD²+NA²=DA'²=BM²=19",
+            "why": "过 B 作 BA'∥NA 且 BA'=NA（把 NA 平移到 B）。则 ∠A'BD=90°，BD²+NA²=DA'²。又 DA=BC=2，AA'=BN=CM=3，∠DAA'=120°=∠BCM，SAS 得 △DAA'≌△BCM，所以 DA'=BM。在 △BCM 中 BC=2，CM=3，夹角 120°，作高得 BM²=(2+3/2)²+(3√3/2)²=19。"
+          }
+        ]
+      },
+      "methods": [
+        {
+          "name": "建系法",
+          "tag": "第(1)问简单，第(2)(3)问推荐",
+          "lines": [
+            "取 B(0,0)、C(2,0)。图1：E(1,√3)，面积 = 底×高 = 2√3。",
+            "图2：F(1,1)，A(t,1)、D(t+2,1)；由 CG⊥CD 求 G=(2t/(t+1), 2t/(t+1))，算得 CG=2√(t²+1)/(t+1)，AG=(1−t)√(t²+1)/(t+1)，CD=√(t²+1)，所以 CG=CD+AG。",
+            "图3：由特殊角得 N(3/2,3√3/2)；设 A(t,h)、D(t+2,h)，用 NA⊥BD 的坐标关系（勾股/斜率）列式，展开 BD²+NA²=19。"
+          ]
+        },
+        {
+          "name": "传统几何法",
+          "tag": "第(1)问简单；(3) 用平移全等（不建系也可做）",
+          "lines": [
+            "(1) 等边三角形高 √3，平行四边形面积 2√3；(2) 等腰直角三角形高 1，面积 2；连接 CG，作 A 关于 BF 的对称点证明 CG=CD+AG。",
+            "(3) 把 NA 平移到 BA'（过 B 作 BA'∥NA 且 BA'=NA），则 BA'⊥BD；在 Rt△BDA' 中 BD²+NA²=DA'²。",
+            "再证 △DAA'≅△BCM（DA=BC=2，AA'=BN=CM=3，夹角 120°），得 DA'=BM；在 △BCM 中用高和勾股得 BM²=(2+3/2)²+(3√3/2)²=19。"
+          ]
+        }
+      ]
+    }
+  ]
+}

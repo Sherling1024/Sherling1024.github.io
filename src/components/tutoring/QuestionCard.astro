@@ -1,8 +1,11 @@
 ---
 import DynFigure from "./DynFigure.astro";
 import TeachFigure from "./TeachFigure.astro";
+import GeoSteps from "./GeoSteps.astro";
 const figs = import.meta.glob("../../assets/tutoring/*.svg", { query: "?raw", import: "default", eager: true });
 
+type Step = { id: string; text: string; why: string; draw?: string[] };
+type Method = { name: string; tag?: string; lines: string[] };
 type Q = {
   id: string;
   source: string;
@@ -12,8 +15,9 @@ type Q = {
   answer: string;
   idea: string[];
   steps: string[];
+  methods?: Method[];
   anim?: "p18-7" | "p18-10" | "p59-2";
-  aux?: { kind?: "p18-7" | "p18-10" | "p59-2"; steps: { id: string; text: string; why: string; draw: string[] }[] };
+  aux?: { kind?: string; file?: string; steps: Step[] };
 };
 
 const { q, date, interactive = false } = Astro.props as { q: Q; date: string; interactive?: boolean };
@@ -26,9 +30,11 @@ const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
   <h2 class="qtitle">{q.title}</h2>
   <p class="qstem">{q.stem}</p>
 
-  {interactive && (q.aux || q.anim)
-    ? <TeachFigure q={q} />
-    : <figure class="qfig" set:html={figSvg}></figure>}
+  {interactive && q.aux?.kind === "geo" && q.aux.file
+    ? <GeoSteps svg={figs[`../../assets/tutoring/${q.aux.file}.svg`] || ""} steps={q.aux.steps} />
+    : interactive && (q.aux || q.anim)
+      ? <TeachFigure q={q} />
+      : <figure class="qfig" set:html={figSvg}></figure>}
 
   <details class="qans">
     <summary>先自己算，再看答案</summary>
@@ -38,6 +44,19 @@ const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
       <ul>{q.idea.map((t) => <li>{t}</li>)}</ul>
       <h3>关键步骤</h3>
       <ol>{q.steps.map((t) => <li>{t}</li>)}</ol>
+      {q.methods && (
+        <>
+          <h3>一题多解</h3>
+          <div class="qmethods">
+            {q.methods.map((m) => (
+              <div class="qmethod">
+                <p class="qmethod-head">{m.name}{m.tag && <span class="qmethod-tag">{m.tag}</span>}</p>
+                <ul>{m.lines.map((t) => <li>{t}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   </details>
 
@@ -64,6 +83,10 @@ const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
   .qansbody h3 { font-family: var(--serif); font-size: 0.98rem; font-weight: 500; letter-spacing: 0.04em; margin: 20px 0 8px; }
   .qansbody ul, .qansbody ol { margin: 0; padding-left: 1.3em; }
   .qansbody li { line-height: 1.95; margin-bottom: 6px; }
+  .qmethods { display: flex; flex-direction: column; gap: 14px; }
+  .qmethod { border-left: 2px solid var(--line); padding-left: 14px; }
+  .qmethod-head { font-size: 0.9rem; margin: 0 0 6px; color: var(--ink); }
+  .qmethod-tag { margin-left: 10px; font-size: 0.74rem; color: var(--muted); letter-spacing: 0.04em; }
   .qnote label { display: block; font-size: 0.78rem; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
   .qnote-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.96rem; line-height: 1.85; padding: 12px 14px; color: var(--ink); background: rgba(255, 255, 255, 0.6); border: 1px solid var(--line); border-radius: 4px; resize: vertical; min-height: 92px; }
   .qnote-input:focus { outline: none; border-color: var(--accent); }
