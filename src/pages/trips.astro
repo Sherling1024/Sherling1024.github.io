@@ -1600,10 +1600,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         });
       }
       function onDotTap(dot) {
-        const city = dot.dataset.city;
-        if (hoverable) { openCity(city); return; }
-        if (thumbCity === city) openCity(city);
-        else showThumb(city, dot);
+        openCity(dot.dataset.city);
       }
       dots.forEach((d) => {
         const city = d.dataset.city;

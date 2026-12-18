@@ -2,7 +2,7 @@
 import Editorial from "../../themes/Editorial.astro";
 import data from "../../data/site-updates.json";
 
-interface UpdateItem { id?: string; date?: string; ts?: string; text: string }
+interface UpdateItem { id?: string; date?: string; ts?: string; text: string; archivedAt?: string | null }
 
 const fmt = (value?: string) => {
   if (!value) return "";
@@ -17,6 +17,8 @@ const ms = (t: UpdateItem) => {
 const items = ((data.items || []) as UpdateItem[])
   .filter((t) => t && t.text)
   .sort((a, b) => ms(b) - ms(a));
+const pending = items.filter((t) => !t.archivedAt);
+const archived = items.filter((t) => !!t.archivedAt);
 ---
 
 <Editorial
@@ -33,27 +35,13 @@ const items = ((data.items || []) as UpdateItem[])
     <button type="button" class="su-icon su-plus" id="su-toggle" aria-label="写一条" title="写一条">
       <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5v15"/><path d="M4.5 12h15"/></svg>
     </button>
+    <button type="button" class="su-icon" id="su-arch" aria-label="存档更新记录" title="存档">
+      <span class="su-arch-glyph" aria-hidden="true">💾</span>
+    </button>
     <button type="button" class="su-icon" id="su-del" aria-label="删除更新记录" title="删除">
       <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14"/><path d="M9.2 7.5V5.3c0-.5.4-.9.9-.9h3.8c.5 0 .9.4.9.9v2.2"/><path d="M7 7.5l.8 10.9c.05.75.65 1.35 1.4 1.35h5.6c.75 0 1.35-.6 1.4-1.35L17 7.5"/><path d="M10.3 11.2v5.4M13.7 11.2v5.4"/></svg>
     </button>
   </div>
-  <div class="su-meta">
-    <p class="muted small su-count" id="su-count">共 {items.length} 条</p>
-    <span class="su-status" id="su-msg" role="status"></span>
-  </div>
-
-  <div class="su-list" id="su-list">
-    {items.map((t) => (
-      <article class="su-item" data-id={t.id || ""}>
-        <p class="su-line">
-          <time class="su-time" data-ts={t.ts || ""}>{t.ts ? fmt(t.ts) : (t.date || "")}</time>
-          <span class="su-text">{t.text}</span>
-        </p>
-      </article>
-    ))}
-    {items.length === 0 && <p class="muted small" id="su-empty">还没有。点 + 写第一条。</p>}
-  </div>
-
   <div class="su-form" id="su-form" hidden>
     <textarea id="su-text" rows="3" maxlength="1000" placeholder="记录一条网站优化或更新……"></textarea>
     <div class="su-actions">
@@ -61,6 +49,24 @@ const items = ((data.items || []) as UpdateItem[])
       <button type="button" class="su-cancel" id="su-cancel">取消</button>
       <span class="su-status" id="su-status" role="status"></span>
     </div>
+  </div>
+  <div class="su-meta">
+    <p class="muted small su-count" id="su-count">共 {pending.length} 条</p>
+    <button type="button" class="su-arch-link" id="su-arch-link">查看存档（{archived.length}）</button>
+    <span class="su-status" id="su-msg" role="status"></span>
+  </div>
+
+  <div class="su-list" id="su-list">
+    {items.map((t) => (
+      <article class="su-item" data-id={t.id || ""} data-archived={t.archivedAt ? "1" : undefined}>
+        <p class="su-line">
+          <time class="su-time" data-ts={t.ts || ""}>{t.ts ? fmt(t.ts) : (t.date || "")}</time>
+          <span class="su-text">{t.text}</span>
+        </p>
+      </article>
+    ))}
+    <p class="muted small su-empty" id="su-empty" hidden={pending.length > 0}>还没有待办。点 + 写第一条。</p>
+    <p class="muted small su-empty" id="su-archive-empty" hidden={archived.length === 0}>还没有存档。</p>
   </div>
 </Editorial>
 
@@ -72,14 +78,24 @@ const items = ((data.items || []) as UpdateItem[])
   .su-line { margin: 0; font-size: 1rem; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
   .su-time { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 0.8em; white-space: nowrap; }
   .su-edit-area { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; font-size: 1rem; line-height: 1.9; color: var(--ink); border: 0; border-bottom: 1px solid var(--accent); background: transparent; padding: 0 0 2px; resize: none; overflow: hidden; outline: none; }
+  .su-item[data-archived="1"] { display: none; }
+  .su-list.view-archive .su-item { display: none; }
+  .su-list.view-archive .su-item[data-archived="1"] { display: block; }
   .su-list.mode-del .su-item { cursor: pointer; }
   .su-list.mode-del .su-item:hover .su-text { color: var(--accent); }
-  .su-tools { display: flex; align-items: center; gap: 10px; }
-  .su-icon { appearance: none; border: 0; background: none; padding: 4px 6px; color: var(--muted); cursor: pointer; font: inherit; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 4px; transition: color 0.15s ease; }
+  .su-list.mode-arch .su-item:not([data-archived="1"]) { cursor: pointer; }
+  .su-list.mode-arch .su-item:not([data-archived="1"]):hover .su-text { color: var(--accent); }
+  .su-list.view-archive .su-item[data-archived="1"] { cursor: pointer; }
+  .su-list.view-archive .su-item[data-archived="1"]:hover .su-text { color: var(--accent); }
+  .su-arch-link { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-size: 0.78rem; color: var(--muted); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: color 0.15s ease, text-decoration-color 0.15s ease; }
+  .su-arch-link:hover { color: var(--accent); text-decoration-color: currentColor; }
+  .su-empty { margin: 14px 0; }
+  .su-tools { display: flex; align-items: center; gap: 2px; }
+  .su-icon { appearance: none; border: 0; background: none; padding: 0; width: 39px; height: 39px; color: var(--muted); cursor: pointer; font: inherit; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 4px; transition: color 0.15s ease; }
   .su-icon:hover { color: var(--ink); }
   .su-icon.on { color: var(--accent); }
   .su-icon svg { display: block; width: 27px; height: 27px; }
-  .su-plus { padding: 2px 6px; }
+  .su-arch-glyph { display: block; line-height: 1; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 24px; }
   .su-form { margin-top: 12px; }
   .su-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: rgba(255, 255, 255, 0.6); resize: vertical; min-height: 96px; }
   .su-form textarea:focus { outline: none; border-color: var(--accent); }
@@ -93,7 +109,7 @@ const items = ((data.items || []) as UpdateItem[])
   .su-status.err { color: var(--accent); }
   @media (max-width: 640px) {
     .su-item { padding: 14px 0; }
-    .su-tools { gap: 6px; }
+    .su-tools { gap: 2px; }
     .su-icon { padding: 10px; min-width: 40px; min-height: 40px; }
     .su-icon svg { width: 32px; height: 32px; }
   }
@@ -117,9 +133,21 @@ const items = ((data.items || []) as UpdateItem[])
     const status = document.getElementById("su-status");
     const msgEl = document.getElementById("su-msg");
     const btnDel = document.getElementById("su-del");
+    const btnArch = document.getElementById("su-arch");
+    const archLink = document.getElementById("su-arch-link");
     const say = (m, cls) => { if (!status) return; status.textContent = m; status.className = "su-status " + (cls || ""); };
     const msg = (m, cls) => { if (!msgEl) return; msgEl.textContent = m; msgEl.className = "su-status " + (cls || ""); };
-    const count = () => { if (countEl) countEl.textContent = "共 " + list.querySelectorAll(".su-item").length + " 条"; };
+    const updateView = () => {
+      list.classList.toggle("view-archive", viewArchive);
+      const pendingCount = list.querySelectorAll('.su-item:not([data-archived="1"])').length;
+      const archivedCount = list.querySelectorAll('.su-item[data-archived="1"]').length;
+      if (countEl) countEl.textContent = "共 " + (viewArchive ? archivedCount : pendingCount) + " 条";
+      if (archLink) archLink.textContent = viewArchive ? "查看待办（" + pendingCount + "）" : "查看存档（" + archivedCount + "）";
+      const empty = document.getElementById("su-empty");
+      const archiveEmpty = document.getElementById("su-archive-empty");
+      if (empty) empty.hidden = viewArchive || pendingCount > 0;
+      if (archiveEmpty) archiveEmpty.hidden = !viewArchive || archivedCount > 0;
+    };
 
     list.querySelectorAll(".su-time").forEach((el) => {
       if (!el.dataset.ts) return;
@@ -158,18 +186,38 @@ const items = ((data.items || []) as UpdateItem[])
     };
 
     let mode = null;
+    let viewArchive = false;
     let editState = null;
+    const clearMode = () => {
+      mode = null;
+      btnDel.classList.remove("on");
+      btnArch.classList.remove("on");
+      list.classList.remove("mode-del", "mode-arch");
+    };
     const setMode = (m) => {
-      mode = mode === m ? null : m;
-      btnDel.classList.toggle("on", mode === "del");
-      list.classList.toggle("mode-del", mode === "del");
+      const next = mode === m ? null : m;
+      clearMode();
+      mode = next;
+      if (mode) {
+        btnDel.classList.toggle("on", mode === "del");
+        btnArch.classList.toggle("on", mode === "arch");
+        list.classList.toggle("mode-del", mode === "del");
+        list.classList.toggle("mode-arch", mode === "arch");
+        form.hidden = true;
+      }
       msg("");
-      if (mode) form.hidden = true;
+      if (mode === "arch" && viewArchive) { viewArchive = false; updateView(); }
+    };
+    const setArchiveView = (flag) => {
+      viewArchive = flag;
+      if (flag) clearMode();
+      updateView();
     };
 
     toggle.addEventListener("click", () => {
       if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
-      if (mode) setMode(null);
+      if (mode) clearMode();
+      if (viewArchive) setArchiveView(false);
       form.hidden = !form.hidden;
       if (!form.hidden) { text.focus(); say(""); }
     });
@@ -178,6 +226,15 @@ const items = ((data.items || []) as UpdateItem[])
       if (editState) return;
       if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
       setMode("del");
+    });
+    btnArch.addEventListener("click", () => {
+      if (editState) return;
+      if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+      setMode("arch");
+    });
+    archLink.addEventListener("click", () => {
+      if (editState) return;
+      setArchiveView(!viewArchive);
     });
 
     const cancelEdit = () => {
@@ -236,18 +293,6 @@ const items = ((data.items || []) as UpdateItem[])
         if (e.key === "Escape") { e.preventDefault(); cancelEdit(); }
       });
     };
-    const ensureEmpty = () => {
-      if (list.querySelector(".su-item")) {
-        const e = document.getElementById("su-empty");
-        if (e) e.remove();
-      } else if (!document.getElementById("su-empty")) {
-        const p = document.createElement("p");
-        p.className = "muted small";
-        p.id = "su-empty";
-        p.textContent = "还没有。点 + 写第一条。";
-        list.appendChild(p);
-      }
-    };
     const addItem = (entry) => {
       const item = document.createElement("article");
       item.className = "su-item";
@@ -263,9 +308,9 @@ const items = ((data.items || []) as UpdateItem[])
       sp.textContent = entry.text;
       line.append(tm, sp);
       item.append(line);
-      list.prepend(item);
-      count();
-      ensureEmpty();
+      const empty = document.getElementById("su-empty");
+      list.insertBefore(item, empty || null);
+      updateView();
     };
     const deleteItem = async (item) => {
       if (item.dataset.busy) return;
@@ -277,10 +322,47 @@ const items = ((data.items || []) as UpdateItem[])
           obj.items.splice(i, 1);
         }, "site-updates: 删除更新记录");
         item.remove();
-        setMode(null);
-        count();
-        ensureEmpty();
+        clearMode();
+        updateView();
         msg("已删除，约 1 分钟生效。", "ok");
+      } catch (e) {
+        delete item.dataset.busy;
+        msg(String((e && e.message) || e), "err");
+      }
+    };
+    const archiveItem = async (item) => {
+      if (item.dataset.busy) return;
+      item.dataset.busy = "1";
+      const now = new Date().toISOString();
+      try {
+        await mutate((obj) => {
+          const it = obj.items.find((x) => x.id === item.dataset.id);
+          if (!it) throw new Error("找不到这一条，可能已被改动，请刷新。");
+          it.archivedAt = now;
+        }, "site-updates: 存档更新记录");
+        item.dataset.archived = "1";
+        delete item.dataset.busy;
+        clearMode();
+        updateView();
+        msg("已存档，约 1 分钟生效。", "ok");
+      } catch (e) {
+        delete item.dataset.busy;
+        msg(String((e && e.message) || e), "err");
+      }
+    };
+    const restoreItem = async (item) => {
+      if (item.dataset.busy) return;
+      item.dataset.busy = "1";
+      try {
+        await mutate((obj) => {
+          const it = obj.items.find((x) => x.id === item.dataset.id);
+          if (!it) throw new Error("找不到这一条，可能已被改动，请刷新。");
+          delete it.archivedAt;
+        }, "site-updates: 恢复更新记录");
+        delete item.dataset.archived;
+        delete item.dataset.busy;
+        updateView();
+        msg("已恢复，约 1 分钟生效。", "ok");
       } catch (e) {
         delete item.dataset.busy;
         msg(String((e && e.message) || e), "err");
@@ -292,7 +374,13 @@ const items = ((data.items || []) as UpdateItem[])
       const item = e.target.closest(".su-item");
       if (!item) return;
       if (mode === "del") deleteItem(item);
-      else {
+      else if (viewArchive) {
+        if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+        restoreItem(item);
+      } else if (mode === "arch") {
+        if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
+        archiveItem(item);
+      } else {
         if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
         startEdit(item);
       }
@@ -310,6 +398,7 @@ const items = ((data.items || []) as UpdateItem[])
         const now = new Date();
         const entry = { id: "u" + now.getTime(), date: fmt(now).slice(0, 10), ts: now.toISOString(), text: val };
         await mutate((obj) => { obj.items.unshift(entry); }, "site-updates: 加一条更新记录");
+        if (viewArchive) setArchiveView(false);
         addItem(entry);
         text.value = "";
         form.hidden = true;

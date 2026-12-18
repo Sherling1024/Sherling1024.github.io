@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-18。站点当前版本：**v3.3.bug-fixed**（本地测试，待站主审核；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-18。站点当前版本：**v3.4**（本地测试，待站主审核；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -17,14 +17,14 @@
 |---|---|---|
 | `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在；右计划、最近写的 |
 | `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+四项列表：Linux、佛山家教、组会、网站优化与更新；组会进入 `/plan/nearlink-weekly/`） |
-| `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页（列表 + 就地增/改/删，发布时自动写入时间，精确到分，存入 `src/data/site-updates.json`，通过 GitHub token 同步） |
+| `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步 |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
 | `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课、AuxFigure/DynFigure 动效、题目卡片） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
 | `/trips/` | `src/pages/trips.astro` | 旅行：默认地图、时间线两词切换；城市 gallery + 图片上传（返回地图旁）；时间线 2027 上方也有「上传图片」（左侧）；从任一一侧上传后最新图成为封面，并同步时间线卡片、地图城市头像与城市相册；照片大图支持沉浸式全屏预览与隐藏交互；顶部无标题，底部纯文字词切换 |
 | `/writings/` | `src/pages/writings/index.astro`、`[slug].astro` | 文章列表与详情（Markdown 渲染、代码卡、`[[term]]` 词条链接） |
-| `/thoughts/` | `src/pages/thoughts/index.astro` | 随想：列表 + 就地加/改/删；数量「共 N 条」；直接点击条目编辑；+、垃圾桶图标 |
+| `/thoughts/` | `src/pages/thoughts/index.astro` | 随想：列表 + 就地加/改/删/存档（`archivedAt`，在 + 和删除之间的 💾 存档图标、待办/存档视图可切换并恢复）；数量「共 N 条」；直接点击条目编辑；工具图标在标题右侧并统一热区居中对齐，输入表单在其下方 |
 | `/list/` | `src/pages/list/index.astro` | 清单（书/影视/音乐），纯文字筛选；无说明段 |
 | `/projects/` | `src/pages/projects/index.astro` | 项目列表 |
 | `/notes/` | `src/pages/notes/index.astro` | 计划页笔记总览 |
@@ -38,8 +38,8 @@
 - `src/data/posts.json` — 文章；`content.ts` 读取、渲染、站点信息。
 - `src/data/content.ts` — 站点信息 `site`（站名/联系/关于/页脚等）。
 - `src/data/now.json` — 首页「现在」三行（在学/在读/在）。
-- `src/data/thoughts.json` — 随想（id、text、ts 时间戳；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text；按时间倒序，发布时自动记录创建时间，页面展示精确到分）。
+- `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。
 - `src/data/projects.json` — 项目；`src/pages/list/index.astro` 里的清单数据在该页内。
 - `src/data/trips.json` — 旅行（城市、日期、状态 `plan/booked/visited`、cover、photos）。上传新照片只更新未访问行程的 `cover`；已访问行程保留原封面，照片仍追加进 `photos`。
 - `src/data/trip-labels.json` — 旅行城市 gallery 里每张照片的日期与标签（键 `tripId:index`；新格式对象 `{date,label}`，兼容旧字符串标签；缺省标签显示「添加标签」淡色占位）。日期显示优先级：`date` 字段 > WebP 文件名末尾的拍摄时间戳（`YYYYMMDDHHmmss`）> 行程 `date`；例如南京 `t20251005-11:0` 的 10.8 编辑、实拍 10.7 那张由 `date` 覆盖为 2025-10-07，上海自己的 `20251008-20251008182628.webp` 显示 10.8。
@@ -76,7 +76,7 @@
 - `sherling_trip_labels_v1` — 旅行照片元数据本地缓存（`tripId:index` → `{date,label}` 或旧标签字符串）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.3.bug-fixed，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.4，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -184,7 +184,8 @@ npm run build      # 当前 35 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.1（本次发布）：移动端方案 2 排版（≤640px 17px/1.85、左右 20px、导航 14px）、计划页移动端收紧；Linux 计划进度显示总数；沉浸式移动端关闭热区再缩小 30%；退出灯箱回到最后浏览城市二级页；组会竖线三态渐变；随想与网站更新页操作图标移到标题右侧；本地测试默认开放局域网访问；开发经验新增第 7 条（上线前先检查并整合线上新内容）。远端已有更新已同步整合：`now.json`、`thoughts.json`、`site-updates.json`、`plan-state/embedded-linux-7days.json`、`plan-state/nearlink-weekly.json`。
+- v3.4（本次本地测试，待站主审核）：随想/站点优化与更新支持存档与待办/存档视图，表单移到工具下方；移动端地图红点单击直接进城市相册、相册点图进沉浸预览；新增 `scripts/site-ops/`（线上领取/QQ 提醒/在线存档）及 DSH 定时巡检（每天 12:00、18:00、20:00），站主审核后才推送上线。
+- v3.1（已发布）：移动端方案 2 排版（≤640px 17px/1.85、左右 20px、导航 14px）、计划页移动端收紧；Linux 计划进度显示总数；沉浸式移动端关闭热区再缩小 30%；退出灯箱回到最后浏览城市二级页；组会竖线三态渐变；随想与网站更新页操作图标移到标题右侧；本地测试默认开放局域网访问；开发经验新增第 7 条（上线前先检查并整合线上新内容）。远端已有更新已同步整合：`now.json`、`thoughts.json`、`site-updates.json`、`plan-state/embedded-linux-7days.json`、`plan-state/nearlink-weekly.json`。
 - v3.0（已发布）：计划页精简+网站优化与更新入口；Linux 提示词展开箭头、随想直接点击编辑与图标重绘、组会竖线悬停色、发布状态位置、全站 Ctrl/Cmd+A 作用域、旅行跨图册连续预览与首尾提示、关闭热区/图标放大；新增 Markdown 示例文章。
 - v2.33（本地历史，尚未推送）：沉浸式预览横图在桌面横屏（3200×2000、1920×1080）以 `object-fit: cover` 居中裁切铺满，无黑边；竖屏/正方形照片不裁切；手机竖屏暂不处理交互与裁切。
 - v2.32（本地历史，尚未推送）：南京恢复 `IMG_20251008_092337.jpg` 归属并覆盖日期 2025-10-07，上海保留自己的 10.8 照片；照片大图改为沉浸式预览（Fullscreen API 进入电脑全屏，不可用时回退视口铺满），隐藏交互：右上角 `×`、右下角纯文字下载原图与两位小数 MB、左右 10% 边缘切换同城市相册（佛山 4 张用例）、底部 3 秒操作提示；未使用带边框按钮。

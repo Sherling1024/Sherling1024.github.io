@@ -8,3 +8,6 @@ previews/
 
 # 本地截图
 .shots/
+
+# 站点自动化运行状态（不随站推送）
+.site-ops/
