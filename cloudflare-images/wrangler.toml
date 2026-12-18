@@ -1,0 +1,7 @@
+name = "sherling-images"
+compatibility_date = "2026-12-17"
+pages_build_output_dir = "public"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "sherling-website"

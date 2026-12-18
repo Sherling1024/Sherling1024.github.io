@@ -15,6 +15,17 @@
 
 ## 历史
 
+### v3.3 — 2026-12-18 · 主站上传新照片同步图片站
+
+- 主站「上传图片」入口接入图片站：线上上传新照片时，原图（JPEG/PNG/WebP；其他格式回退为生成的 WebP）经 `POST /upload` 写入图片站 R2 并登记 `trip-originals.json`，沉浸式预览与下载即走图片站；接口复用 GitHub token 鉴权（需仓库写权限，≤50 MB）。WebP 缩略图与 `trips.json` 仍走 GitHub，本地/局域网测试上传仍只存本地缓存。
+- 图片站上传脚本会跳过本地不存在的原图条目（新照片原图只存 R2）。
+
+### v3.2 — 2026-12-18 · 旅行原图迁至 Cloudflare 图片站
+
+- 新增独立 Cloudflare Pages 图片站 `sherling-images`（工程 `cloudflare-images/`）：23 张旅行原图存入私有 R2 桶 `sherling-website`，由 Pages Function `/img/<文件名>` 提供 inline 与 `?download=1` 附件输出。
+- 主站沉浸式预览和「下载原图」改用 Cloudflare 图片站；可用 `PUBLIC_ORIGINAL_BASE` 覆盖基址，加载失败自动回退本地 WebP。
+- WebP 缩略图与旅行图片上传流程保持原样；主站仍托管在 GitHub Pages。
+
 ### v3.1 — 2026-12-17 · 移动端阅读版式与细节优化
 
 - 移动端排版方案 2（≤640px）：正文 17px/1.85，左右留白 20px，导航与标题比例收紧；覆盖正文、计划、独立写作页与嵌入式 Linux 计划页。

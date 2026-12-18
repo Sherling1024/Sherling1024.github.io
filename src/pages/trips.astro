@@ -39,6 +39,7 @@ for (const t of trips) {
 const total = trips.length;
 const visited = trips.filter((t) => t.status === "visited").length;
 const planned = trips.filter((t) => t.status === "plan").length;
+const originalBase = (import.meta.env.PUBLIC_ORIGINAL_BASE || "https://sherling-images.pages.dev").replace(/\/+$/, "");
 const cityCoords = citiesData as Record<string, [number, number]>;
 const cityMap: Record<string, { city: string; lon: number; lat: number; items: Trip[]; visited: boolean; cover?: string; photos: string[] }> = {};
 for (const t of trips) {
@@ -171,6 +172,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     <script type="application/json" id="trip-map-data" set:html={JSON.stringify(mapPoints)} />
     <script type="application/json" id="trip-label-data" set:html={JSON.stringify(tripLabelsData)} />
     <script type="application/json" id="trip-original-data" set:html={JSON.stringify(tripOriginalsData)} />
+    <script type="application/json" id="trip-config-data" set:html={JSON.stringify({ originalBase })} />
   </div>
 
   <div class="view-tabs" role="tablist">
@@ -543,6 +545,14 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const originalDataEl = document.getElementById("trip-original-data");
       let tripOriginals = {};
       try { tripOriginals = JSON.parse(originalDataEl?.textContent || "{}") || {}; } catch {}
+      let ORIGINAL_BASE = "";
+      try { ORIGINAL_BASE = (JSON.parse(document.getElementById("trip-config-data")?.textContent || "{}") || {}).originalBase || ""; } catch {}
+      for (const item of Object.values(tripOriginals)) {
+        const file = String(item.src || "").split("/").pop();
+        if (!file) continue;
+        item.remote = ORIGINAL_BASE + "/img/" + encodeURIComponent(file);
+        item.download = item.remote + "?download=1";
+      }
       const labelDataEl = document.getElementById("trip-label-data");
       let serverTripLabels = {};
       try { serverTripLabels = JSON.parse(labelDataEl?.textContent || "{}") || {}; } catch {}
@@ -849,7 +859,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           const original = tripOriginals[s];
           const album = item.city || alt || "";
           box._lastCity = album;
-          img.src = original ? original.src : s;
+          img.onerror = () => {
+            if (original?.remote && img.getAttribute("src") !== s) img.src = s;
+          };
+          img.src = original?.remote || s;
           img.alt = album ? album + "的照片" : "";
           if (img.complete) syncOrientation();
           if (album !== lastAlbum) {
@@ -860,7 +873,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           else if (current === list.length - 1) showToast("edge", "已是最后一张");
           dl.textContent = "";
           if (original) {
-            dl.href = original.src;
+            dl.href = original.download || original.src;
             dl.download = original.src.split("/").pop() || "";
             const label = document.createElement("span");
             label.textContent = "下载原图";
@@ -1333,6 +1346,67 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         });
         if (!res.ok) throw apiError(res.status, "图片上传失败");
       }
+      const tripOriginalsApi = tripApiBase + "src/data/trip-originals.json";
+      async function uploadOriginalToImages(t, file, webpBlob, trip) {
+        const direct = file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp";
+        const blob = direct ? file : webpBlob;
+        const type = direct ? file.type : "image/webp";
+        const name = photoFileName(trip, { type });
+        const res = await fetch(ORIGINAL_BASE + "/upload", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + t,
+            "Content-Type": blob.type || type,
+            "X-File-Name": name,
+          },
+          body: blob,
+        });
+        if (res.status === 401) {
+          const e = new Error("图片站 token 无效或没有写入权限");
+          e.status = 401;
+          throw e;
+        }
+        if (!res.ok) throw new Error("原图上传失败 " + res.status);
+        const data = await res.json().catch(() => ({}));
+        if (!data.name) throw new Error("原图上传返回无效");
+        return { name: data.name, size: data.size || blob.size };
+      }
+      function registerTripOriginal(webpUrl, original) {
+        const item = { src: "/trips/originals/" + original.name, size: original.size };
+        item.remote = ORIGINAL_BASE + "/img/" + encodeURIComponent(original.name);
+        item.download = item.remote + "?download=1";
+        tripOriginals[webpUrl] = item;
+      }
+      async function saveTripOriginal(t, key, original) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const headers = Object.assign({ "Content-Type": "application/json" }, ghHeaders(t));
+          const getRes = await fetch(tripOriginalsApi + "?ref=main&t=" + Date.now(), { headers, cache: "no-store" });
+          let cur = null, json = {};
+          if (getRes.status === 404) json = {};
+          else if (!getRes.ok) throw apiError(getRes.status, "读取 trip-originals.json 失败");
+          else {
+            cur = await getRes.json();
+            json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))));
+            if (!json || typeof json !== "object" || Array.isArray(json)) json = {};
+          }
+          const prev = json[key] && typeof json[key] === "object" ? json[key] : {};
+          json[key] = { ...prev, src: "/trips/originals/" + original.name, size: original.size };
+          const put = await fetch(tripOriginalsApi, {
+            method: "PUT",
+            headers,
+            body: JSON.stringify({
+              message: "trip originals: " + key + " → " + original.name,
+              content: tripB64(JSON.stringify(json, null, 2) + "\n"),
+              ...(cur ? { sha: cur.sha } : {}),
+              branch: "main",
+            }),
+          });
+          if (put.status === 409) continue;
+          if (!put.ok) throw apiError(put.status, "写入 trip-originals.json 失败");
+          return;
+        }
+        throw new Error("写入冲突，稍后重试");
+      }
       async function addPhotoToTrips(t, city, tripId, url) {
         for (let attempt = 0; attempt < 3; attempt++) {
           const getRes = await fetch(tripApiBase + "src/data/trips.json?ref=main&t=" + Date.now(), { headers: ghHeaders(t), cache: "no-store" });
@@ -1406,7 +1480,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const trip = target.trip;
         const blob = await makeWebp(file);
         const hasMeta = !!(meta && (meta.date || meta.label));
-        let url, cacheFull = false, remoteAdded = null;
+        let url, cacheFull = false, remoteAdded = null, originalError = null;
         if (target.local) {
           url = await readBlob(blob, true);
           const list = Array.isArray(localTripPhotos[target.tripId]) ? localTripPhotos[target.tripId] : [];
@@ -1415,10 +1489,15 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           try { localStorage.setItem(TRIP_LOCAL_PHOTOS, JSON.stringify(localTripPhotos)); }
           catch { cacheFull = true; }
         } else {
+          const token = tripToken();
+          const original = await uploadOriginalToImages(token, file, blob, trip);
           const name = photoFileName(trip, blob);
-          await uploadPhotoFile(tripToken(), "public/trips/" + name, blob);
+          await uploadPhotoFile(token, "public/trips/" + name, blob);
           url = "/trips/" + name;
-          remoteAdded = await addPhotoToTrips(tripToken(), target.city, target.tripId, url);
+          remoteAdded = await addPhotoToTrips(token, target.city, target.tripId, url);
+          registerTripOriginal(url, original);
+          try { await saveTripOriginal(token, url, original); }
+          catch (err) { originalError = err; }
         }
         const savedTrip = applyPhotoToData(target.city, target.tripId, url);
         if (!savedTrip) throw new Error("保存后找不到这次旅行");
@@ -1447,7 +1526,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (cityOpen && selCity === target.city) openCity(target.city);
         if (window.SherlingAuth) {
           const desc = hasMeta ? " · " + meta.date + " · " + meta.label : "";
-          if (metaError) window.SherlingAuth.showToast("图片已上传，但日期/标签保存失败：" + (metaError.message || "请稍后再试"));
+          if (originalError) window.SherlingAuth.showToast("图片已上传，但原图登记失败：" + (originalError.message || "请稍后再试"));
+          else if (metaError) window.SherlingAuth.showToast("图片已上传，但日期/标签保存失败：" + (metaError.message || "请稍后再试"));
           else if (target.local) window.SherlingAuth.showToast((cacheFull ? "本机缓存已满，这张图只在当前页面显示" : "已保存到本机（本地测试）") + desc);
           else window.SherlingAuth.showToast("已上传" + desc);
         }

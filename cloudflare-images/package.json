@@ -1,0 +1,12 @@
+{
+  "name": "sherling-cloudflare-images",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "upload": "node scripts/upload-images.mjs",
+    "deploy": "wrangler pages deploy public"
+  },
+  "devDependencies": {
+    "wrangler": "4.175.0"
+  }
+}
