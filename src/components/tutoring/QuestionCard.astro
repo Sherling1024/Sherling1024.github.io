@@ -5,7 +5,7 @@ import GeoSteps from "./GeoSteps.astro";
 const figs = import.meta.glob("../../assets/tutoring/*.svg", { query: "?raw", import: "default", eager: true });
 
 type Step = { id: string; text: string; why: string; draw?: string[] };
-type Method = { name: string; tag?: string; lines: string[] };
+type Method = { name: string; tag?: string; refs?: string[]; lines: string[] };
 type Q = {
   id: string;
   source: string;
@@ -51,6 +51,7 @@ const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
             {q.methods.map((m) => (
               <div class="qmethod">
                 <p class="qmethod-head">{m.name}{m.tag && <span class="qmethod-tag">{m.tag}</span>}</p>
+                {m.refs?.length && <p class="qmethod-ref">课本依据：{m.refs.join("；")}</p>}
                 <ul>{m.lines.map((t) => <li>{t}</li>)}</ul>
               </div>
             ))}
@@ -87,6 +88,7 @@ const noteKey = `sherling-tutoring-note-${date}-${q.id}`;
   .qmethod { border-left: 2px solid var(--line); padding-left: 14px; }
   .qmethod-head { font-size: 0.9rem; margin: 0 0 6px; color: var(--ink); }
   .qmethod-tag { margin-left: 10px; font-size: 0.74rem; color: var(--muted); letter-spacing: 0.04em; }
+  .qmethod-ref { margin: 0 0 6px; font-size: 0.82rem; line-height: 1.8; color: var(--muted); }
   .qnote label { display: block; font-size: 0.78rem; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
   .qnote-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.96rem; line-height: 1.85; padding: 12px 14px; color: var(--ink); background: rgba(255, 255, 255, 0.6); border: 1px solid var(--line); border-radius: 4px; resize: vertical; min-height: 92px; }
   .qnote-input:focus { outline: none; border-color: var(--accent); }
