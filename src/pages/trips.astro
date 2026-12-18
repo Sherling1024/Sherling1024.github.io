@@ -559,11 +559,14 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const TRIP_LS = "sherling_trip_labels_v1";
       let localTripLabels = {};
       try { localTripLabels = JSON.parse(localStorage.getItem(TRIP_LS) || "{}") || {}; } catch {}
-      const rawTripMeta = (key) => {
-        const v = localTripLabels[key] ?? serverTripLabels[key];
+      const normalizeTripMeta = (v) => {
         if (typeof v === "string") return { label: v };
         return v && typeof v === "object" && !Array.isArray(v) ? v : {};
       };
+      const rawTripMeta = (key) => ({
+        ...normalizeTripMeta(localTripLabels[key]),
+        ...normalizeTripMeta(serverTripLabels[key]),
+      });
       const photoMeta = (id, idx) => rawTripMeta(id + ":" + idx);
       const tripLabel = (id, idx) => String(photoMeta(id, idx).label ?? "");
       const photoDateFromSrc = (src) => {
@@ -672,9 +675,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
       const cityData = (city) => data.find((x) => x.city === city);
       const buildPhotoSequence = () => {
-        const photos = [];
+        const groups = [];
         let order = 0;
         for (const c of data) {
+          const photos = [];
           for (const t of c.items || []) {
             const tripDate = String(t.date || t.when || "");
             const pics = Array.isArray(t.photos) && t.photos.length ? t.photos : (t.cover ? [t.cover] : []);
@@ -686,9 +690,13 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
               order: order++,
             }));
           }
+          if (!photos.length) continue;
+          photos.sort((a, b) => b.tripDate.localeCompare(a.tripDate) || b.date.localeCompare(a.date) || a.order - b.order);
+          const cityDate = photos.reduce((latest, p) => (p.tripDate > latest ? p.tripDate : latest), "");
+          groups.push({ cityDate, firstOrder: photos[0].order, photos });
         }
-        photos.sort((a, b) => b.tripDate.localeCompare(a.tripDate) || a.order - b.order);
-        return photos;
+        groups.sort((a, b) => b.cityDate.localeCompare(a.cityDate) || a.firstOrder - b.firstOrder);
+        return groups.flatMap((group) => group.photos);
       };
       function updateTimelineCard(trip) {
         if (!trip || !trip.cover) return;
@@ -1044,7 +1052,9 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const tiles = [];
         for (const t of c.items) {
           const pics = Array.isArray(t.photos) && t.photos.length ? t.photos : (t.cover ? [t.cover] : []);
-          pics.forEach((src, i) => tiles.push({ src, tripId: t.id, idx: i, date: tripPhotoDate(t.id, i, t.date || t.when || "", src) }));
+          pics.map((src, i) => ({ src, tripId: t.id, idx: i, date: tripPhotoDate(t.id, i, t.date || t.when || "", src) }))
+            .sort((a, b) => b.date.localeCompare(a.date) || b.idx - a.idx)
+            .forEach((tile) => tiles.push(tile));
         }
         cityTitle.textContent = c.city;
         citySub.textContent = tiles.length
