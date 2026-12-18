@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-18。站点当前版本：**v3.4**（本地测试，待站主审核；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-18。站点当前版本：**v3.4.bug-fixed**（已发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -24,7 +24,7 @@
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
 | `/trips/` | `src/pages/trips.astro` | 旅行：默认地图、时间线两词切换；城市 gallery + 图片上传（返回地图旁）；时间线 2027 上方也有「上传图片」（左侧）；从任一一侧上传后最新图成为封面，并同步时间线卡片、地图城市头像与城市相册；照片大图支持沉浸式全屏预览与隐藏交互；顶部无标题，底部纯文字词切换 |
 | `/writings/` | `src/pages/writings/index.astro`、`[slug].astro` | 文章列表与详情（Markdown 渲染、代码卡、`[[term]]` 词条链接） |
-| `/thoughts/` | `src/pages/thoughts/index.astro` | 随想：列表 + 就地加/改/删/存档（`archivedAt`，在 + 和删除之间的 💾 存档图标、待办/存档视图可切换并恢复）；数量「共 N 条」；直接点击条目编辑；工具图标在标题右侧并统一热区居中对齐，输入表单在其下方 |
+| `/thoughts/` | `src/pages/thoughts/index.astro` | 随想：列表 + 就地加/改/删/存档（`archivedAt`，在 + 和删除之间的线性 SVG 软盘存档图标、待办/存档视图可切换并恢复）；数量「共 N 条」；直接点击条目编辑；工具图标在标题右侧并统一热区居中对齐，输入表单在其下方 |
 | `/list/` | `src/pages/list/index.astro` | 清单（书/影视/音乐），纯文字筛选；无说明段 |
 | `/projects/` | `src/pages/projects/index.astro` | 项目列表 |
 | `/notes/` | `src/pages/notes/index.astro` | 计划页笔记总览 |
@@ -76,7 +76,7 @@
 - `sherling_trip_labels_v1` — 旅行照片元数据本地缓存（`tripId:index` → `{date,label}` 或旧标签字符串）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.4，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.4.bug-fixed，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -184,7 +184,8 @@ npm run build      # 当前 35 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.4（本次本地测试，待站主审核）：随想/站点优化与更新支持存档与待办/存档视图，表单移到工具下方；移动端地图红点单击直接进城市相册、相册点图进沉浸预览；新增 `scripts/site-ops/`（线上领取/QQ 提醒/在线存档）及 DSH 定时巡检（每天 12:00、18:00、20:00），站主审核后才推送上线。
+- v3.4.bug-fixed（已发布）：存档图标改为与 `+`、垃圾桶一致的线性 SVG 软盘图标，统一热区并居中对齐。
+- v3.4（已发布）：随想/站点优化与更新支持存档与待办/存档视图，表单移到工具下方；移动端地图红点单击直接进城市相册、相册点图进沉浸预览；新增 `scripts/site-ops/`（线上领取/QQ 提醒/在线存档）及 DSH 定时巡检（每天 12:00、18:00、20:00），站主审核后才推送上线。
 - v3.1（已发布）：移动端方案 2 排版（≤640px 17px/1.85、左右 20px、导航 14px）、计划页移动端收紧；Linux 计划进度显示总数；沉浸式移动端关闭热区再缩小 30%；退出灯箱回到最后浏览城市二级页；组会竖线三态渐变；随想与网站更新页操作图标移到标题右侧；本地测试默认开放局域网访问；开发经验新增第 7 条（上线前先检查并整合线上新内容）。远端已有更新已同步整合：`now.json`、`thoughts.json`、`site-updates.json`、`plan-state/embedded-linux-7days.json`、`plan-state/nearlink-weekly.json`。
 - v3.0（已发布）：计划页精简+网站优化与更新入口；Linux 提示词展开箭头、随想直接点击编辑与图标重绘、组会竖线悬停色、发布状态位置、全站 Ctrl/Cmd+A 作用域、旅行跨图册连续预览与首尾提示、关闭热区/图标放大；新增 Markdown 示例文章。
 - v2.33（本地历史，尚未推送）：沉浸式预览横图在桌面横屏（3200×2000、1920×1080）以 `object-fit: cover` 居中裁切铺满，无黑边；竖屏/正方形照片不裁切；手机竖屏暂不处理交互与裁切。
