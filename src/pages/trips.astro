@@ -535,7 +535,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           for (const p of extra) {
             photos.push(p);
             if (!c.photos.includes(p)) c.photos.push(p);
-            if (!t.cover) t.cover = p;
+            if (t.status !== "visited" || !t.cover) t.cover = p;
           }
           t.photos = photos;
           if (!c.cover) c.cover = t.cover;
@@ -737,10 +737,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const photos = Array.isArray(t.photos) && t.photos.length ? t.photos.slice() : (t.cover ? [t.cover] : []);
         photos.push(url);
         t.photos = photos;
-        t.cover = url;
+        if (t.status !== "visited") t.cover = url;
         if (!Array.isArray(c.photos)) c.photos = [];
         for (const p of photos) if (!c.photos.includes(p)) c.photos.push(p);
-        c.cover = url;
+        if (!c.items.some((x) => x.status === "visited")) c.cover = url;
         return t;
       }
 
@@ -1418,7 +1418,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           const photos = Array.isArray(trip.photos) && trip.photos.length ? trip.photos.slice() : (trip.cover ? [trip.cover] : []);
           photos.push(url);
           trip.photos = photos;
-          trip.cover = url;
+          if (trip.status !== "visited") trip.cover = url;
           const put = await fetch(tripApiBase + "src/data/trips.json", {
             method: "PUT",
             headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders(t)),
