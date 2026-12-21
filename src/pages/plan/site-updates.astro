@@ -63,6 +63,7 @@ const archived = items.filter((t) => !!t.archivedAt);
           <time class="su-time" data-ts={t.ts || ""}>{t.ts ? fmt(t.ts) : (t.date || "")}</time>
           <span class="su-text">{t.text}</span>
         </p>
+        <button type="button" class="su-x" aria-label="删除这一条" title="删除这一条">×</button>
       </article>
     ))}
     <p class="muted small su-empty" id="su-empty" hidden={pending.length > 0}>还没有待办。点 + 写第一条。</p>
@@ -74,15 +75,17 @@ const archived = items.filter((t) => !!t.archivedAt);
   .su-meta { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 6px; }
   .su-count { margin: 0; }
   .su-list { margin: 22px 0 8px; border-top: 1px solid var(--rule); }
-  .su-item { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .su-item { position: relative; padding: 16px 0; border-bottom: 1px solid var(--rule); }
   .su-line { margin: 0; font-size: 1rem; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
   .su-time { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 0.8em; white-space: nowrap; }
   .su-edit-area { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; font-size: 1rem; line-height: 1.9; color: var(--ink); border: 0; border-bottom: 1px solid var(--accent); background: transparent; padding: 0 0 2px; resize: none; overflow: hidden; outline: none; }
   .su-item[data-archived="1"] { display: none; }
   .su-list.view-archive .su-item { display: none; }
   .su-list.view-archive .su-item[data-archived="1"] { display: block; }
-  .su-list.mode-del .su-item { cursor: pointer; }
-  .su-list.mode-del .su-item:hover .su-text { color: var(--accent); text-decoration: line-through; text-decoration-color: currentColor; }
+  .su-x { display: none; position: absolute; right: 0; top: 8px; width: 36px; height: 36px; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 1.45rem; line-height: 1; cursor: pointer; border-radius: 50%; transition: color 0.15s ease, background 0.15s ease; }
+  .su-list.mode-del .su-x { display: inline-flex; }
+  .su-list.mode-del .su-line { padding-right: 42px; }
+  .su-x:hover, .su-x:focus-visible { color: var(--accent); background: rgba(156, 59, 43, 0.08); outline: none; }
   .su-list.mode-arch .su-item:not([data-archived="1"]) { cursor: pointer; }
   .su-list.mode-arch .su-item:not([data-archived="1"]):hover .su-text { color: var(--accent); }
   .su-list.view-archive .su-item[data-archived="1"] { cursor: pointer; }
@@ -184,6 +187,47 @@ const archived = items.filter((t) => !!t.archivedAt);
       throw new Error("保存冲突，请再试一次。");
     };
 
+    // 乐观更新后轮询线上页面，确认本次写入在部署后真正生效
+    const liveItem = (doc, id) => Array.from(doc.querySelectorAll(".su-item")).find((el) => el.dataset.id === id);
+    const liveText = (doc, id) => { const el = liveItem(doc, id); const t = el && el.querySelector(".su-text"); return t ? t.textContent : null; };
+    let pendingChecks = [];
+    let pollTimer = 0;
+    const getLiveDoc = async () => {
+      const r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return new DOMParser().parseFromString(await r.text(), "text/html");
+    };
+    const pollPending = async () => {
+      if (!pendingChecks.length) return;
+      let doc = null;
+      try { doc = await getLiveDoc(); } catch {}
+      const now = Date.now();
+      let done = null;
+      const remain = [];
+      for (const p of pendingChecks) {
+        let ok = false;
+        if (doc) { try { ok = p.check(doc); } catch {} }
+        if (ok) done = p;
+        else if (now - p.start < 180000) remain.push(p);
+      }
+      pendingChecks = remain;
+      if (!pendingChecks.length) {
+        clearTimeout(pollTimer);
+        if (done) msg("已生效（用时约 " + Math.max(1, Math.round((Date.now() - done.start) / 1000)) + " 秒）", "ok");
+        else msg("已提交，但超过 3 分钟仍未检测到上线，请稍后刷新查看。", "err");
+        return;
+      }
+      msg("已提交，正在发布…（通常约 1 分钟）", "ok");
+      clearTimeout(pollTimer);
+      pollTimer = setTimeout(pollPending, 5000);
+    };
+    const awaitLive = (check) => {
+      pendingChecks.push({ check, start: Date.now() });
+      msg("已提交，正在发布…（通常约 1 分钟）", "ok");
+      clearTimeout(pollTimer);
+      pollTimer = setTimeout(pollPending, 3000);
+    };
+
     let mode = null;
     let viewArchive = false;
     let editState = null;
@@ -204,7 +248,9 @@ const archived = items.filter((t) => !!t.archivedAt);
         list.classList.toggle("mode-arch", mode === "arch");
         form.hidden = true;
       }
-      msg(mode === "del" ? "点一下要删除的条目（再点垃圾桶退出）" : "");
+      if (mode === "del") msg("点条目右侧的 × 删除（再点垃圾桶退出）");
+      else if (mode === "arch") msg("点一下要存档的条目（再点存档图标退出）");
+      else msg("");
       if (mode === "arch" && viewArchive) { viewArchive = false; updateView(); }
     };
     const setArchiveView = (flag) => {
@@ -233,7 +279,9 @@ const archived = items.filter((t) => !!t.archivedAt);
     });
     archLink.addEventListener("click", () => {
       if (editState) return;
-      setArchiveView(!viewArchive);
+      const next = !viewArchive;
+      setArchiveView(next);
+      msg(next ? "点一下要恢复的条目" : "");
     });
 
     const cancelEdit = () => {
@@ -251,6 +299,7 @@ const archived = items.filter((t) => !!t.archivedAt);
       if (!val || val === st.orig) { cancelEdit(); return; }
       editState = null;
       st.ta.disabled = true;
+      const editedId = st.item.dataset.id;
       try {
         await mutate((obj) => {
           const it = obj.items.find((x) => x.id === st.item.dataset.id);
@@ -261,7 +310,7 @@ const archived = items.filter((t) => !!t.archivedAt);
         st.ta.remove();
         st.line.style.display = "";
         setMode(null);
-        msg("已保存，约 1 分钟生效。", "ok");
+        awaitLive((doc) => liveText(doc, editedId) === val);
       } catch (e) {
         st.ta.remove();
         st.line.style.display = "";
@@ -306,7 +355,13 @@ const archived = items.filter((t) => !!t.archivedAt);
       sp.className = "su-text";
       sp.textContent = entry.text;
       line.append(tm, sp);
-      item.append(line);
+      const xb = document.createElement("button");
+      xb.type = "button";
+      xb.className = "su-x";
+      xb.setAttribute("aria-label", "删除这一条");
+      xb.title = "删除这一条";
+      xb.textContent = "×";
+      item.append(line, xb);
       const empty = document.getElementById("su-empty");
       list.insertBefore(item, empty || null);
       updateView();
@@ -314,6 +369,7 @@ const archived = items.filter((t) => !!t.archivedAt);
     const deleteItem = async (item) => {
       if (item.dataset.busy) return;
       item.dataset.busy = "1";
+      const id = item.dataset.id;
       try {
         await mutate((obj) => {
           const i = obj.items.findIndex((x) => x.id === item.dataset.id);
@@ -323,7 +379,7 @@ const archived = items.filter((t) => !!t.archivedAt);
         item.remove();
         clearMode();
         updateView();
-        msg("已删除，约 1 分钟生效。", "ok");
+        awaitLive((doc) => !liveItem(doc, id));
       } catch (e) {
         delete item.dataset.busy;
         msg(String((e && e.message) || e), "err");
@@ -333,6 +389,7 @@ const archived = items.filter((t) => !!t.archivedAt);
       if (item.dataset.busy) return;
       item.dataset.busy = "1";
       const now = new Date().toISOString();
+      const id = item.dataset.id;
       try {
         await mutate((obj) => {
           const it = obj.items.find((x) => x.id === item.dataset.id);
@@ -343,7 +400,7 @@ const archived = items.filter((t) => !!t.archivedAt);
         delete item.dataset.busy;
         clearMode();
         updateView();
-        msg("已存档，约 1 分钟生效。", "ok");
+        awaitLive((doc) => { const live = liveItem(doc, id); return !!live && live.dataset.archived === "1"; });
       } catch (e) {
         delete item.dataset.busy;
         msg(String((e && e.message) || e), "err");
@@ -352,6 +409,7 @@ const archived = items.filter((t) => !!t.archivedAt);
     const restoreItem = async (item) => {
       if (item.dataset.busy) return;
       item.dataset.busy = "1";
+      const id = item.dataset.id;
       try {
         await mutate((obj) => {
           const it = obj.items.find((x) => x.id === item.dataset.id);
@@ -361,7 +419,7 @@ const archived = items.filter((t) => !!t.archivedAt);
         delete item.dataset.archived;
         delete item.dataset.busy;
         updateView();
-        msg("已恢复，约 1 分钟生效。", "ok");
+        awaitLive((doc) => { const live = liveItem(doc, id); return !!live && live.dataset.archived !== "1"; });
       } catch (e) {
         delete item.dataset.busy;
         msg(String((e && e.message) || e), "err");
@@ -372,8 +430,11 @@ const archived = items.filter((t) => !!t.archivedAt);
       if (editState) return;
       const item = e.target.closest(".su-item");
       if (!item) return;
-      if (mode === "del") deleteItem(item);
-      else if (viewArchive) {
+      if (mode === "del") {
+        if (e.target.closest(".su-x")) deleteItem(item);
+        return;
+      }
+      if (viewArchive) {
         if (window.SherlingAuth && window.SherlingAuth.needToken()) return;
         restoreItem(item);
       } else if (mode === "arch") {
@@ -401,7 +462,8 @@ const archived = items.filter((t) => !!t.archivedAt);
         addItem(entry);
         text.value = "";
         form.hidden = true;
-        say("已发布，约 1 分钟生效。", "ok");
+        say("");
+        awaitLive((doc) => liveText(doc, entry.id) === val);
       } catch (e) {
         say(String((e && e.message) || e), "err");
       } finally {

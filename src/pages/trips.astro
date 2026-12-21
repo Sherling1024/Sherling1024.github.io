@@ -183,9 +183,9 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   <input type="file" id="trip-upload-any" hidden />
 
   <div class="upload-source" id="upload-source" hidden>
-    <form class="upload-source-card" role="dialog" aria-modal="true" aria-label="选择图片来源" onsubmit="return false">
-      <button type="button" data-upload-source="gallery">相册</button>
-      <button type="button" data-upload-source="files">文件管理 / MT 管理器</button>
+    <form class="upload-source-card" role="dialog" aria-modal="true" aria-label="选择图片" onsubmit="return false">
+      <p class="upload-source-tip">打开文件页后点左上角 ≡（显示根目录），选「相册」进小米相册，或选「选择」进 MT 管理器。</p>
+      <button type="button" data-upload-source="files">小米相册 / MT 管理器</button>
       <button type="button" data-upload-source="cancel">取消</button>
     </form>
   </div>
@@ -1638,7 +1638,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         uploadTarget = { city, tripId, trip: t, local };
         uploadInput.value = "";
         uploadAnyInput.value = "";
-        if (isMobilePicker()) {
+        if (isMobilePicker() && /Android/i.test(navigator.userAgent)) {
           uploadSource.hidden = false;
         } else {
           uploadInput.click();
@@ -1652,7 +1652,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (src === "cancel") { uploadTarget = null; return; }
         if (!uploadTarget) return;
         if (src === "files") uploadAnyInput.click();
-        else uploadInput.click();
+        else uploadTarget = null;
       });
       uploadSource.addEventListener("keydown", (e) => {
         if (e.key === "Escape") { e.preventDefault(); uploadSource.hidden = true; uploadTarget = null; }
@@ -1935,6 +1935,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .upload-source { position: fixed; inset: 0; z-index: 85; display: grid; place-items: end center; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: rgba(34, 30, 24, 0.32); }
   .upload-source[hidden] { display: none; }
   .upload-source-card { width: min(100%, 360px); display: flex; flex-direction: column; background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 0; box-shadow: 0 14px 40px rgba(34, 30, 24, 0.18); }
+  .upload-source-tip { margin: 0; padding: 14px 18px 10px; font-size: 0.82rem; line-height: 1.55; color: var(--muted); text-align: center; }
   .upload-source-card button { appearance: none; border: 0; background: none; font: inherit; font-size: 0.95rem; color: var(--ink); text-align: center; padding: 13px 16px; cursor: pointer; }
   .upload-source-card button + button { border-top: 1px solid var(--rule); }
   .upload-source-card button:active, .upload-source-card button:hover { color: var(--accent); }

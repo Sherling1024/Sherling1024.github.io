@@ -1,5 +1,5 @@
-// 静态站 Service Worker：回访秒开（HTML 过期返回同时后台更新；静态资源缓存优先）
-const CACHE = "sherling-site-v1";
+// 静态站 Service Worker：页面在线优先（避免发布后首次刷新看到旧页面）；静态资源缓存优先
+const CACHE = "sherling-site-v2";
 const isHashed = (p) => p.startsWith("/_astro/");
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -23,16 +23,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const key = url.origin + url.pathname;
-      const cached = await cache.match(key);
-      const network = fetch(req).then((res) => {
+      try {
+        const res = await fetch(req, { cache: "no-store" });
         if (res && res.ok) cache.put(key, res.clone());
-        return res;
-      }).catch(() => null);
-      if (cached) {
-        event.waitUntil(network);
-        return cached;
-      }
-      return (await network) || Response.error();
+        if (res) return res;
+      } catch {}
+      const cached = await cache.match(key);
+      return cached || Response.error();
     })());
     return;
   }
