@@ -179,16 +179,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     <button type="button" class="view-tab on" data-view="map" role="tab">地图</button>
     <button type="button" class="view-tab" data-view="cards" role="tab">时间线</button>
   </div>
-  <input type="file" id="trip-upload-input" accept="image/*" hidden />
-  <input type="file" id="trip-upload-any" hidden />
-
-  <div class="upload-source" id="upload-source" hidden>
-    <form class="upload-source-card" role="dialog" aria-modal="true" aria-label="选择图片" onsubmit="return false">
-      <p class="upload-source-tip">打开文件页后点左上角 ≡（显示根目录），选「相册」进小米相册，或选「选择」进 MT 管理器。</p>
-      <button type="button" data-upload-source="files">小米相册 / MT 管理器</button>
-      <button type="button" data-upload-source="cancel">取消</button>
-    </form>
-  </div>
+  <input type="file" id="trip-upload-input" accept="image/*" multiple hidden />
+  <input type="file" id="trip-upload-any" multiple hidden />
 
   <div class="upload-progress" id="upload-progress" hidden role="status" aria-live="polite">
     <div class="upload-progress-head">
@@ -202,15 +194,17 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     <form class="photo-modal-card" id="photo-form" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
       <h3 class="photo-modal-title" id="photo-modal-title">补充图片信息</h3>
       <p class="photo-modal-hint" id="photo-hint"></p>
+      <p class="photo-unified-title" id="photo-unified-title" hidden>统一填写（改动会同步到下面全部图片）</p>
       <label class="photo-modal-field"><span>拍摄日期</span>
-        <input type="date" id="photo-date" required />
+        <input type="date" id="photo-date" />
       </label>
       <label class="photo-modal-field"><span>图片标签</span>
-        <input type="text" id="photo-label" maxlength="60" placeholder="如：长江大桥" required />
+        <input type="text" id="photo-label" maxlength="60" placeholder="如：长江大桥" />
       </label>
+      <div class="photo-queue" id="photo-queue" hidden></div>
       <div class="photo-modal-actions">
         <button type="button" id="photo-cancel">取消</button>
-        <button type="submit">上传</button>
+        <button type="submit" id="photo-submit">上传</button>
       </div>
     </form>
   </div>
@@ -1104,9 +1098,19 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const photoDateInput = document.getElementById("photo-date");
       const photoLabelInput = document.getElementById("photo-label");
       const photoHint = document.getElementById("photo-hint");
+      const photoUnifiedTitle = document.getElementById("photo-unified-title");
+      const photoQueue = document.getElementById("photo-queue");
+      const photoSubmit = document.getElementById("photo-submit");
       let photoMetaResolve = null;
+      let photoBatch = null;
       const askPhotoMeta = (info) => new Promise((resolve) => {
         photoMetaResolve = resolve;
+        photoBatch = null;
+        document.getElementById("photo-modal-title").textContent = "补充图片信息";
+        photoUnifiedTitle.hidden = true;
+        photoQueue.hidden = true;
+        photoQueue.innerHTML = "";
+        photoSubmit.textContent = "上传";
         photoDateInput.value = info.date || "";
         photoLabelInput.value = info.label || "";
         const missing = [];
@@ -1118,14 +1122,105 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         photoModal.hidden = false;
         (info.date ? photoLabelInput : photoDateInput).focus();
       });
+      const refreshBatchHint = () => {
+        if (!photoBatch) return;
+        const rows = [...photoQueue.querySelectorAll(".photo-row")];
+        const missing = rows.filter((row) => !row.querySelector(".photo-row-date").value || !row.querySelector(".photo-row-label").value.trim()).length;
+        photoHint.textContent = `已选择 ${rows.length} 张图片，已自动填入识别到的信息。统一填写会同步到全部图片；下面可逐张修改日期或标签，也可以移除某张。` + (missing ? `还有 ${missing} 张缺少日期或标签。` : "");
+      };
+      const askPhotoBatchMeta = (items) => new Promise((resolve) => {
+        photoMetaResolve = resolve;
+        const urls = items.map(({ file }) => URL.createObjectURL(file));
+        photoBatch = { items, urls };
+        document.getElementById("photo-modal-title").textContent = `补充图片信息（共 ${items.length} 张）`;
+        const dates = items.map(({ info }) => info.date || "");
+        const labels = items.map(({ info }) => info.label || "");
+        const sameDate = dates.every(Boolean) && dates.every((d) => d === dates[0]);
+        const sameLabel = labels.every(Boolean) && labels.every((l) => l === labels[0]);
+        photoDateInput.value = sameDate ? dates[0] : "";
+        photoLabelInput.value = sameLabel ? labels[0] : "";
+        photoUnifiedTitle.hidden = false;
+        photoQueue.innerHTML = "";
+        items.forEach(({ info }, i) => {
+          const row = document.createElement("div");
+          row.className = "photo-row";
+          row.dataset.index = String(i);
+          const img = document.createElement("img");
+          img.className = "photo-row-thumb";
+          img.src = urls[i];
+          img.alt = `第 ${i + 1} 张图片`;
+          const fields = document.createElement("div");
+          fields.className = "photo-row-fields";
+          const makeField = (cls, type, text, placeholder) => {
+            const label = document.createElement("label");
+            label.className = "photo-row-field";
+            const span = document.createElement("span");
+            span.textContent = text;
+            const input = document.createElement("input");
+            input.type = type;
+            input.className = cls;
+            if (type === "text") { input.maxLength = 60; input.placeholder = placeholder || ""; }
+            label.append(span, input);
+            return { label, input };
+          };
+          const dateField = makeField("photo-row-date", "date", "拍摄日期");
+          dateField.input.value = info.date || "";
+          const labelField = makeField("photo-row-label", "text", "图片标签", "如：长江大桥");
+          labelField.input.value = info.label || "";
+          fields.append(dateField.label, labelField.label);
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "photo-row-remove";
+          remove.textContent = "移除";
+          remove.setAttribute("aria-label", `移除第 ${i + 1} 张图片`);
+          row.append(img, fields, remove);
+          photoQueue.append(row);
+        });
+        photoQueue.hidden = false;
+        photoSubmit.textContent = `上传 ${items.length} 张`;
+        refreshBatchHint();
+        photoModal.hidden = false;
+        const first = [...photoQueue.querySelectorAll(".photo-row")].find((row) => !row.querySelector(".photo-row-date").value || !row.querySelector(".photo-row-label").value.trim());
+        if (first) {
+          const dateEmpty = !first.querySelector(".photo-row-date").value;
+          (dateEmpty ? first.querySelector(".photo-row-date") : first.querySelector(".photo-row-label")).focus();
+        }
+      });
       const closePhotoMeta = (result) => {
         photoModal.hidden = true;
+        if (photoBatch) {
+          for (const url of photoBatch.urls) { try { URL.revokeObjectURL(url); } catch {} }
+          photoBatch = null;
+        }
+        photoQueue.innerHTML = "";
+        photoQueue.hidden = true;
+        photoUnifiedTitle.hidden = true;
+        document.getElementById("photo-modal-title").textContent = "补充图片信息";
+        photoSubmit.textContent = "上传";
         const r = photoMetaResolve;
         photoMetaResolve = null;
         if (r) r(result);
       };
       photoForm.addEventListener("submit", (e) => {
         e.preventDefault();
+        if (photoBatch) {
+          const rows = [...photoQueue.querySelectorAll(".photo-row")];
+          if (!rows.length) { closePhotoMeta(null); return; }
+          const entries = [];
+          for (const row of rows) {
+            const date = row.querySelector(".photo-row-date").value;
+            const label = row.querySelector(".photo-row-label").value.trim();
+            if (!date || !label) {
+              if (window.SherlingAuth) window.SherlingAuth.showToast("请为每张图片填写拍摄日期和图片标签");
+              (!date ? row.querySelector(".photo-row-date") : row.querySelector(".photo-row-label")).focus();
+              return;
+            }
+            const item = photoBatch.items[Number(row.dataset.index)];
+            entries.push({ file: item.file, meta: { date, label } });
+          }
+          closePhotoMeta(entries);
+          return;
+        }
         const date = photoDateInput.value;
         const label = photoLabelInput.value.trim();
         if (!date || !label) {
@@ -1134,6 +1229,27 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           return;
         }
         closePhotoMeta({ date, label });
+      });
+      photoDateInput.addEventListener("input", () => {
+        if (!photoBatch || !photoDateInput.value) return;
+        for (const el of photoQueue.querySelectorAll(".photo-row-date")) el.value = photoDateInput.value;
+        refreshBatchHint();
+      });
+      photoLabelInput.addEventListener("input", () => {
+        if (!photoBatch || !photoLabelInput.value.trim()) return;
+        for (const el of photoQueue.querySelectorAll(".photo-row-label")) el.value = photoLabelInput.value;
+        refreshBatchHint();
+      });
+      photoQueue.addEventListener("input", () => { if (photoBatch) refreshBatchHint(); });
+      photoQueue.addEventListener("click", (e) => {
+        const btn = e.target.closest(".photo-row-remove");
+        if (!btn || !photoBatch) return;
+        const row = btn.closest(".photo-row");
+        if (row) row.remove();
+        const rows = photoQueue.querySelectorAll(".photo-row").length;
+        if (!rows) { closePhotoMeta(null); return; }
+        photoSubmit.textContent = `上传 ${rows} 张`;
+        refreshBatchHint();
       });
       document.getElementById("photo-cancel").addEventListener("click", () => closePhotoMeta(null));
       photoModal.addEventListener("click", (e) => { if (e.target === photoModal) closePhotoMeta(null); });
@@ -1316,7 +1432,6 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       let uploadTarget = null, uploadBusy = false;
       const uploadInput = document.getElementById("trip-upload-input");
       const uploadAnyInput = document.getElementById("trip-upload-any");
-      const uploadSource = document.getElementById("upload-source");
       const upEl = document.getElementById("upload-progress");
       const upBar = document.getElementById("upload-progress-bar");
       const upText = document.getElementById("upload-progress-text");
@@ -1620,13 +1735,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         ensureAvatar(cityData(target.city));
         if (cityOpen && selCity === target.city) openCity(target.city);
         progress(100, "上传完成");
-        if (window.SherlingAuth) {
-          const desc = hasMeta ? " · " + meta.date + " · " + meta.label : "";
-          if (originalError) window.SherlingAuth.showToast("图片已上传，但原图登记失败：" + (originalError.message || "请稍后再试"));
-          else if (metaError) window.SherlingAuth.showToast("图片已上传，但日期/标签保存失败：" + (metaError.message || "请稍后再试"));
-          else if (target.local) window.SherlingAuth.showToast((cacheFull ? "本机缓存已满，这张图只在当前页面显示" : "已保存到本机（本地测试）") + desc);
-          else window.SherlingAuth.showToast("已上传" + desc);
-        }
+        return { local: target.local, cacheFull, originalError, metaError, hasMeta, meta };
       }
       const beginUpload = (city, tripId) => {
         const c = cityData(city);
@@ -1638,25 +1747,9 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         uploadTarget = { city, tripId, trip: t, local };
         uploadInput.value = "";
         uploadAnyInput.value = "";
-        if (isMobilePicker() && /Android/i.test(navigator.userAgent)) {
-          uploadSource.hidden = false;
-        } else {
-          uploadInput.click();
-        }
+        if (isMobilePicker() && /Android/i.test(navigator.userAgent)) uploadAnyInput.click();
+        else uploadInput.click();
       };
-      uploadSource.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-upload-source]");
-        if (!btn) { uploadSource.hidden = true; uploadTarget = null; return; }
-        const src = btn.dataset.uploadSource;
-        uploadSource.hidden = true;
-        if (src === "cancel") { uploadTarget = null; return; }
-        if (!uploadTarget) return;
-        if (src === "files") uploadAnyInput.click();
-        else uploadTarget = null;
-      });
-      uploadSource.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") { e.preventDefault(); uploadSource.hidden = true; uploadTarget = null; }
-      });
       document.getElementById("city-upload").addEventListener("click", () => {
         const c = cityData(selCity);
         if (!c || !c.items.length) { if (window.SherlingAuth) window.SherlingAuth.showToast("这个城市还没有行程"); return; }
@@ -1667,23 +1760,82 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (!card) { if (window.SherlingAuth) window.SherlingAuth.showToast("还没有旅行记录"); return; }
         beginUpload(card.dataset.city, card.dataset.tripId);
       });
-      const handleUploadFile = async (file, target) => {
+      const handleUploadFiles = async (files, target) => {
         uploadBusy = true;
         let ok = false;
         progressStart();
         try {
-          progressSet(2, "正在读取图片…");
-          const looksImage = (file.type && file.type.startsWith("image/")) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || "");
-          if (!looksImage) throw new Error("请选择图片");
-          const info = await detectPhotoInfo(file);
-          let meta = { date: info.date, label: info.label };
-          if (!meta.date || !meta.label) {
-            const filled = await askPhotoMeta(info);
-            if (!filled) return;
-            meta = filled;
+          progressSet(2, files.length > 1 ? "正在读取图片信息…" : "正在读取图片…");
+          const items = [];
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            if (files.length > 1) progressSet(2 + (i / files.length) * 6, `正在读取图片信息（${i + 1}/${files.length}）…`);
+            const looksImage = (file.type && file.type.startsWith("image/")) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || "");
+            if (!looksImage) throw new Error(files.length > 1 ? `第 ${i + 1} 张不是图片，请重新选择` : "请选择图片");
+            const info = await detectPhotoInfo(file);
+            items.push({ file, info });
           }
-          await doUpload(file, target, meta, progressSet);
-          ok = true;
+          let entries;
+          if (items.length === 1) {
+            const info = items[0].info;
+            let meta = { date: info.date, label: info.label };
+            if (!meta.date || !meta.label) {
+              progressHide();
+              const filled = await askPhotoMeta(info);
+              if (!filled) return;
+              meta = filled;
+            }
+            entries = [{ file: items[0].file, meta }];
+          } else {
+            progressHide();
+            const filled = await askPhotoBatchMeta(items);
+            if (!filled) return;
+            entries = filled;
+          }
+          progressStart();
+          progressSet(8, "正在准备上传…");
+          const n = entries.length;
+          let done = 0, origFail = 0, metaFail = 0, cacheFull = false, partialErr = null, lastRes = null;
+          for (let i = 0; i < n; i++) {
+            const { file, meta } = entries[i];
+            try {
+              const res = await doUpload(file, target, meta, (pct, label) => {
+                const overall = 10 + ((i + Math.max(0, Math.min(100, pct)) / 100) / n) * 88;
+                const prefix = n > 1 ? `第 ${i + 1}/${n} 张 · ` : "";
+                progressSet(overall, prefix + (label || ""));
+              });
+              lastRes = res;
+              done++;
+              if (res.originalError) origFail++;
+              if (res.metaError) metaFail++;
+              if (res.cacheFull) cacheFull = true;
+            } catch (err) {
+              partialErr = { index: i, err };
+              break;
+            }
+          }
+          if (done > 0) ok = true;
+          if (done > 0 && !partialErr) progressSet(100, "上传完成");
+          if (partialErr) {
+            const err = partialErr.err;
+            if ((err.status === 401 || err.status === 403) && window.SherlingAuth) window.SherlingAuth.goSettings((done ? `已上传 ${done} 张，` : "") + "Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
+            else if (window.SherlingAuth) window.SherlingAuth.showToast(`第 ${partialErr.index + 1}/${n} 张上传失败：${err.message || "请稍后再试"}` + (done ? `（前 ${done} 张已上传）` : ""));
+          } else if (window.SherlingAuth) {
+            if (n === 1 && lastRes) {
+              const desc = lastRes.hasMeta ? " · " + lastRes.meta.date + " · " + lastRes.meta.label : "";
+              if (lastRes.originalError) window.SherlingAuth.showToast("图片已上传，但原图登记失败：" + (lastRes.originalError.message || "请稍后再试"));
+              else if (lastRes.metaError) window.SherlingAuth.showToast("图片已上传，但日期/标签保存失败：" + (lastRes.metaError.message || "请稍后再试"));
+              else if (lastRes.local) window.SherlingAuth.showToast((lastRes.cacheFull ? "本机缓存已满，这张图只在当前页面显示" : "已保存到本机（本地测试）") + desc);
+              else window.SherlingAuth.showToast("已上传" + desc);
+            } else if (target.local) {
+              window.SherlingAuth.showToast((cacheFull ? `已保存 ${done} 张到本机（本机缓存已满，部分图片只在当前页面显示）` : `已保存 ${done} 张到本机（本地测试）`));
+            } else {
+              let msg = `已上传 ${done} 张`;
+              if (origFail) msg += `，其中 ${origFail} 张原图登记失败`;
+              if (metaFail) msg += `，其中 ${metaFail} 张日期/标签保存失败`;
+              window.SherlingAuth.showToast(msg);
+            }
+          }
         } catch (err) {
           if ((err.status === 401 || err.status === 403) && window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
           else if (window.SherlingAuth) window.SherlingAuth.showToast("上传失败：" + (err.message || "请稍后再试"));
@@ -1694,11 +1846,12 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         }
       };
       const onUploadChange = (input) => {
-        const file = input.files && input.files[0];
+        const files = Array.from(input.files || []);
         const target = uploadTarget;
         uploadTarget = null;
-        if (!file || !target) { input.value = ""; return; }
-        handleUploadFile(file, target).finally(() => { input.value = ""; });
+        input.value = "";
+        if (!files.length || !target) return;
+        handleUploadFiles(files, target);
       };
       uploadInput.addEventListener("change", () => onUploadChange(uploadInput));
       uploadAnyInput.addEventListener("change", () => onUploadChange(uploadAnyInput));
@@ -1921,25 +2074,29 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .trip-upload-row + .year { margin-top: 12px; }
   .photo-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(34, 30, 24, 0.38); }
   .photo-modal[hidden] { display: none; }
-  .photo-modal-card { width: min(100%, 360px); background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 22px 22px 18px; box-shadow: 0 14px 40px rgba(34, 30, 24, 0.18); }
+  .photo-modal-card { width: min(100%, 360px); max-height: calc(100vh - 40px); overflow-y: auto; background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 22px 22px 18px; box-shadow: 0 14px 40px rgba(34, 30, 24, 0.18); }
   .photo-modal-title { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; margin: 0 0 6px; }
   .photo-modal-hint { color: var(--muted); font-size: 0.86rem; line-height: 1.5; margin: 0 0 14px; }
   .photo-modal-field { display: block; margin: 0 0 12px; }
   .photo-modal-field span { display: block; font-size: 0.78rem; color: var(--muted); margin: 0 0 4px; }
   .photo-modal-field input { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.92rem; color: var(--ink); background: #fffdf8; border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px; }
   .photo-modal-field input:focus { outline: none; border-color: var(--accent); }
+  .photo-unified-title { margin: -2px 0 8px; font-size: 0.78rem; color: var(--muted); }
+  .photo-queue { max-height: min(46vh, 340px); overflow-y: auto; border-top: 1px solid var(--rule); margin: 2px 0 0; }
+  .photo-queue[hidden] { display: none; }
+  .photo-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .photo-row-thumb { width: 46px; height: 46px; object-fit: cover; border-radius: 4px; border: 1px solid var(--rule); display: block; }
+  .photo-row-fields { display: grid; gap: 6px; min-width: 0; }
+  .photo-row-field { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); align-items: center; gap: 6px; margin: 0; }
+  .photo-row-field span { font-size: 0.72rem; color: var(--muted); }
+  .photo-row-field input { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; font-size: 0.84rem; color: var(--ink); background: #fffdf8; border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px; }
+  .photo-row-field input:focus { outline: none; border-color: var(--accent); }
+  .photo-row-remove { font: inherit; font-size: 0.78rem; color: var(--muted); background: none; border: 0; padding: 4px 0 4px 2px; cursor: pointer; }
+  .photo-row-remove:hover, .photo-row-remove:active { color: var(--accent); }
   .photo-modal-actions { display: flex; justify-content: flex-end; gap: 16px; align-items: baseline; margin-top: 16px; }
   .photo-modal-actions button { font: inherit; font-size: 0.88rem; background: none; border: none; cursor: pointer; padding: 6px 0; color: var(--muted); }
   .photo-modal-actions button[type="submit"] { color: var(--accent); }
   .photo-modal-actions button:hover { color: var(--ink); }
-  .upload-source { position: fixed; inset: 0; z-index: 85; display: grid; place-items: end center; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: rgba(34, 30, 24, 0.32); }
-  .upload-source[hidden] { display: none; }
-  .upload-source-card { width: min(100%, 360px); display: flex; flex-direction: column; background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 0; box-shadow: 0 14px 40px rgba(34, 30, 24, 0.18); }
-  .upload-source-tip { margin: 0; padding: 14px 18px 10px; font-size: 0.82rem; line-height: 1.55; color: var(--muted); text-align: center; }
-  .upload-source-card button { appearance: none; border: 0; background: none; font: inherit; font-size: 0.95rem; color: var(--ink); text-align: center; padding: 13px 16px; cursor: pointer; }
-  .upload-source-card button + button { border-top: 1px solid var(--rule); }
-  .upload-source-card button:active, .upload-source-card button:hover { color: var(--accent); }
-  .upload-source-card button[data-upload-source="cancel"] { color: var(--muted); font-size: 0.88rem; }
   .upload-progress { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; width: min(calc(100vw - 32px), 320px); box-sizing: border-box; background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px 11px; box-shadow: 0 10px 30px rgba(34, 30, 24, 0.18); }
   .upload-progress[hidden] { display: none; }
   .upload-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 0.8rem; line-height: 1.4; margin: 0 0 7px; }

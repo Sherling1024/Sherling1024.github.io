@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-18。站点当前版本：**v3.5**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-21。站点当前版本：**v3.9**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -76,7 +76,7 @@
 - `sherling_trip_labels_v1` — 旅行照片元数据本地缓存（`tripId:index` → `{date,label}` 或旧标签字符串）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.7，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.9，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -109,7 +109,7 @@
   - 全国视图显示 34 省短名；`k≥2.2` 时隐藏省名、显示市名+城市轮廓；悬停/点击某城市时隐藏全部省名，只显示该城市名。
   - 市名/头像自动避让点、头像和彼此；视图裁切处隐藏；安阳/鹤壁、珠海/澳门这样极近的成对城市现在都可见（修复：标签碰撞不把其它标签的旧占位当障碍）。
 - **城市交互**：悬停红点→红点变成圆形头像+显示城市名（无面板/无新元素）；点击→城市 gallery 页（标题+「N 张照片 · N 段行程」+ 照片按时间新→旧，每图下「YYYY-MM-DD + 可编辑标签（无标签显示『添加标签』淡色占位）」，点击标签就地改、点空白/失焦保存；底部行程列表仅在无照片城市保留「去过/计划」原始列表）。日期显示优先级：`trip-labels.json` 的 `date` > WebP 文件名末尾时间戳 > 行程 `date`。点开大图进入沉浸式预览：优先显示 `trip-originals.json` 中对应的原图（无映射回退 WebP），先尝试 Fullscreen API 进入电脑全屏，不支持/被拒时回退为铺满视口的黑色预览层；横屏照片在桌面横屏（≥900px 且横向）自动 `object-fit: cover` 居中裁切铺满（无黑边，按 3200×2000 与 1920×1080 验证），竖屏/正方形照片保持 contain 不裁切，手机竖屏暂不处理交互与裁切；隐藏交互（默认不显示，仅悬停对应位置显现）：右上角悬停显示纯文字 `×` 点击退出，右下角悬停显示纯文字「下载原图 + 大小（MB，两位小数）」，左右各 10% 边缘悬停显示「上一张 / 下一张」并点击切换所有旅行照片（按时间新→旧跨图册连续，首尾不循环，顶部提示当前图册与「已是第一张/最后一张」；键盘 ←/→/Esc 也可用）；右上角关闭热区为 2.5 倍、图标 2 倍；进入预览时底部弹出 3 秒交互提示。时间线封面也可点击打开预览。
-- **图片上传**：城市 gallery 页「← 返回地图」旁「上传图片」，时间线 2027 上方左侧也有入口（上传到最新一段行程）。图片在浏览器转 WebP（≤1 MB，长边 1600px 起逐级压缩），追加到对应行程的 `photos`；未访问（计划中）行程同步更新封面与城市头像，已访问行程保留原封面；本地/局域网预览（localhost/127.0.0.1/私网 IP）一律走本地测试模式，存 `sherling_trip_local_photos_v1`；只有 `?upload=remote` 或正式构建的线上域名才上传到 `public/trips/` 并同步 `src/data/trips.json`（先看远端 sha，409 重试）。已有照片的行程，标签下标必须取完整 `photos` 中的实际下标（本地 `savedTrip.photos.length-1`，远端接口返回的 `index`），否则会写错标签。上传时自动读取 EXIF（JPEG/PNG/WebP 的拍摄时间、GPS）与文件名日期/文字：日期优先 EXIF 再文件名，标签优先文件名再 GPS 最近城市；两项都识别到时跳过弹窗，缺项时弹「补充图片信息」预填已识别值并让用户补齐；日期与标签按 `tripId:index` 写入 `trip-labels.json`（对象 `{date,label}`，兼容旧字符串）与本地缓存，城市相册同步显示。v3.3 起正式线上上传新照片时，先把原图（JPEG/PNG/WebP 直传，其他格式用生成的 WebP）POST 到图片站 `https://sherling-images.pages.dev/upload`（`Authorization: Bearer <GitHub token>` + `X-File-Name`，Function 校验 token 对主站仓库有 push 权限），成功后在 GitHub `src/data/trip-originals.json` 登记 `/trips/<webp名> → {src:"/trips/originals/<原图名>",size}`，并同步内存映射，沉浸式预览/下载随即走图片站；本地上传仍只存本地缓存，不访问图片站。
+- **图片上传**：城市 gallery 页「← 返回地图」旁「上传图片」，时间线 2027 上方左侧也有入口（上传到最新一段行程）。图片在浏览器转 WebP（≤1 MB，长边 1600px 起逐级压缩），追加到对应行程的 `photos`；未访问（计划中）行程同步更新封面与城市头像，已访问行程保留原封面；本地/局域网预览（localhost/127.0.0.1/私网 IP）一律走本地测试模式，存 `sherling_trip_local_photos_v1`；只有 `?upload=remote` 或正式构建的线上域名才上传到 `public/trips/` 并同步 `src/data/trips.json`（先看远端 sha，409 重试）。已有照片的行程，标签下标必须取完整 `photos` 中的实际下标（本地 `savedTrip.photos.length-1`，远端接口返回的 `index`），否则会写错标签。上传时自动读取 EXIF（JPEG/PNG/WebP 的拍摄时间、GPS）与文件名日期/文字：日期优先 EXIF 再文件名，标签优先文件名再 GPS 最近城市；单张两项都识别到时跳过弹窗，缺项时弹「补充图片信息」预填已识别值并让用户补齐；v3.9 起支持多选（浏览器文件/相册选择器与手机端经系统文件页进小米相册/MT 管理器两条通道均带 `multiple`，手机端不再弹来源选择框，点「上传图片」直接进系统文件页）：多张一次选入后弹批量弹窗，顶部统一日期/标签同步到全部图片，下方队列逐张显示缩略图、日期、标签，可单独修改或移除；各张标签不同时统一标签留空、逐行保留各自识别值；提交后逐张上传并显示「第 i/n 张」进度，弹窗打开期间隐藏进度条；日期与标签按 `tripId:index` 写入 `trip-labels.json`（对象 `{date,label}`，兼容旧字符串）与本地缓存，城市相册同步显示。v3.3 起正式线上上传新照片时，先把原图（JPEG/PNG/WebP 直传，其他格式用生成的 WebP）POST 到图片站 `https://sherling-images.pages.dev/upload`（`Authorization: Bearer <GitHub token>` + `X-File-Name`，Function 校验 token 对主站仓库有 push 权限），成功后在 GitHub `src/data/trip-originals.json` 登记 `/trips/<webp名> → {src:"/trips/originals/<原图名>",size}`，并同步内存映射，沉浸式预览/下载随即走图片站；本地上传仍只存本地缓存，不访问图片站。
 - **已有数据**：18 个旅行城市（哈尔滨计划中）；17 个城市有封面照片与原图（`public/trips/originals/IMG_*.jpg`，约 62.2 MB；23 张原图覆盖现有 25 个 WebP 照片，其中 7 张已做人物处理）；广东城市组（广州/佛山/东莞/惠州/深圳/香港/中山）缩小时头像会缩小（14–20px）避免重叠。已确认并校正的时间线：2024 东莞 `t20240711-x` 与深圳 `t20240712-24` 均为 7.12（上午东莞/晚上深圳，`date` 均为 2024-07-12）；2025 杭州 10.3–10.5、南京 10.5–10.7、上海 10.7–10.8（`t20251008-10` 起始日改 2025-10-07）；2026 香港 5.2–5.3（深港往返）、深圳 5.1、5.4；成都 7.16–7.18、九寨沟 7.18–7.20、青海 7.21–7.27。青海段细行程：西宁、青海湖（海北部分）、7.26 岗什卡雪峰（暂无照片，后续补）。`IMG_20251008_092337.jpg`（10.8 编辑、实拍 10.7）按站主纠正归南京 `t20251005-11` 封面，`date` 覆盖 2025-10-07；上海只保留自己的 10.8 封面（v2.31 曾误移入上海，v2.32 已恢复）。
 - **已知设计取舍**：宽矮屏左右留白；`map-canvas` 里比例尺/inset 可能和标签重叠属边缘情况。
 
@@ -130,7 +130,7 @@
   - 城市边界 135KB JSON 仅 `k≥2.2` 懒加载（初始请求 0，放大后 1）。
   - 图片 `loading="lazy"`、`decoding="async"`（时间线封面/城市相册）。
   - 站内链接 hover/focus/touch 预取（最多 12 个、跳过媒体/JSON/XML、`save-data` 不预取）。
-  - Service Worker `public/sw.js`（缓存 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON 缓存并后台刷新）+ 注册。**注意 SW/浏览器缓存会让线上更改需要刷新（或第二次访问）才生效。**
+  - Service Worker `public/sw.js`（缓存 `sherling-site-v2`；导航网络优先、`/_astro/` 缓存优先、城市 JSON 缓存并后台刷新）+ 注册。**注意 SW/浏览器缓存会让线上更改需要刷新（或第二次访问）才生效。**
 - Cloudflare 图片站已实现（v3.2）：独立 Pages 项目 `sherling-images`（`https://sherling-images.pages.dev`，工程 `cloudflare-images/`）把 23 张旅行原图存到私有 R2 桶 `sherling-website`，通过 Pages Function `/img/<文件名>` 输出；主站 `trips.astro` 的沉浸式预览优先用该站原图，`?download=1` 下载，`PUBLIC_ORIGINAL_BASE` 可覆盖基址，加载失败回退本地 WebP。上传：`cd cloudflare-images && npm run upload`；部署：`npm run deploy`。主站线上「上传图片」上传新照片时也会自动把原图保存到 R2（`POST /upload`，复用 GitHub token 鉴权），并把映射登记进 `trip-originals.json`；本地/局域网测试上传仍只写本地缓存。WebP 缩略图与 `trips.json` 仍在 GitHub Pages。主站 HTML 仍托管 GitHub Pages（文章方案：主站不变、Cloudflare 专存高清图片）；若以后要让文字/HTML 也走 Cloudflare CDN，再按 Cloudflare Pages 完整迁移评估。
 - 未实现的可选方案（用户尚未选）：分页（时间线/文章「加载更多」）、静态壳+JSON 渐进渲染、Cloudflare CDN 代理/自定义域名、Netlify。做前先测 TTFB（`curl -w` 看 DNS/连接/TLS/首字节，文本页仅 4–20KB gzip，5–6 秒多半是连接/首包而非体积）。
 
@@ -175,7 +175,7 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 缩放点击偏移：`zoomAt` 必须用 `svg.getScreenCTM()` 把屏幕坐标换算到 SVG 坐标，不能按元素 rect 比例；否则点击城市后视图偏到空白。
 - `settings.astro` 底部提示独立于卡片，删除「说明」卡片后要保留 `.set-note` 小号灰色样式。
 - `AuxFigure` reset 时曾把「为什么」设成默认提示文本，已改回空。
-- Service Worker 缓存名 `sherling-site-v1`；大改版后可提升该版本号；HTML 为 SWR，第一次访问可能看到旧版，刷新一次即可。
+- Service Worker 缓存名 `sherling-site-v2`（v3.8 起；导航网络优先）；大改版后可提升该版本号；HTML 为网络优先，第一次访问可能看到旧版，刷新一次即可。
 - 写文章/随想/笔记的输入保存：无 token 时只本地（localStorage）；有 token 才提交 GitHub；不要声称“无 token 也能同步”。
 - 站内 token 别贴到聊天或写进仓库；`settings/` 里 `masked` 只显示尾 6 位。
 
@@ -184,8 +184,9 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.8（本次发布）：网站优化与更新页删除模式改点条目右侧「×」删除（两段式仍保留）；编辑/删除/存档/恢复/发布后显示「已提交，正在发布…」并轮询线上（约 1 分钟生效，超 3 分钟提示刷新）；Service Worker 缓存升 v2、导航改网络优先并主动 update。旅行图片上传手机端选图入口改为「小米相册 / MT 管理器」→ 系统文件页，提示从左上角 ≡ 选「相册」（小米相册）或「选择」（MT 管理器）；桌面与 iOS 仍直接打开系统文件/相册选择器；手机真机（Redmi Note 12 Turbo / Via）已用 adb + adb reverse 实测两条入口选图到上传成功。
-- v3.7（本次发布）：旅行图片上传加百分比进度条（分步骤：压缩、原图上传、图片上传、记录/标签保存、刷新相册）；手机端上传前先选图片来源（相册 / 文件管理 / MT 管理器 / 取消），文件入口不带 `accept` 以便进入 MT 管理器，图片校验兼容无 MIME 时按扩展名判断；网站优化与更新页删除模式加提示文案与悬停删除线（删除逻辑经模拟 GitHub 写入验证正常）。
+- v3.9（本次发布）：旅行图片上传支持一次多选（浏览器选择器与手机端小米相册/MT 管理器经系统文件页两条通道均加 `multiple`），移除手机端浏览器来源选择弹窗、点「上传图片」直接进选择器；多张图片一次弹窗：统一日期/标签同步全部，逐张可修改/移除，标签不同时统一标签留空；单张完整信息仍直接上传，缺信息沿用原弹窗；进度条按「第 i/n 张」显示，弹窗打开时隐藏；本地批量上传与单张流程经 Edge headless（390×844、1280×900）验证通过。
+- v3.8（已发布）：网站优化与更新页删除模式改点条目右侧「×」删除（两段式仍保留）；编辑/删除/存档/恢复/发布后显示「已提交，正在发布…」并轮询线上（约 1 分钟生效，超 3 分钟提示刷新）；Service Worker 缓存升 v2、导航改网络优先并主动 update。旅行图片上传手机端选图入口改为「小米相册 / MT 管理器」→ 系统文件页，提示从左上角 ≡ 选「相册」（小米相册）或「选择」（MT 管理器）；桌面与 iOS 仍直接打开系统文件/相册选择器；手机真机（Redmi Note 12 Turbo / Via）已用 adb + adb reverse 实测两条入口选图到上传成功。
+- v3.7（已发布）：旅行图片上传加百分比进度条（分步骤：压缩、原图上传、图片上传、记录/标签保存、刷新相册）；手机端上传前先选图片来源（相册 / 文件管理 / MT 管理器 / 取消），文件入口不带 `accept` 以便进入 MT 管理器，图片校验兼容无 MIME 时按扩展名判断；网站优化与更新页删除模式加提示文案与悬停删除线（删除逻辑经模拟 GitHub 写入验证正常）。
 - v3.6.bug-fixed（已发布）：按 2024 北师大版官方教材修订 9 题「一题多解」：每题两种解法加「课本依据」；建系法按教材工具标注可行/仅部分可用/不推荐及原因（八上 P54–74 无两点距离、中点坐标、斜率、直线方程等公式）；传统几何法为主推；p60-7 改中位线并重绘分步图，p61-3 补旋转全等，p161-1 第(3)问改平移+全等，p17-4 改构造全等。
 - v3.6（已发布）：佛山家教页新增 2026-12-19「平行四边形的性质与判定综合」9 题，附基础图与分步图；每题增加「一题多解」（建系法 + 传统几何法，标明考场推荐度；不适合建系的说明原因）；交互预览支持 9 题分步演示。
 - v3.5（已发布）：旅行图册浏览顺序改为地点按最近浏览时间从新到旧、同地点照片相邻，地点内按日期从新到旧；相册标签/日期以线上 `trip-labels.json` 为准，本地旧缓存不再覆盖线上值（修复岗什卡雪峰标签显示）；移动端地图单击进图册、点图进沉浸预览。
