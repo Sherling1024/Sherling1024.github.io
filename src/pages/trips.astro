@@ -180,6 +180,23 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     <button type="button" class="view-tab" data-view="cards" role="tab">时间线</button>
   </div>
   <input type="file" id="trip-upload-input" accept="image/*" hidden />
+  <input type="file" id="trip-upload-any" hidden />
+
+  <div class="upload-source" id="upload-source" hidden>
+    <form class="upload-source-card" role="dialog" aria-modal="true" aria-label="选择图片来源" onsubmit="return false">
+      <button type="button" data-upload-source="gallery">相册</button>
+      <button type="button" data-upload-source="files">文件管理 / MT 管理器</button>
+      <button type="button" data-upload-source="cancel">取消</button>
+    </form>
+  </div>
+
+  <div class="upload-progress" id="upload-progress" hidden role="status" aria-live="polite">
+    <div class="upload-progress-head">
+      <span id="upload-progress-text">上传中…</span>
+      <span id="upload-progress-pct">0%</span>
+    </div>
+    <div class="upload-progress-track"><i id="upload-progress-bar"></i></div>
+  </div>
 
   <div class="photo-modal" id="photo-modal" hidden>
     <form class="photo-modal-card" id="photo-form" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
@@ -1298,6 +1315,60 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
 
       let uploadTarget = null, uploadBusy = false;
       const uploadInput = document.getElementById("trip-upload-input");
+      const uploadAnyInput = document.getElementById("trip-upload-any");
+      const uploadSource = document.getElementById("upload-source");
+      const upEl = document.getElementById("upload-progress");
+      const upBar = document.getElementById("upload-progress-bar");
+      const upText = document.getElementById("upload-progress-text");
+      const upPct = document.getElementById("upload-progress-pct");
+      let uploadPct = 0, upHideTimer = 0;
+      const progressStart = () => {
+        clearTimeout(upHideTimer);
+        uploadPct = 0;
+        if (upEl) upEl.hidden = false;
+        if (upBar) upBar.style.width = "0%";
+        if (upText) upText.textContent = "准备上传…";
+        if (upPct) upPct.textContent = "0%";
+      };
+      const progressSet = (pct, label) => {
+        const p = Math.max(uploadPct, Math.min(100, Math.round(pct)));
+        uploadPct = p;
+        if (upBar) upBar.style.width = p + "%";
+        if (upPct) upPct.textContent = p + "%";
+        if (label && upText) upText.textContent = label;
+      };
+      const progressDone = (delay = 800) => {
+        clearTimeout(upHideTimer);
+        if (!upEl) return;
+        upHideTimer = setTimeout(() => { upEl.hidden = true; }, delay);
+      };
+      const progressHide = () => {
+        clearTimeout(upHideTimer);
+        if (upEl) upEl.hidden = true;
+      };
+      // 手机浏览器里 <input accept="image/*"> 通常只弹系统相册/图片选择器；
+      // 不给 accept 则会走系统文件选择器，可进 MT 管理器等文件管理应用。
+      const isMobilePicker = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
+      const xhrUpload = ({ method = "POST", url, headers = {}, body, onProgress }) => new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url);
+        for (const k of Object.keys(headers)) xhr.setRequestHeader(k, headers[k]);
+        let reported = 0;
+        xhr.upload.onprogress = (ev) => {
+          if (onProgress && ev.lengthComputable && ev.total) { reported = ev.loaded / ev.total; onProgress(reported); }
+        };
+        xhr.onload = () => {
+          if (onProgress && reported < 1) onProgress(1);
+          resolve({
+          ok: xhr.status >= 200 && xhr.status < 300,
+          status: xhr.status,
+          json: async () => { try { return JSON.parse(xhr.responseText || "{}"); } catch { return {}; } },
+          });
+        };
+        xhr.onerror = () => reject(new Error("网络错误，请检查网络后重试"));
+        xhr.onabort = () => reject(new Error("上传已取消"));
+        xhr.send(body);
+      });
       // 本地/局域网预览一律走本机测试存储，避免真 token 把图片传到 GitHub 后本地 404；
       // 需要验证远端上传时仅在本地预览加 ?upload=remote。
       const isLocalUpload = () => IS_LOCAL && new URLSearchParams(location.search).get("upload") !== "remote";
@@ -1347,29 +1418,33 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         e.status = status;
         return e;
       };
-      async function uploadPhotoFile(t, path, blob) {
+      async function uploadPhotoFile(t, path, blob, onProgress) {
         const b64 = await readBlob(blob, false);
-        const res = await fetch(tripApiBase + path, {
+        const res = await xhrUpload({
           method: "PUT",
+          url: tripApiBase + path,
           headers: Object.assign({ "Content-Type": "application/json" }, ghHeaders(t)),
           body: JSON.stringify({ message: "trips: add " + path.split("/").pop(), content: b64, branch: "main" }),
+          onProgress,
         });
         if (!res.ok) throw apiError(res.status, "图片上传失败");
       }
       const tripOriginalsApi = tripApiBase + "src/data/trip-originals.json";
-      async function uploadOriginalToImages(t, file, webpBlob, trip) {
+      async function uploadOriginalToImages(t, file, webpBlob, trip, onProgress) {
         const direct = file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp";
         const blob = direct ? file : webpBlob;
         const type = direct ? file.type : "image/webp";
         const name = photoFileName(trip, { type });
-        const res = await fetch(ORIGINAL_BASE + "/upload", {
+        const res = await xhrUpload({
           method: "POST",
+          url: ORIGINAL_BASE + "/upload",
           headers: {
             Authorization: "Bearer " + t,
             "Content-Type": blob.type || type,
             "X-File-Name": name,
           },
           body: blob,
+          onProgress,
         });
         if (res.status === 401) {
           const e = new Error("图片站 token 无效或没有写入权限");
@@ -1486,25 +1561,33 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const rand = Math.random().toString(36).slice(2, 6);
         return `${datePart}-${fmtStamp()}-${rand}.${ext}`;
       };
-      async function doUpload(file, target, meta) {
+      async function doUpload(file, target, meta, progress = () => {}) {
         const trip = target.trip;
+        progress(4, "正在压缩图片…");
+        await new Promise((r) => requestAnimationFrame(() => r()));
         const blob = await makeWebp(file);
         const hasMeta = !!(meta && (meta.date || meta.label));
         let url, cacheFull = false, remoteAdded = null, originalError = null;
         if (target.local) {
+          progress(70, "正在保存到本机…");
           url = await readBlob(blob, true);
           const list = Array.isArray(localTripPhotos[target.tripId]) ? localTripPhotos[target.tripId] : [];
           list.push(url);
           localTripPhotos[target.tripId] = list;
           try { localStorage.setItem(TRIP_LOCAL_PHOTOS, JSON.stringify(localTripPhotos)); }
           catch { cacheFull = true; }
+          progress(90, "正在写入旅行记录…");
         } else {
           const token = tripToken();
-          const original = await uploadOriginalToImages(token, file, blob, trip);
+          progress(15, "正在上传原图…");
+          const original = await uploadOriginalToImages(token, file, blob, trip, (r) => progress(15 + r * 45, "正在上传原图…"));
           const name = photoFileName(trip, blob);
-          await uploadPhotoFile(token, "public/trips/" + name, blob);
+          progress(62, "正在上传图片…");
+          await uploadPhotoFile(token, "public/trips/" + name, blob, (r) => progress(62 + r * 18, "正在上传图片…"));
           url = "/trips/" + name;
+          progress(82, "正在更新旅行记录…");
           remoteAdded = await addPhotoToTrips(token, target.city, target.tripId, url);
+          progress(86, "正在登记原图…");
           registerTripOriginal(url, original);
           try { await saveTripOriginal(token, url, original); }
           catch (err) { originalError = err; }
@@ -1527,13 +1610,16 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           localTripLabels[key] = { ...rawTripMeta(key), date: meta.date, label: meta.label };
           try { localStorage.setItem(TRIP_LS, JSON.stringify(localTripLabels)); } catch {}
           if (!target.local) {
+            progress(95, "正在保存日期与标签…");
             try { await saveTripMeta(tripToken(), key, meta); }
             catch (err) { metaError = err; }
           }
         }
+        progress(98, "正在刷新相册…");
         updateTimelineCard(savedTrip);
         ensureAvatar(cityData(target.city));
         if (cityOpen && selCity === target.city) openCity(target.city);
+        progress(100, "上传完成");
         if (window.SherlingAuth) {
           const desc = hasMeta ? " · " + meta.date + " · " + meta.label : "";
           if (originalError) window.SherlingAuth.showToast("图片已上传，但原图登记失败：" + (originalError.message || "请稍后再试"));
@@ -1551,8 +1637,26 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (uploadBusy) return;
         uploadTarget = { city, tripId, trip: t, local };
         uploadInput.value = "";
-        uploadInput.click();
+        uploadAnyInput.value = "";
+        if (isMobilePicker()) {
+          uploadSource.hidden = false;
+        } else {
+          uploadInput.click();
+        }
       };
+      uploadSource.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-upload-source]");
+        if (!btn) { uploadSource.hidden = true; uploadTarget = null; return; }
+        const src = btn.dataset.uploadSource;
+        uploadSource.hidden = true;
+        if (src === "cancel") { uploadTarget = null; return; }
+        if (!uploadTarget) return;
+        if (src === "files") uploadAnyInput.click();
+        else uploadInput.click();
+      });
+      uploadSource.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { e.preventDefault(); uploadSource.hidden = true; uploadTarget = null; }
+      });
       document.getElementById("city-upload").addEventListener("click", () => {
         const c = cityData(selCity);
         if (!c || !c.items.length) { if (window.SherlingAuth) window.SherlingAuth.showToast("这个城市还没有行程"); return; }
@@ -1563,14 +1667,14 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (!card) { if (window.SherlingAuth) window.SherlingAuth.showToast("还没有旅行记录"); return; }
         beginUpload(card.dataset.city, card.dataset.tripId);
       });
-      uploadInput.addEventListener("change", async () => {
-        const file = uploadInput.files && uploadInput.files[0];
-        const target = uploadTarget;
-        uploadTarget = null;
-        if (!file || !target) return;
+      const handleUploadFile = async (file, target) => {
         uploadBusy = true;
+        let ok = false;
+        progressStart();
         try {
-          if (!file.type.startsWith("image/")) throw new Error("请选择图片");
+          progressSet(2, "正在读取图片…");
+          const looksImage = (file.type && file.type.startsWith("image/")) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || "");
+          if (!looksImage) throw new Error("请选择图片");
           const info = await detectPhotoInfo(file);
           let meta = { date: info.date, label: info.label };
           if (!meta.date || !meta.label) {
@@ -1578,15 +1682,26 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             if (!filled) return;
             meta = filled;
           }
-          await doUpload(file, target, meta);
+          await doUpload(file, target, meta, progressSet);
+          ok = true;
         } catch (err) {
           if ((err.status === 401 || err.status === 403) && window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
           else if (window.SherlingAuth) window.SherlingAuth.showToast("上传失败：" + (err.message || "请稍后再试"));
         } finally {
           uploadBusy = false;
-          uploadInput.value = "";
+          if (ok) progressDone();
+          else progressHide();
         }
-      });
+      };
+      const onUploadChange = (input) => {
+        const file = input.files && input.files[0];
+        const target = uploadTarget;
+        uploadTarget = null;
+        if (!file || !target) { input.value = ""; return; }
+        handleUploadFile(file, target).finally(() => { input.value = ""; });
+      };
+      uploadInput.addEventListener("change", () => onUploadChange(uploadInput));
+      uploadAnyInput.addEventListener("change", () => onUploadChange(uploadAnyInput));
       const INTERACTIVE = "a,button,input,textarea,select,label,summary,details,[role=button],[tabindex],.map-canvas,.map-legend,.map-info,.map-thumb,.view-tab,.city-view,.lightbox,.code-card,.tabs,.notes,.note,.aux,.dyn,.dyn-fig,.tut-q";
       const resetAll = () => {
         if (map.hidden || cityOpen || k <= 1.01) return;
@@ -1817,6 +1932,20 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .photo-modal-actions button { font: inherit; font-size: 0.88rem; background: none; border: none; cursor: pointer; padding: 6px 0; color: var(--muted); }
   .photo-modal-actions button[type="submit"] { color: var(--accent); }
   .photo-modal-actions button:hover { color: var(--ink); }
+  .upload-source { position: fixed; inset: 0; z-index: 85; display: grid; place-items: end center; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: rgba(34, 30, 24, 0.32); }
+  .upload-source[hidden] { display: none; }
+  .upload-source-card { width: min(100%, 360px); display: flex; flex-direction: column; background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 0; box-shadow: 0 14px 40px rgba(34, 30, 24, 0.18); }
+  .upload-source-card button { appearance: none; border: 0; background: none; font: inherit; font-size: 0.95rem; color: var(--ink); text-align: center; padding: 13px 16px; cursor: pointer; }
+  .upload-source-card button + button { border-top: 1px solid var(--rule); }
+  .upload-source-card button:active, .upload-source-card button:hover { color: var(--accent); }
+  .upload-source-card button[data-upload-source="cancel"] { color: var(--muted); font-size: 0.88rem; }
+  .upload-progress { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; width: min(calc(100vw - 32px), 320px); box-sizing: border-box; background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px 11px; box-shadow: 0 10px 30px rgba(34, 30, 24, 0.18); }
+  .upload-progress[hidden] { display: none; }
+  .upload-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 0.8rem; line-height: 1.4; margin: 0 0 7px; }
+  .upload-progress-head #upload-progress-text { color: var(--ink); }
+  .upload-progress-head #upload-progress-pct { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .upload-progress-track { height: 3px; background: #e7dfd0; border-radius: 2px; overflow: hidden; }
+  .upload-progress-track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.18s ease; }
   .city-title { font-family: var(--serif); font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; line-height: 1.1; margin: 0 0 6px; }
   .city-sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 20px; }
   .city-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }

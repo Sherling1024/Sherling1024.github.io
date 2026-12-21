@@ -1,0 +1,219 @@
+---
+import GeoSteps from "./GeoSteps.astro";
+const figs = import.meta.glob("../../assets/tutoring/case-1219*.svg", { query: "?raw", import: "default", eager: true });
+const baseSvg = figs["../../assets/tutoring/case-1219.svg"] || "";
+const stepSvg = figs["../../assets/tutoring/case-1219-steps.svg"] || "";
+const steps = [
+  {
+    id: "intersect",
+    text: "先求交点 A、B、C，写出两个函数表达式",
+    why: "A(2,a) 在 y=4/x 上，所以 a=2；B(b,-4) 在 y=4/x 上，所以 b=-1。把 A(2,2) 代入 y=kx-2，得 2=2k-2，k=2。一次函数为 y=2x-2，x=0 时 y=-2，所以 C(0,-2)。同时 A、B、C 三点共线于 y=2x-2。"
+  },
+  {
+    id: "area",
+    text: "第(1)问：用 y 轴把 △OAB 分成两个三角形，面积 S=3",
+    why: "OC=2，A 到 y 轴的水平距离是 2，B 到 y 轴的水平距离是 1。S△OAB=S△OAC+S△OBC=1/2·2·2+1/2·2·1=3。"
+  },
+  {
+    id: "ac-ad",
+    text: "第(2)问情况一：AC=AD，以 A 为圆心、AC 为半径与坐标轴的交点",
+    why: "AC=√(2²+4²)=2√5。D 在 x 轴上设为 (x,0)，由 (x-2)²+4=20 得 x=6 或 -2，得到 (6,0)、(-2,0)。D 在 y 轴上设为 (0,y)，由 4+(y-2)²=20 得 y=6 或 -2；y=-2 时 D=C，不能构成三角形，舍去，保留 (0,6)。"
+  },
+  {
+    id: "ac-cd",
+    text: "第(2)问情况二：AC=CD，以 C 为圆心、AC 为半径与坐标轴的交点",
+    why: "x 轴上：(x)²+4=20，x=±4，得 (4,0)、(-4,0)。y 轴上：(y+2)²=20，y=-2±2√5，得 (0,-2+2√5)、(0,-2-2√5)。"
+  },
+  {
+    id: "ad-cd",
+    text: "第(2)问情况三：AD=CD，AC 的垂直平分线与坐标轴的交点",
+    why: "先看 y 轴：(0,y) 满足 4+(y-2)²=(y+2)²，得 y=1/2，保留 (0,1/2)。再看 x 轴：(x-2)²+4=x²+4，得 x=1，但 (1,0) 在直线 AC 上，三点共线，不能构成三角形，舍去。"
+  }
+];
+---
+
+<div class="lesson">
+  <header class="lesson-head">
+    <p class="lesson-kicker">佛山家教 · 2026-12-19 · 一题一课</p>
+    <h1>反比例函数与一次函数的交点——等腰三角形的分类讨论</h1>
+    <p class="lesson-meta">2026·佛山期末 · 第 4 题　|　建议 60–70 分钟　|　教材蓝本：北师大版七下、八上、九上</p>
+  </header>
+
+  <section class="lesson-sec">
+    <h2>本课定位</h2>
+    <div class="lesson-grid">
+      <div>
+        <h3>学生已学</h3>
+        <p>一次函数与待定系数法（八上 P79、P89）、平面直角坐标系（八上 P54–74）、勾股定理（八上 P2–20）、反比例函数（九上 P149–152）、等腰三角形与垂直平分线（七下 P121–124）。</p>
+      </div>
+      <div>
+        <h3>本课目标</h3>
+        <p>能把“△ACD 是等腰三角形”翻译成三种相等边，并在坐标轴上设点，用勾股定理列方程、检验、作答。</p>
+      </div>
+      <div>
+        <h3>重点</h3>
+        <p>按两腰相等分成三类：AC=AD、AC=CD、AD=CD，做到不重不漏。</p>
+      </div>
+      <div>
+        <h3>难点</h3>
+        <p>设点后如何用坐标表示线段长；最后要排除重合点和三点共线造成的退化三角形。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>教材依据</h2>
+    <ul class="lesson-refs">
+      <li><b>八上 P79</b>：一次函数定义 y=kx+b。<b>P89 例1</b>：设 y=kx+b，代入两点求解析式（待定系数法）。</li>
+      <li><b>八上 P58–74</b>：平面直角坐标系、坐标轴上点的坐标、与坐标轴平行的线段上点的坐标特征；<b>P65 例4</b>：用勾股定理计算斜线段长度。</li>
+      <li><b>九上 P149–150</b>：反比例函数 y=k/x（k≠0）及由已知点确定解析式；<b>P152–160</b>：反比例函数图象与性质。</li>
+      <li><b>七下 P121</b>：等腰三角形是轴对称图形，三线合一，两底角相等；<b>P123–124</b>：线段垂直平分线上的点到两端点距离相等。</li>
+      <li><b>说清边界</b>：本题只用“勾股定理 + 坐标 + 等腰三角形/垂直平分线”，不引用教材未给的两点距离公式、中点坐标公式、斜率公式或直线方程。</li>
+    </ul>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>题目</h2>
+    <p class="lesson-stem">如图，点 A(2,a)、B(b,-4) 是反比例函数 y₁=4/x 与一次函数 y₂=kx-2 的交点，一次函数 y₂=kx-2 与 y 轴交于点 C。</p>
+    <p class="lesson-stem">(1) 连接 OA、OB，求 △OAB 的面积；<br/>(2) 在坐标轴上存在点 D，使 △ACD 是等腰三角形，求点 D 的坐标。</p>
+    <div class="lesson-figure" set:html={baseSvg}></div>
+    <p class="lesson-note">图只标出题干中的 A、B、C、O；D 的位置由下面「分类讨论」逐步出现。</p>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>60 分钟课堂时间表</h2>
+    <ol class="lesson-timeline">
+      <li><b>0–5 分钟｜读题定位</b><span>圈出“交点”“坐标轴上”“等腰三角形”；问：D 可以在哪里？等腰三角形可能哪两条边相等？</span></li>
+      <li><b>5–12 分钟｜求解析式与交点</b><span>由反比例函数求 a、b，再由待定系数法求 k，写出 C 点坐标。</span></li>
+      <li><b>12–22 分钟｜第(1)问面积</b><span>先用 OC 作公共底边，把 △OAB 拆成两个以 y 轴为公共边的三角形；强调“水平距离”与“坐标”的差别。</span></li>
+      <li><b>22–30 分钟｜建立分类框架</b><span>先不急着算：△ACD 的三边是 AC、AD、CD，两腰相等只有三种情况；D 在坐标轴上分 x 轴、y 轴两类。</span></li>
+      <li><b>30–43 分钟｜三种情况计算</b><span>分别在 x 轴设 D(x,0)、在 y 轴设 D(0,y)，用勾股表示 AD、CD，逐类列方程。</span></li>
+      <li><b>43–50 分钟｜检验与结论</b><span>检验 D=C、三点共线（(1,0)）等退化情况；按 x 轴、y 轴整理 8 个答案。</span></li>
+      <li><b>50–56 分钟｜当堂检测</b><span>做下面的 3 个小检测，口头说明理由。</span></li>
+      <li><b>56–60 分钟｜总结与作业</b><span>用一句话总结“分类—设点—勾股—检验”的流程，布置作业。</span></li>
+    </ol>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>核心解法：分类—设点—勾股—检验</h2>
+    <h3>第一步：求 A、B、C 与函数表达式</h3>
+    <p>A(2,a) 在 y₁=4/x 上：a=4/2=2，所以 A(2,2)。B(b,-4) 在 y₁=4/x 上：-4=4/b，所以 b=-1，B(-1,-4)。</p>
+    <p>把 A(2,2) 代入 y₂=kx-2：2=2k-2，k=2，所以 y₂=2x-2。令 x=0，得 y=-2，所以 C(0,-2)。</p>
+    <p class="lesson-tip">先记住：A、B、C 都在直线 y=2x-2 上。这个事实最后会帮我们排除退化的 D 点。</p>
+
+    <h3>第(1)问：△OAB 的面积</h3>
+    <p>OC=2。以 OC 为公共底边：A 到 y 轴的水平距离是 2，B 到 y 轴的水平距离是 1。</p>
+    <p class="lesson-math">S△OAB = S△OAC + S△OBC = ½·OC·2 + ½·OC·1 = ½·2·2 + ½·2·1 = 3。</p>
+    <p class="lesson-note">也可以用“割补”：把 △OAB 放到坐标轴围成的图形里减去多出的三角形；课堂上让学生先说出两种想法，再选一种完整写。</p>
+
+    <h3>第(2)问：三种相等边的分类</h3>
+    <p>先求 AC：由 A(2,2)、C(0,-2)，水平差 2、竖直差 4，由勾股定理 AC=√(2²+4²)=√20=2√5。</p>
+    <p>D 在坐标轴上，分两类设点：D(x,0) 或 D(0,y)。三条边中 AC 固定，等腰三角形只可能是：</p>
+    <div class="lesson-table-wrap">
+      <table class="lesson-table">
+        <thead><tr><th>情况</th><th>D 在 x 轴：D(x,0)</th><th>D 在 y 轴：D(0,y)</th><th>处理</th></tr></thead>
+        <tbody>
+          <tr><td><b>AC=AD</b></td><td>(x-2)²+4=20 → x=6 或 -2<br/>(6,0)、(-2,0)</td><td>4+(y-2)²=20 → y=6 或 -2<br/>-2 时 D=C，舍去</td><td>保留 (6,0)、(-2,0)、(0,6)</td></tr>
+          <tr><td><b>AC=CD</b></td><td>x²+4=20 → x=±4<br/>(4,0)、(-4,0)</td><td>(y+2)²=20 → y=-2±2√5<br/>(0,-2+2√5)、(0,-2-2√5)</td><td>全部保留</td></tr>
+          <tr><td><b>AD=CD</b></td><td>(x-2)²+4=x²+4 → x=1<br/>(1,0) 与 A、C 共线，舍去</td><td>4+(y-2)²=(y+2)² → y=1/2<br/>(0,1/2)</td><td>只保留 (0,1/2)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>所以点 D 的坐标为：<b>(6,0)、(-2,0)、(4,0)、(-4,0)、(0,6)、(0,-2+2√5)、(0,-2-2√5)、(0,1/2)</b>，共 8 个。</p>
+    <p class="lesson-tip"><b>检验是本题的一半：</b>D=C 不能构成 △ACD（AC=AD 的 y 轴情况）；D 在直线 AC 上时 A、C、D 共线（AD=CD 的 x 轴情况）。分类讨论不是列完方程就结束，必须回头检查三角形是否还存在。</p>
+
+    <h3>几何视角（教师讲解用）</h3>
+    <p>若用几何语言看：AC=AD 时 D 落在以 A 为圆心、AC 为半径的圆与坐标轴的交点；AC=CD 时以 C 为圆心、AC 为半径；AD=CD 时 D 在 AC 的垂直平分线上。圆的知识是后续内容，课堂上只把它作为“看清位置关系”的直观图，不要求学生用圆的语言书写。学生作答仍以“设坐标—勾股—解方程—检验”为主。</p>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>互动分步图</h2>
+    <GeoSteps svg={stepSvg} steps={steps} />
+    <p class="lesson-note">建议课堂使用顺序：先让学生自己画草图、列式，再用分步图逐步核对；不要一开始就展示全部答案。</p>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>板书与提问</h2>
+    <ul>
+      <li><b>左侧板书</b>：a=2，b=-1，A(2,2)，B(-1,-4)，k=2，y₂=2x-2，C(0,-2)。</li>
+      <li><b>中间板书</b>：S△OAB=3；AC=2√5；三种情况 AC=AD、AC=CD、AD=CD。</li>
+      <li><b>右侧板书</b>：x 轴、y 轴分列，列方程、写结果、打“√/舍”。</li>
+      <li><b>关键提问</b>：①“等腰三角形可能是哪两条边相等？”②“D 在 x 轴和 y 轴设点，坐标分别怎么写？”③“算出的 x 或 y 一定能用吗？”④“为什么 (1,0) 不行？”</li>
+    </ul>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>易错点与教师应对</h2>
+    <ul>
+      <li><b>漏分类</b>：只算 AC=AD 两种情况的一两个点。应对：先写“三种情况”再计算，表格按情况留空。</li>
+      <li><b>把坐标当长度</b>：B 的横坐标是 -1，到 y 轴的距离应取 1；应对：提问“线段长度能是负数吗？”</li>
+      <li><b>忘记开平方的负根</b>：x²=16 有 x=±4，=20 有 ±2√5；应对：用“方程两边开平方有两个根”。</li>
+      <li><b>忘记检验</b>：得到 D=C 或 D 在 AC 上仍保留。应对：最后统一做“① D 是否与已知点重合？② A、C、D 是否共线？”</li>
+      <li><b>写成 D(x,y) 两个未知数</b>：D 在 x 轴上则纵坐标为 0，在 y 轴上则横坐标为 0。应对：先在图上画 D 的位置，再设坐标。</li>
+    </ul>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>当堂检测</h2>
+    <ol>
+      <li>求 D 在 x 轴上且 AD=CD 时的坐标，并说明为什么这个点不能作为答案。（答案：(1,0)，A、C、D 共线。）</li>
+      <li>求 D 在 y 轴上且 AC=AD 时的所有坐标。（答案：(0,6)；D(0,-2)=C，舍去。）</li>
+      <li>不计算，只说出“AC=CD、D 在 x 轴上”时点的两个坐标。（答案：(4,0)、(-4,0)。）</li>
+    </ol>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>课后作业</h2>
+    <ol>
+      <li>把本题第(2)问的完整分类过程重写一遍，要求每一类都写“设点—列式—结果—检验”。</li>
+      <li>把第(2)问中的一次函数改为 y=-x-2，其他条件不变，求所有点 D 的坐标（只做在 x 轴上的情况）。</li>
+      <li>用一句话向家长解释：为什么“AC=AD”要同时算 x 轴和 y 轴两种设点？</li>
+    </ol>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>家长反馈与风险</h2>
+    <p><b>家长反馈</b>：今天重点不是记公式，而是“分类不重不漏”和“最后检验”。孩子如果能主动说出三种相等边、并解释 (1,0) 为什么舍去，说明真正理解了。</p>
+    <p><b>风险</b>：若学生在“勾股定理列方程”或“开平方”上不熟，会把时间花在计算而不是分类上；上课前先用 3 分钟口算练习 (x-2)²=16、(y+2)²=20，并允许学生保留根号 √5。</p>
+  </section>
+</div>
+
+<style>
+  .lesson { max-width: 860px; margin: 0 auto; padding: 8px 0 48px; }
+  .lesson-head { margin: 18px 0 28px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .lesson-kicker { margin: 0 0 10px; font-size: .82rem; color: var(--muted); letter-spacing: .04em; }
+  .lesson-head h1 { margin: 0 0 12px; font-size: clamp(1.65rem, 3vw, 2.4rem); font-weight: 400; line-height: 1.25; letter-spacing: .01em; }
+  .lesson-meta { margin: 0; font-size: .86rem; color: var(--muted); line-height: 1.7; }
+  .lesson-sec { margin: 30px 0; }
+  .lesson-sec h2 { margin: 0 0 12px; padding-bottom: 7px; border-bottom: 1px solid var(--line); font-size: 1.22rem; font-weight: 400; color: var(--accent); }
+  .lesson-sec h3 { margin: 20px 0 8px; font-size: 1rem; font-weight: 600; }
+  .lesson-sec p, .lesson-sec li { font-size: .96rem; line-height: 1.85; }
+  .lesson-sec p { margin: 8px 0; }
+  .lesson-sec ul, .lesson-sec ol { margin: 8px 0; padding-left: 1.35em; }
+  .lesson-sec li { margin: 6px 0; }
+  .lesson-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; }
+  .lesson-grid > div { padding: 12px 14px; border: 1px solid var(--line); background: #fbf9f5; }
+  .lesson-grid h3 { margin: 0 0 5px; font-size: .9rem; color: var(--accent); }
+  .lesson-grid p { margin: 0; font-size: .89rem; line-height: 1.75; }
+  .lesson-refs li { font-size: .9rem; line-height: 1.75; }
+  .lesson-stem { font-size: 1rem; }
+  .lesson-figure { margin: 18px auto 8px; padding: 12px; max-width: 620px; border: 1px solid var(--line); background: #fff; }
+  .lesson-figure :global(svg) { display: block; width: 100%; height: auto; }
+  .lesson-note { color: var(--muted); font-size: .84rem; }
+  .lesson-tip { padding: 8px 12px; border-left: 3px solid var(--accent); background: #f7f2e9; }
+  .lesson-math { padding: 10px 14px; border-left: 3px solid var(--accent); background: #f7f2e9; font-size: 1.02rem; }
+  .lesson-timeline { list-style: none; padding: 0; counter-reset: t; }
+  .lesson-timeline li { position: relative; padding: 8px 0 8px 18px; border-bottom: 1px dashed var(--line); }
+  .lesson-timeline li::before { counter-increment: t; content: counter(t); position: absolute; left: 0; top: 10px; color: var(--accent); font-size: .72rem; }
+  .lesson-timeline span { display: block; margin-top: 3px; color: #5c554a; font-size: .88rem; }
+  .lesson-table-wrap { overflow-x: auto; margin: 12px 0; }
+  .lesson-table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: .88rem; line-height: 1.65; }
+  .lesson-table th, .lesson-table td { padding: 9px 10px; border: 1px solid var(--line); vertical-align: top; text-align: left; }
+  .lesson-table th { background: #f7f2e9; font-weight: 600; color: var(--accent); }
+  @media (max-width: 640px) {
+    .lesson-grid { grid-template-columns: 1fr; }
+    .lesson-head h1 { font-size: 1.65rem; }
+    .lesson-sec p, .lesson-sec li { font-size: .94rem; }
+    .lesson-table { min-width: 560px; }
+  }
+</style>

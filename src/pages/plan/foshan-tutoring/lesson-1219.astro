@@ -1,0 +1,18 @@
+---
+import Editorial from "../../../themes/Editorial.astro";
+import { site } from "../../../data/content";
+import LessonPlan from "../../../components/tutoring/LessonPlan.astro";
+---
+
+<Editorial
+  title={`教案 · 反比例函数与等腰三角形 | ${site.title}`}
+  description="2026-12-19 佛山家教 preview 教案：反比例函数与一次函数交点、等腰三角形分类讨论。"
+  kind="custom"
+  wide
+  active="plan"
+>
+  <p style="margin:18px 0 0;padding:8px 12px;border:1px solid var(--line);background:#f6f1e6;font-size:.82rem;color:#6b6357;border-radius:4px;">
+    交互预览教案 · 2026-12-19 · <a href="/plan/foshan-tutoring/preview/" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;">返回题目预览</a>
+  </p>
+  <LessonPlan />
+</Editorial>

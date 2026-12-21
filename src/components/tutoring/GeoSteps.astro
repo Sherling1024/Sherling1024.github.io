@@ -68,7 +68,7 @@ const { svg, steps } = Astro.props;
       const show = () => {
         stepEls.forEach((n) => {
           const s = Number(n.getAttribute("data-step") || 0);
-          n.style.display = s <= idx ? "" : "none";
+          n.style.display = s <= idx ? "inline" : "none";
         });
         steps.forEach((li, i) => {
           li.dataset.on = String(i < idx);

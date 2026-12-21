@@ -82,7 +82,7 @@ const archived = items.filter((t) => !!t.archivedAt);
   .su-list.view-archive .su-item { display: none; }
   .su-list.view-archive .su-item[data-archived="1"] { display: block; }
   .su-list.mode-del .su-item { cursor: pointer; }
-  .su-list.mode-del .su-item:hover .su-text { color: var(--accent); }
+  .su-list.mode-del .su-item:hover .su-text { color: var(--accent); text-decoration: line-through; text-decoration-color: currentColor; }
   .su-list.mode-arch .su-item:not([data-archived="1"]) { cursor: pointer; }
   .su-list.mode-arch .su-item:not([data-archived="1"]):hover .su-text { color: var(--accent); }
   .su-list.view-archive .su-item[data-archived="1"] { cursor: pointer; }
@@ -204,7 +204,7 @@ const archived = items.filter((t) => !!t.archivedAt);
         list.classList.toggle("mode-arch", mode === "arch");
         form.hidden = true;
       }
-      msg("");
+      msg(mode === "del" ? "点一下要删除的条目（再点垃圾桶退出）" : "");
       if (mode === "arch" && viewArchive) { viewArchive = false; updateView(); }
     };
     const setArchiveView = (flag) => {
