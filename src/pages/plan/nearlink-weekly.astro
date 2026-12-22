@@ -291,28 +291,36 @@ import { site } from "../../data/content";
       margin: 0 0 10px;
     }
     .nl .nl-notes-head h2 { margin: 0; }
-    .nl .nl-note-toggle { font-family: var(--sans); font-size: 0.82rem; }
-    .nl .nl-note-form { margin: 0 0 14px; }
+    .nl .nl-note-toggle { font-family: var(--sans); font-size: 0.82rem; transition: color 0.2s ease; }
+    .nl .nl-note-toggle[aria-expanded="true"] { color: var(--ink); }
+    .nl .nl-note-form { margin: 0 0 22px; }
     .nl .nl-note-form textarea {
       width: 100%;
       box-sizing: border-box;
       font: inherit;
-      font-size: 1rem;
-      line-height: 1.8;
-      padding: 12px 14px;
-      border: 1px solid var(--rule);
-      border-radius: 4px;
-      background: #fffdf7;
+      font-size: 1.04rem;
+      line-height: 1.85;
+      padding: 0 0 0 1.15rem;
+      border: 0;
+      border-left: 1px solid var(--rule);
+      border-radius: 0;
+      background: transparent;
       color: var(--ink);
       resize: vertical;
       min-height: 96px;
+      outline: none;
+      transition: border-left-color 0.28s ease;
     }
-    .nl .nl-note-form textarea:focus { outline: none; border-color: var(--accent); }
+    .nl .nl-note-form textarea::placeholder { color: #a39d92; }
+    .nl .nl-note-form textarea:hover { border-left-color: #c08a70; }
+    .nl .nl-note-form textarea:focus,
+    .nl .nl-note-form:focus-within textarea { border-left-color: var(--accent); }
     .nl .nl-note-actions {
       display: flex;
       align-items: center;
       gap: 18px;
       margin-top: 10px;
+      padding-left: 1.15rem;
       flex-wrap: wrap;
     }
     .nl .nl-note-pub,
@@ -326,10 +334,11 @@ import { site } from "../../data/content";
       line-height: 1.5;
       color: var(--muted);
       cursor: pointer;
+      transition: color 0.2s ease;
     }
     .nl .nl-note-pub { color: var(--accent); }
     .nl .nl-note-pub:hover,
-    .nl .nl-note-cancel:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .nl .nl-note-cancel:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--accent); }
     .nl .nl-note-pub:disabled { opacity: 0.5; cursor: default; }
     .nl .nl-note-status {
       font-family: var(--sans);
@@ -343,42 +352,53 @@ import { site } from "../../data/content";
       font-size: 0.78rem;
       color: var(--muted);
     }
-    .nl .nl-note-list { border-top: 1px solid var(--rule); }
-    .nl .nl-note-item {
-      display: grid;
-      grid-template-columns: 148px minmax(0, 1fr) auto;
-      gap: 16px;
-      align-items: start;
-      padding: 16px 0;
-      border-bottom: 1px solid var(--rule);
+    .nl .nl-note-list { margin: 0; padding: 0; }
+    .nl .nl-note-item { margin: 0 0 22px; }
+    .nl .nl-note-item:last-child { margin-bottom: 0; }
+    .nl .nl-note-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 6px;
     }
     .nl .nl-note-item time {
       font-family: var(--sans);
-      font-size: 0.76rem;
-      color: var(--muted);
-      padding-top: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--accent);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      transition: color 0.2s ease;
     }
-    .nl .nl-note-item p {
+    .nl .nl-note-item:hover time { color: var(--ink); }
+    .nl .nl-note-text {
       margin: 0;
-      font-size: 1rem;
-      line-height: 1.9;
+      padding-left: 1.15rem;
+      border-left: 1px solid var(--rule);
+      font-size: 1.04rem;
+      line-height: 1.85;
       color: var(--ink);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+      transition: border-left-color 0.28s ease;
     }
+    .nl .nl-note-item:hover .nl-note-text { border-left-color: #c08a70; }
+    .nl .nl-note-item:focus-within .nl-note-text,
+    .nl .nl-note-item.armed .nl-note-text { border-left-color: var(--accent); }
     .nl .nl-note-del {
       appearance: none;
       border: 0;
       background: none;
-      padding: 5px 0 0;
+      padding: 0;
       font-family: var(--sans);
       font-size: 0.76rem;
       line-height: 1.5;
       color: var(--muted);
       cursor: pointer;
       white-space: nowrap;
+      transition: color 0.2s ease;
     }
     .nl .nl-note-del:hover,
     .nl .nl-note-del.armed { color: var(--accent); }
@@ -422,10 +442,7 @@ import { site } from "../../data/content";
 
     @media (max-width: 640px) {
       .nl { padding-top: 10px; }
-      .nl .nl-note-item { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; }
-      .nl .nl-note-item time { grid-column: 1; grid-row: 1; padding-top: 0; }
-      .nl .nl-note-item p { grid-column: 1 / -1; grid-row: 2; }
-      .nl .nl-note-del { grid-column: 2; grid-row: 1; padding-top: 0; }
+      .nl .nl-note-item { margin-bottom: 20px; }
     }
   </style>
 
@@ -709,10 +726,10 @@ import { site } from "../../data/content";
       for (const note of notes) {
         const article = document.createElement("article");
         article.className = "nl-note-item";
+        const head = document.createElement("div");
+        head.className = "nl-note-head";
         const time = document.createElement("time");
         time.textContent = formatNoteTime(note.createdAt);
-        const text = document.createElement("p");
-        text.textContent = note.text;
         const del = document.createElement("button");
         del.type = "button";
         del.className = "nl-note-del";
@@ -724,17 +741,23 @@ import { site } from "../../data/content";
             armed = true;
             del.textContent = "确认删除？";
             del.classList.add("armed");
+            article.classList.add("armed");
             timer = setTimeout(() => {
               armed = false;
               del.textContent = "删除";
               del.classList.remove("armed");
+              article.classList.remove("armed");
             }, 3000);
             return;
           }
           clearTimeout(timer);
           deleteNote(note.id);
         });
-        article.append(time, text, del);
+        head.append(time, del);
+        const text = document.createElement("p");
+        text.className = "nl-note-text";
+        text.textContent = note.text;
+        article.append(head, text);
         host.append(article);
       }
     }
