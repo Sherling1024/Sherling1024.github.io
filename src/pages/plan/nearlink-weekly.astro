@@ -14,6 +14,7 @@ import { site } from "../../data/content";
     <p class="nl-kicker">FWM 老师 · 每周三</p>
     <h1 class="nl-title">星闪研究周报</h1>
     <p class="nl-meta">15:00 或 15:30 · 约 40 分钟 · 我的部分约 5 分钟</p>
+    <p class="nl-shortcuts"><a href="/thoughts/?new=1" data-needs-token="1">写随记 →</a></p>
     <p class="nl-status" id="status">读取中…</p>
 
     <section class="nl-gate" id="gate" hidden>
@@ -90,8 +91,19 @@ import { site } from "../../data/content";
       font-size: 0.82rem;
       letter-spacing: 0.02em;
       color: var(--muted);
+      margin: 0 0 8px;
+    }
+    .nl .nl-shortcuts {
+      font-family: var(--sans);
+      font-size: 0.86rem;
       margin: 0 0 22px;
     }
+    .nl .nl-shortcuts a {
+      color: var(--accent);
+      text-decoration: none;
+      text-underline-offset: 3px;
+    }
+    .nl .nl-shortcuts a:hover { text-decoration: underline; }
     .nl .nl-status {
       min-height: 1.3em;
       font-family: var(--sans);

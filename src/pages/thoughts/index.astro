@@ -391,5 +391,10 @@ const archived = items.filter((t) => !!t.archivedAt);
     });
 
     updateView();
+
+    if (new URLSearchParams(location.search).get("new") === "1") {
+      toggle.click();
+      if (!form.hidden) history.replaceState(null, "", location.pathname + location.hash);
+    }
   })();
 </script>

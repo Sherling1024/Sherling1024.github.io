@@ -1,7 +1,7 @@
 {
   "name": "sherling-site",
   "type": "module",
-  "version": "3.10",
+  "version": "3.11",
   "private": true,
   "scripts": {
     "dev": "astro dev",
