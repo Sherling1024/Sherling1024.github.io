@@ -31,7 +31,6 @@ import { site } from "../../data/content";
     </section>
 
     <div id="app" hidden>
-      <p class="nl-shortcuts"><button type="button" class="nl-link" id="note-entry">写随记 →</button></p>
       <section class="nl-block">
         <h2 id="week-title"></h2>
         <div class="nl-field">
@@ -60,21 +59,9 @@ import { site } from "../../data/content";
       </section>
 
       <section class="nl-block" id="notes-block">
-        <div class="nl-notes-head">
-          <h2>星闪随记</h2>
-          <button type="button" class="nl-link nl-note-toggle" id="note-toggle" aria-controls="note-form" aria-expanded="false">写随记</button>
-        </div>
-        <div class="nl-note-form" id="note-form" hidden>
-          <textarea id="note-text" rows="3" maxlength="2000" placeholder="记下星闪研究中的想法……" aria-label="星闪随记内容"></textarea>
-          <div class="nl-note-actions">
-            <button type="button" class="nl-note-pub" id="note-pub">发布</button>
-            <button type="button" class="nl-note-cancel" id="note-cancel">取消</button>
-            <span class="nl-note-status" id="note-status" role="status"></span>
-          </div>
-        </div>
-        <div class="nl-note-meta"><span class="nl-note-count" id="note-count">共 0 条</span></div>
+        <h2>星闪随记</h2>
+        <p class="nl-edit nl-note-new" id="note-new" contenteditable="true" role="textbox" aria-multiline="true" aria-label="星闪随记" spellcheck="false" data-placeholder="点击填写"></p>
         <div class="nl-note-list" id="note-list"></div>
-        <p class="nl-note-empty" id="note-empty">还没有随记，点「写随记」记第一条。</p>
       </section>
 
       <section class="nl-block" id="history-block" hidden>
@@ -111,22 +98,6 @@ import { site } from "../../data/content";
       color: var(--muted);
       margin: 0 0 8px;
     }
-    .nl .nl-shortcuts {
-      font-family: var(--sans);
-      font-size: 0.86rem;
-      margin: 0 0 22px;
-    }
-    .nl .nl-link {
-      appearance: none;
-      border: 0;
-      background: none;
-      padding: 0;
-      font: inherit;
-      color: var(--accent);
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .nl .nl-link:hover { text-decoration: underline; text-underline-offset: 3px; }
     .nl .nl-status {
       min-height: 1.3em;
       font-family: var(--sans);
@@ -283,75 +254,8 @@ import { site } from "../../data/content";
       border: 0;
     }
 
-    .nl .nl-notes-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 0 0 10px;
-    }
-    .nl .nl-notes-head h2 { margin: 0; }
-    .nl .nl-note-toggle { font-family: var(--sans); font-size: 0.82rem; transition: color 0.2s ease; }
-    .nl .nl-note-toggle[aria-expanded="true"] { color: var(--ink); }
-    .nl .nl-note-form { margin: 0 0 22px; }
-    .nl .nl-note-form textarea {
-      width: 100%;
-      box-sizing: border-box;
-      font: inherit;
-      font-size: 1.04rem;
-      line-height: 1.85;
-      padding: 0 0 0 1.15rem;
-      border: 0;
-      border-left: 1px solid var(--rule);
-      border-radius: 0;
-      background: transparent;
-      color: var(--ink);
-      resize: vertical;
-      min-height: 96px;
-      outline: none;
-      transition: border-left-color 0.28s ease;
-    }
-    .nl .nl-note-form textarea::placeholder { color: #a39d92; }
-    .nl .nl-note-form textarea:hover { border-left-color: #c08a70; }
-    .nl .nl-note-form textarea:focus,
-    .nl .nl-note-form:focus-within textarea { border-left-color: var(--accent); }
-    .nl .nl-note-actions {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      margin-top: 10px;
-      padding-left: 1.15rem;
-      flex-wrap: wrap;
-    }
-    .nl .nl-note-pub,
-    .nl .nl-note-cancel {
-      appearance: none;
-      border: 0;
-      background: none;
-      padding: 2px 0;
-      font: inherit;
-      font-size: 0.84rem;
-      line-height: 1.5;
-      color: var(--muted);
-      cursor: pointer;
-      transition: color 0.2s ease;
-    }
-    .nl .nl-note-pub { color: var(--accent); }
-    .nl .nl-note-pub:hover,
-    .nl .nl-note-cancel:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--accent); }
-    .nl .nl-note-pub:disabled { opacity: 0.5; cursor: default; }
-    .nl .nl-note-status {
-      font-family: var(--sans);
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .nl .nl-note-status.err { color: var(--accent); }
-    .nl .nl-note-meta { margin: 0 0 6px; }
-    .nl .nl-note-count {
-      font-family: var(--sans);
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .nl .nl-note-new { margin: 0 0 26px; }
+    .nl .nl-note-new:focus { border-left-color: var(--accent); }
     .nl .nl-note-list { margin: 0; padding: 0; }
     .nl .nl-note-item { margin: 0 0 22px; }
     .nl .nl-note-item:last-child { margin-bottom: 0; }
@@ -402,12 +306,6 @@ import { site } from "../../data/content";
     }
     .nl .nl-note-del:hover,
     .nl .nl-note-del.armed { color: var(--accent); }
-    .nl .nl-note-empty {
-      margin: 14px 0 0;
-      font-family: var(--sans);
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
 
     .nl .nl-rec { padding: 16px 0 18px; border-top: 1px dashed var(--rule); }
     .nl .nl-rec:first-child { border-top: 0; padding-top: 0; }
@@ -680,13 +578,6 @@ import { site } from "../../data/content";
       );
     }
 
-    function setNoteStatus(text, cls) {
-      const el = $("note-status");
-      if (!el) return;
-      el.textContent = text || "";
-      el.className = "nl-note-status" + (cls ? " " + cls : "");
-    }
-
     function ensureNotes() {
       if (!Array.isArray(state.data.notes)) state.data.notes = [];
       return state.data.notes;
@@ -702,26 +593,12 @@ import { site } from "../../data/content";
       schedulePush();
     }
 
-    function openNoteForm(show) {
-      const form = $("note-form");
-      if (!form) return;
-      form.hidden = !show;
-      const toggle = $("note-toggle");
-      if (toggle) toggle.setAttribute("aria-expanded", show ? "true" : "false");
-      if (show) {
-        $("notes-block").scrollIntoView({ behavior: "smooth", block: "start" });
-        $("note-text").focus({ preventScroll: true });
-      }
-    }
-
     function renderNotes() {
       const host = $("note-list");
       if (!host) return;
       const notes = ensureNotes()
         .filter((n) => n && !n.deleted && String(n.text || "").trim())
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      $("note-count").textContent = "共 " + notes.length + " 条";
-      $("note-empty").hidden = notes.length > 0;
       host.replaceChildren();
       for (const note of notes) {
         const article = document.createElement("article");
@@ -773,20 +650,18 @@ import { site } from "../../data/content";
       markDirty();
     }
 
-    function publishNote() {
+    function saveNewNote() {
       if (!state.ready) return;
-      const input = $("note-text");
-      const text = String(input.value || "").trim();
+      const input = $("note-new");
+      if (!input) return;
+      const text = fieldText(input);
       if (!text) {
-        setNoteStatus("先写点内容", "err");
-        input.focus();
+        input.textContent = "";
         return;
       }
       const now = Date.now();
       ensureNotes().push({ id: randomHex(8), text, createdAt: now, updatedAt: now });
-      input.value = "";
-      setNoteStatus("");
-      openNoteForm(false);
+      input.textContent = "";
       renderNotes();
       markDirty();
     }
@@ -1421,17 +1296,16 @@ import { site } from "../../data/content";
       }
       $("btn-migrate").addEventListener("click", migrateOldToken);
       $("ppt-input").addEventListener("change", onPptPicked);
-      $("note-entry").addEventListener("click", () => openNoteForm(true));
-      $("note-toggle").addEventListener("click", () => openNoteForm(true));
-      $("note-cancel").addEventListener("click", () => {
-        openNoteForm(false);
-        setNoteStatus("");
+      const noteNew = $("note-new");
+      noteNew.addEventListener("paste", onPaste);
+      noteNew.addEventListener("blur", () => {
+        // 等点击事件先完成，避免点删除按钮时列表重绘吞掉点击。
+        setTimeout(saveNewNote, 0);
       });
-      $("note-pub").addEventListener("click", publishNote);
-      $("note-text").addEventListener("keydown", (event) => {
+      noteNew.addEventListener("keydown", (event) => {
         if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
           event.preventDefault();
-          publishNote();
+          saveNewNote();
         }
       });
       window.addEventListener("online", () => {
