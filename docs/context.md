@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-21。站点当前版本：**v3.11**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-22。站点当前版本：**v3.12**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -18,7 +18,7 @@
 | `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在；右计划、最近写的 |
 | `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+四项列表：Linux、佛山家教、组会、网站优化与更新；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
-| `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；顶部「写随记 →」入口跳转 `/thoughts/?new=1` 自动打开随想输入框 |
+| `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」入口与列表（加密存周报状态 `notes`，可写/看/删，与 `/thoughts/` 独立，删除用墓碑合并） |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
 | `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12 与 12-19 两课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
@@ -51,7 +51,7 @@
 - `src/components/ContactLinks.astro` — 关于页联系方式图标（QQ/B 站/GitHub）。
 - `src/components/TokenGate.astro` — 全站 token 未设置引导：`window.SherlingAuth`（`token` / `needToken` / `goSettings` / `showToast`），拦截 `a[data-needs-token]`，顶部 toast + 1 秒后跳 `/settings/?next=...#token`。
 - `src/lib/markdown.ts` — 零依赖 Markdown 渲染：支持标题/列表/引用/代码块/粗体/链接；实现了「代码卡」（可有语言标签、行号、深色、复制、下载）与 ```` ```output ```` 折叠「预期输出」，以及 `[[词条]]` 链到 `/glossary/<term>/`。
-- `src/lib/nearlink-weekly.js` — 星闪组会周报的 PBKDF2 + AES-GCM 加解密、周日期与状态合并工具，以及附件独立密钥加密（`sealAttachment` / `openAttachment`，上限 50 MB；页面与 Node 测试共用）。
+- `src/lib/nearlink-weekly.js` — 星闪组会周报的 PBKDF2 + AES-GCM 加解密、周日期与状态合并工具（entries 与独立随记 notes，notes 按 id/updatedAt 合并、删除用墓碑），以及附件独立密钥加密（`sealAttachment` / `openAttachment`，上限 50 MB；页面与 Node 测试共用）。
 - `src/themes/Editorial.astro` — 在用主题，含全局内联：token 状态读取、站内链接 hover/focus/touch 预取、Service Worker 注册。
 - `public/sw.js` — Service Worker（缓存名 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON SWR）。改版后如需强制更新可提升缓存名。
 - `astro.config.mjs` — `site: "https://sherling1024.github.io"`、`trailingSlash: "always"`、`build.format: "directory"`、`inlineStylesheets: "always"`、`vite.server.port: 4321`、`devToolbar.enabled: false`（本地预览不显示遮挡底部按钮的黑色 Astro 工具条）。
@@ -184,7 +184,8 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.11（本次发布）：星闪研究周报页顶部新增「写随记 →」入口，进入随想页并自动展开「写一条」表单；无 token 时由全站统一引导跳设置页并返回继续写；按用户要求直接推送、未做本地浏览器测试，构建通过。
+- v3.12（本次发布）：星闪研究周报页内新增独立「星闪随记」区块（顶部与区块标题各有入口，可发布/倒序查看/两段式删除），数据加密存入周报状态 `notes`、与随想 `/thoughts/` 完全独立，移除 v3.11 的 `/thoughts/?new=1` 链接；状态合并支持 notes（墓碑防复活）；按用户要求直接推送、未做本地浏览器测试，构建通过。
+- v3.11（已发布）：星闪研究周报页顶部新增「写随记 →」入口，进入随想页并自动展开「写一条」表单；无 token 时由全站统一引导跳设置页并返回继续写；按用户要求直接推送、未做本地浏览器测试，构建通过。
 - v3.10（已发布）：旅行图片上传进行中「上传图片」入口保持可用，可继续选下一批；新批次补完标签后进入上传队列，等当前批次串行上传结束后自动开始，不并发、不覆盖；弹窗打开时隐藏进度条、关闭后恢复；本地队列流程经 Edge headless（390×844）验证通过（上传中点入口仍弹出选择器、第二批弹窗、加入队列提示、三张全部保存且标签正确）。
 - v3.9（已发布）：旅行图片上传支持一次多选（浏览器选择器与手机端小米相册/MT 管理器经系统文件页两条通道均加 `multiple`），移除手机端浏览器来源选择弹窗、点「上传图片」直接进选择器；多张图片一次弹窗：统一日期/标签同步全部，逐张可修改/移除，标签不同时统一标签留空；单张完整信息仍直接上传，缺信息沿用原弹窗；进度条按「第 i/n 张」显示，弹窗打开时隐藏；本地批量上传与单张流程经 Edge headless（390×844、1280×900）验证通过。
 - v3.8（已发布）：网站优化与更新页删除模式改点条目右侧「×」删除（两段式仍保留）；编辑/删除/存档/恢复/发布后显示「已提交，正在发布…」并轮询线上（约 1 分钟生效，超 3 分钟提示刷新）；Service Worker 缓存升 v2、导航改网络优先并主动 update。旅行图片上传手机端选图入口改为「小米相册 / MT 管理器」→ 系统文件页，提示从左上角 ≡ 选「相册」（小米相册）或「选择」（MT 管理器）；桌面与 iOS 仍直接打开系统文件/相册选择器；手机真机（Redmi Note 12 Turbo / Via）已用 adb + adb reverse 实测两条入口选图到上传成功。

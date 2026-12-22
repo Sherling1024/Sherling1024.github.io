@@ -152,6 +152,36 @@ function blankEntry() {
   };
 }
 
+// 星闪随记：独立于站内「随想」，只存在加密周报状态里。删除用 deleted 墓碑保留，避免合并时复活。
+function normalizeNote(value) {
+  if (!value || typeof value !== "object") return null;
+  const id = String(value.id || "").trim();
+  if (!id) return null;
+  const deleted = !!value.deleted;
+  const text = String(value.text || "");
+  if (!deleted && !text.trim()) return null;
+  const createdAt = Number(value.createdAt) || 0;
+  const updatedAt = Number(value.updatedAt) || createdAt;
+  return deleted
+    ? { id, text: "", createdAt, updatedAt, deleted: true }
+    : { id, text, createdAt, updatedAt };
+}
+
+function normalizeNotes(value) {
+  const map = new Map();
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const note = normalizeNote(item);
+      if (!note) continue;
+      const prev = map.get(note.id);
+      if (!prev || note.updatedAt >= prev.updatedAt) map.set(note.id, note);
+    }
+  }
+  return [...map.values()].sort(
+    (a, b) => (b.createdAt || 0) - (a.createdAt || 0) || (b.updatedAt || 0) - (a.updatedAt || 0),
+  );
+}
+
 export function normalizeState(raw) {
   const source = raw && typeof raw === "object" && raw.entries && typeof raw.entries === "object"
     ? raw.entries
@@ -168,7 +198,7 @@ export function normalizeState(raw) {
       updatedAt: Number(value.updatedAt) || 0,
     };
   }
-  return { entries };
+  return { entries, notes: normalizeNotes(raw && raw.notes) };
 }
 
 export function mergeStates(local, remote) {
@@ -183,7 +213,17 @@ export function mergeStates(local, remote) {
     else if (!y) entries[key] = x;
     else entries[key] = (x.updatedAt || 0) >= (y.updatedAt || 0) ? x : y;
   }
-  return { entries };
+  const notes = new Map();
+  for (const note of [...a.notes, ...b.notes]) {
+    const prev = notes.get(note.id);
+    if (!prev || note.updatedAt >= prev.updatedAt) notes.set(note.id, note);
+  }
+  return {
+    entries,
+    notes: [...notes.values()].sort(
+      (a2, b2) => (b2.createdAt || 0) - (a2.createdAt || 0) || (b2.updatedAt || 0) - (a2.updatedAt || 0),
+    ),
+  };
 }
 
 export function dateKey(date = new Date()) {
