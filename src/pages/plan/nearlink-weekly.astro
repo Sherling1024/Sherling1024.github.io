@@ -276,7 +276,8 @@ import { site } from "../../data/content";
       white-space: nowrap;
       transition: color 0.2s ease;
     }
-    .nl .nl-note-item:hover time { color: var(--ink); }
+    .nl .nl-note-item:hover time,
+    .nl .nl-note-item:focus-within time { color: var(--ink); }
     .nl .nl-note-text {
       margin: 0;
       padding-left: 1.15rem;
@@ -286,6 +287,8 @@ import { site } from "../../data/content";
       color: var(--ink);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+      cursor: text;
+      outline: none;
       transition: border-left-color 0.28s ease;
     }
     .nl .nl-note-item:hover .nl-note-text { border-left-color: #c08a70; }
@@ -634,9 +637,37 @@ import { site } from "../../data/content";
         const text = document.createElement("p");
         text.className = "nl-note-text";
         text.textContent = note.text;
+        text.contentEditable = "true";
+        text.spellcheck = false;
+        text.setAttribute("role", "textbox");
+        text.setAttribute("aria-multiline", "true");
+        text.setAttribute("aria-label", "编辑星闪随记");
+        text.addEventListener("input", () => saveNoteText(note, text));
+        text.addEventListener("blur", () => saveNoteText(note, text, true));
+        text.addEventListener("keydown", (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+            e.preventDefault();
+            text.blur();
+          }
+        });
+        text.addEventListener("paste", onPaste);
         article.append(head, text);
         host.append(article);
       }
+    }
+
+    function saveNoteText(note, el, finalize = false) {
+      if (!state.ready || !note || note.deleted) return;
+      const text = fieldText(el);
+      if (finalize && el.textContent !== text) el.textContent = text;
+      if (!text) {
+        if (finalize) el.textContent = note.text;
+        return;
+      }
+      if (text === note.text) return;
+      note.text = text;
+      note.updatedAt = Math.max(Date.now(), (Number(note.updatedAt) || 0) + 1);
+      markDirty();
     }
 
     function deleteNote(id) {
