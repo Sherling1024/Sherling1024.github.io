@@ -96,8 +96,7 @@ const pageTitle =
             <div class="home-side">
             <section class="list">
               <div class="list-head">
-                <h2>计划</h2>
-                <a class="more" href={`${base}/plan/`}>全部 →</a>
+                <a class="head-all" href={`${base}/plan/`} aria-label="查看全部计划"><h2>计划</h2></a>
               </div>
               <a class="row" href={`${base}/plan/embedded-linux-7days/`}>
                 <time>7 天</time>
@@ -117,8 +116,7 @@ const pageTitle =
 
             <section class="list">
               <div class="list-head">
-                <h2>最近写的</h2>
-                <a class="more" href={`${base}/writings/`}>全部 →</a>
+                <a class="head-all" href={`${base}/writings/`} aria-label="查看全部文章"><h2>最近写的</h2></a>
               </div>
               {sorted.slice(0, 2).map((p) => (
                 <a class="row" href={`${base}/writings/${p.slug}/`}>
@@ -484,9 +482,10 @@ const pageTitle =
   .home-grid .hero { padding: clamp(12px, 1.6vw, 26px) 0 clamp(8px, 1.2vw, 16px); }
   .home-grid .lede { max-width: 22em; }
   .home-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.8vw, 26px); align-content: start; }
-  /* 首页层级线：第一层栏目用粗『纵』线，第二层条目用普通『纵』线；层级之间用『横』线 */
-  .home-side .list { border-left: 2px solid var(--rule); padding-left: clamp(14px, 1.8vw, 24px); }
-  .home-side .list-head { border-top: 0; border-bottom: 0; padding: 0 0 12px; }
+  /* 首页层级线：栏目标题下方用红色粗横线（点击进入全部），第二层条目用普通『纵』线 */
+  .home-side .list-head { display: block; border-top: 0; padding: 0; }
+  .home-side .head-all { display: flex; align-items: center; min-height: 40px; padding-bottom: 10px; border-bottom: 3px solid var(--accent); color: inherit; }
+  .home-side .head-all:hover h2 { color: var(--accent); }
   .home-side .row { border-bottom: 0; border-left: 1px solid var(--rule); padding-left: clamp(12px, 1.4vw, 18px); transition: border-color 0.2s; }
   .home-side .row:hover { border-left-color: #c08a70; }
   .home-side .row:focus-visible, .home-side .row:active { border-left-color: var(--accent); }
