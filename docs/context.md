@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-24。站点当前版本：**v3.15.bug-fixed**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-24。站点当前版本：**v3.16**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -17,7 +17,7 @@
 | 路由 | 文件 | 用途 |
 |---|---|---|
 | `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在；右计划、最近写的 |
-| `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+四项列表：Linux、佛山家教、组会、网站优化与更新；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；组会进入 `/plan/nearlink-weekly/`） |
+| `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+四项列表：Linux、佛山家教、组会、网站优化与更新；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；纵线统一长度由 `src/lib/plan-rail.js` 按当前最长计划自适应（反水桶：更高新计划抬高标准，更矮保持原样）；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`） |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
@@ -53,6 +53,7 @@
 - `src/components/ContactLinks.astro` — 关于页联系方式图标（QQ/B 站/GitHub）。
 - `src/components/TokenGate.astro` — 全站 token 未设置引导：`window.SherlingAuth`（`token` / `needToken` / `goSettings` / `showToast`），拦截 `a[data-needs-token]`，顶部 toast + 1 秒后跳 `/settings/?next=...#token`。
 - `src/lib/markdown.ts` — 零依赖 Markdown 渲染：支持标题/列表/引用/代码块/粗体/链接；实现了「代码卡」（可有语言标签、行号、深色、复制、下载）与 ```` ```output ```` 折叠「预期输出」，以及 `[[词条]]` 链到 `/glossary/<term>/`。
+- `src/lib/plan-rail.js` — 计划页纵线统一长度的纯逻辑：`resolveRailHeight(heights, current)` 只升不降，取最长计划纵线为标准。
 - `src/lib/nearlink-weekly.js` — 星闪组会周报的 PBKDF2 + AES-GCM 加解密、周日期与状态合并工具（entries 与独立随记 notes，notes 按 id/updatedAt 合并、删除用墓碑；`weekKey` 以周三 23:59:59 为界、`isWeekExpired`、每项 `archivedAt` 与 notes `week`/`archivedAt`），以及附件独立密钥加密（`sealAttachment` / `openAttachment`，上限 50 MB；页面与 Node 测试共用）。
 - `src/themes/Editorial.astro` — 在用主题，含全局内联：token 状态读取、站内链接 hover/focus/touch 预取、Service Worker 注册。
 - `public/sw.js` — Service Worker（缓存名 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON SWR）。改版后如需强制更新可提升缓存名。
@@ -187,7 +188,8 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.15.bug-fixed（本次发布）：计划总览四个计划项统一等高（`grid-auto-rows: 1fr`，桌面 85px / 手机 71px），左侧纵线长度一致；其余交互不变。
+- v3.16（本次发布）：计划总览纵线统一长度改由 `resolveRailHeight` 显式自适应（当前最长计划为标准；更高新计划抬高、更矮保持；无 JS 时 CSS Grid 兜底）；文章阅读页与写文章预览的 Markdown 分割线由横改纵（1px 居中短竖线，`--rule`）；新增 `src/lib/plan-rail.js`。
+- v3.15.bug-fixed（已发布）：计划总览四个计划项统一等高（`grid-auto-rows: 1fr`，桌面 85px / 手机 71px），左侧纵线长度一致；其余交互不变。
 - v3.15（已发布）：计划总览四项改左侧纵线三色渐变，去掉「进入 →」，点文字直接进入；`docs/web-creation-experience.md` 新增内部术语「横 / 纵 / 三色渐变」定义与使用约定。
 - v3.14（已发布）：全站文本/内容页统一「线栏」风格（设置、随想、网站优化与更新、写文章、清单、项目、组会换 token 输入；首页「现在」加「在看」）；组会周报与星闪随记每周三 23:59 后自动归档到过往记录；新增大明王朝1566 人物关系图 `/projects/daming-1566/`；按用户要求直接推送，构建 37 页，Edge headless 验证通过。
 - v3.13（已发布）：已发布的星闪随记正文改为可直接编辑（沿用左侧竖线字段与三态渐变，聚焦时线条高亮）；输入即更新并标记待同步，失焦规范化保存、Ctrl/Cmd+Enter 提交、粘贴为纯文本；保留原发布时间与排序，按 `updatedAt` 与云端合并，删除逻辑不变；按用户要求直接推送、未做本地浏览器测试，构建通过。

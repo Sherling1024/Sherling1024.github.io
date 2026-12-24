@@ -59,6 +59,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     .planov h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.2rem); font-weight: 500; letter-spacing: 0.04em; margin: 0 0 10px; color: var(--ink); }
 
     .plist { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-auto-rows: 1fr; gap: clamp(14px, 2vw, 20px); }
+    .plist.rail-adaptive { grid-auto-rows: max-content; }
+    .plist.rail-adaptive .pitem { min-height: var(--plan-rail-h, 0px); }
+    .plist.is-measuring { grid-auto-rows: max-content; }
+    .plist.is-measuring .pitem { min-height: 0; }
     .pitem { display: flex; border-left: 1px solid var(--rule); padding-left: clamp(14px, 2.2vw, 26px); transition: border-color 0.2s; }
     .pitem:hover { border-left-color: #c08a70; }
     .pitem:focus-within, .pitem:active { border-left-color: var(--accent); }
@@ -96,5 +100,28 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       const l = document.getElementById("linux-status");
       if (l) l.textContent = (done ? "已勾选 " + done + " 项" : "尚未开始") + " · 共 " + total + " 项";
     })();
+  </script>
+
+  <script>
+    import { resolveRailHeight } from "../../lib/plan-rail.js";
+
+    const list = document.querySelector(".plist");
+    if (list) {
+      const measure = () => {
+        const items = Array.from(list.querySelectorAll(":scope > .pitem"));
+        list.classList.add("is-measuring");
+        list.classList.remove("rail-adaptive");
+        list.style.removeProperty("--plan-rail-h");
+        const heights = items.map((el) => el.getBoundingClientRect().height);
+        const standard = resolveRailHeight(heights);
+        list.style.setProperty("--plan-rail-h", `${standard}px`);
+        list.classList.remove("is-measuring");
+        list.classList.add("rail-adaptive");
+      };
+      measure();
+      document.fonts?.ready.then(measure);
+      window.addEventListener("resize", measure);
+      new MutationObserver(measure).observe(list, { childList: true, subtree: true, characterData: true });
+    }
   </script>
 </Editorial>
