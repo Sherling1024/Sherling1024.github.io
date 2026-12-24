@@ -24,7 +24,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
             <span class="ptitle">嵌入式 Linux 七天入门</span>
             <span class="pstatus"><em>进度</em><span id="linux-status">点进去开始勾选 →</span></span>
           </span>
-          <span class="parrow">进入 →</span>
         </a>
       </li>
       <li class="pitem">
@@ -33,7 +32,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           <span class="pmain">
             <span class="ptitle">佛山家教：初三数学提分</span>
           </span>
-          <span class="parrow">进入 →</span>
         </a>
       </li>
       <li class="pitem">
@@ -42,7 +40,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           <span class="pmain">
             <span class="ptitle">组会：星闪研究进度汇报（FWM 老师）</span>
           </span>
-          <span class="parrow">进入 →</span>
         </a>
       </li>
       <li class="pitem">
@@ -51,7 +48,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           <span class="pmain">
             <span class="ptitle">网站优化与更新</span>
           </span>
-          <span class="parrow">进入 →</span>
         </a>
       </li>
     </ol>
@@ -62,9 +58,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     .planov { max-width: 62em; padding-top: 24px; }
     .planov h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.2rem); font-weight: 500; letter-spacing: 0.04em; margin: 0 0 10px; color: var(--ink); }
 
-    .plist { list-style: none; margin: 0; padding: 0; }
-    .pitem { border-top: 1px solid var(--line); }
-    .prow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: clamp(18px, 3vw, 44px); align-items: start; padding: 22px 0 24px; text-decoration: none; color: inherit; }
+    .plist { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: clamp(14px, 2vw, 20px); }
+    .pitem { border-left: 1px solid var(--rule); padding-left: clamp(14px, 2.2vw, 26px); transition: border-color 0.2s; }
+    .pitem:hover { border-left-color: #c08a70; }
+    .pitem:focus-within, .pitem:active { border-left-color: var(--accent); }
+    .prow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: clamp(18px, 3vw, 44px); align-items: start; padding: 6px 0 10px; text-decoration: none; color: inherit; }
     a.prow:hover .ptitle { color: var(--accent); }
     .pidx { font-family: var(--serif); font-size: 0.92rem; letter-spacing: 0.08em; color: var(--muted); padding-top: 6px; }
     .pmain { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -73,21 +71,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     .pdesc { font-size: 0.94rem; line-height: 1.8; color: #4a463f; max-width: 40em; }
     .pstatus { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-top: 4px; font-size: 0.82rem; color: var(--muted); }
     .pstatus em { font-style: normal; letter-spacing: 0.06em; font-size: 0.72rem; }
-    .parrow { font-size: 0.82rem; color: var(--accent); white-space: nowrap; padding-top: 6px; }
 
     @media (max-width: 760px) {
       .prow { grid-template-columns: 34px minmax(0, 1fr); }
-      .parrow { grid-column: 2; padding-top: 2px; }
     }
     @media (max-width: 640px) {
       .planov { padding-top: 6px; }
       .planov h1 { margin-bottom: 8px; font-size: clamp(1.7rem, 7vw, 2rem); line-height: 1.25; }
-      .prow { padding: 16px 0 14px; gap: 12px 14px; }
-      .pitem:last-child .prow { padding-bottom: 4px; }
+      .pitem { padding-left: 14px; }
+      .prow { padding: 4px 0 8px; gap: 12px 14px; }
       .pidx { font-size: 0.82rem; padding-top: 4px; }
       .ptitle { font-size: 1.16rem; line-height: 1.4; }
       .pstatus { margin-top: 2px; font-size: 0.78rem; }
-      .parrow { padding-top: 0; font-size: 0.78rem; }
       .pdesc { display: none; }
     }
   </style>

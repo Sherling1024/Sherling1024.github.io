@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-24。站点当前版本：**v3.14**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-24。站点当前版本：**v3.15**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -9,7 +9,7 @@
 - 个人站（Sherling），Astro 静态站，使用主题 A（纸感 Editorial，`src/themes/Editorial.astro`）。**没有后端、数据库或评论系统**。
 - 站内可写文章、改「现在」、写随想、改清单/项目/旅行/计划/家教、给旅行照片起标签等：全部通过浏览器里的 GitHub token 调 GitHub Contents API 写仓库 JSON，GitHub Actions 自动构建部署（约 1–2 分钟）。
 - 设计基调：纸色 `#faf8f2` 左右、深墨文字、红棕强调色 `#a13a27`；中文字体为衬线风格（Iowan/Georgia/宋体栈）；地图标签用无衬线中文回退（见 §4）。
-- 内部设计语言（不对外展示）：「线栏」= FWM 组会式的横线/竖线栏目设计，替代框式容器、胶囊标签与圆角输入框；「一刻」= 首页「现在」状态区（在学/在读/在看/在）。
+- 内部设计语言（不对外展示）：「线栏」= FWM 组会式的横线/竖线栏目设计，替代框式容器、胶囊标签与圆角输入框；「一刻」= 首页「现在」状态区（在学/在读/在看/在）；「横」「纵」分别表示该处用横线/纵线；「三色渐变」= 普通未选中、悬停但未选中、选中三种颜色状态（纵线都要加，承担交互的横线可以加，纯分割横线不用）。
 - 站点语言：中文；英文仅用于代码/标识符/命令。
 
 ## 2. 路由与页面
@@ -17,7 +17,7 @@
 | 路由 | 文件 | 用途 |
 |---|---|---|
 | `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在；右计划、最近写的 |
-| `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+四项列表：Linux、佛山家教、组会、网站优化与更新；组会进入 `/plan/nearlink-weekly/`） |
+| `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+四项列表：Linux、佛山家教、组会、网站优化与更新；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`） |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
@@ -58,7 +58,7 @@
 - `public/sw.js` — Service Worker（缓存名 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON SWR）。改版后如需强制更新可提升缓存名。
 - `astro.config.mjs` — `site: "https://sherling1024.github.io"`、`trailingSlash: "always"`、`build.format: "directory"`、`inlineStylesheets: "always"`、`vite.server.port: 4321`、`devToolbar.enabled: false`（本地预览不显示遮挡底部按钮的黑色 Astro 工具条）。
 - `deploy/` — `gh.mjs`/`gh.ps1`（GitHub API 封装：commit/ref/tag/untag/runs/pages/workflow 等）、`push-api.mjs`/`push-api.ps1`/`push.ps1`（推送兜底）、`tag-release.ps1`（直连 git，网络不通时会失败）、`check-publish.ps1`、`check-parity.mjs`。
-- `docs/web-creation-experience.md` — 站主已确认的网页设计经验（10 条，含「线栏」「一刻」内部语言）与 AI 候选的审核规则（AI 候选先给站主审核，批准后才写进去）。
+- `docs/web-creation-experience.md` — 站主已确认的网页设计经验（11 条，含「线栏」「一刻」与「横 / 纵 / 三色渐变」内部语言）与 AI 候选的审核规则（AI 候选先给站主审核，批准后才写进去）。
 - `docs/context.md` — 本文件。
 
 ## 4. 存储、token 与同步
@@ -187,7 +187,8 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.14（本次发布）：全站文本/内容页统一「线栏」风格（设置、随想、网站优化与更新、写文章、清单、项目、组会换 token 输入；首页「现在」加「在看」）；组会周报与星闪随记每周三 23:59 后自动归档到过往记录；新增大明王朝1566 人物关系图 `/projects/daming-1566/`；按用户要求直接推送，构建 37 页，Edge headless 验证通过。
+- v3.15（本次发布）：计划总览四项改左侧纵线三色渐变，去掉「进入 →」，点文字直接进入；`docs/web-creation-experience.md` 新增内部术语「横 / 纵 / 三色渐变」定义与使用约定。
+- v3.14（已发布）：全站文本/内容页统一「线栏」风格（设置、随想、网站优化与更新、写文章、清单、项目、组会换 token 输入；首页「现在」加「在看」）；组会周报与星闪随记每周三 23:59 后自动归档到过往记录；新增大明王朝1566 人物关系图 `/projects/daming-1566/`；按用户要求直接推送，构建 37 页，Edge headless 验证通过。
 - v3.13（已发布）：已发布的星闪随记正文改为可直接编辑（沿用左侧竖线字段与三态渐变，聚焦时线条高亮）；输入即更新并标记待同步，失焦规范化保存、Ctrl/Cmd+Enter 提交、粘贴为纯文本；保留原发布时间与排序，按 `updatedAt` 与云端合并，删除逻辑不变；按用户要求直接推送、未做本地浏览器测试，构建通过。
 - v3.12.bug-fixed.1（已发布）：星闪随记去掉所有写按钮（顶部「写随记 →」与区块「写随记」）、发布/取消按钮、「共 N 条」计数与空状态提示；区块只保留标题、始终可见的留空输入行（复用 `nl-edit` 线条与三态渐变）和随记列表；输入行失焦或 Ctrl/Cmd+Enter 自动保存并清空，继续留空；数据与加密逻辑不变；按用户要求直接推送、未做本地浏览器测试，构建通过。
 - v3.12.bug-fixed（已发布）：星闪随记改为与本周进展/卡点/下周计划一致的左侧竖线字段风格，时间作为栏目小标题，去掉卡片边框与列表横线；输入框和随记竖线沿用三态渐变（默认 `--rule` → 悬停 `#c08a70` → 聚焦/删除确认 `--accent`），删除确认时整条竖线强调；数据与加密逻辑不变；按用户要求直接推送、未做本地浏览器测试，构建通过。
