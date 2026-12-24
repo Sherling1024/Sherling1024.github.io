@@ -148,6 +148,7 @@ function blankEntry() {
     next: "",
     reported: false,
     attachment: null,
+    archivedAt: 0,
     updatedAt: 0,
   };
 }
@@ -162,9 +163,11 @@ function normalizeNote(value) {
   if (!deleted && !text.trim()) return null;
   const createdAt = Number(value.createdAt) || 0;
   const updatedAt = Number(value.updatedAt) || createdAt;
+  const week = /^\d{4}-\d{2}-\d{2}$/.test(String(value.week || "")) ? String(value.week) : "";
+  const archivedAt = Number(value.archivedAt) || 0;
   return deleted
-    ? { id, text: "", createdAt, updatedAt, deleted: true }
-    : { id, text, createdAt, updatedAt };
+    ? { id, text: "", createdAt, updatedAt, week, archivedAt, deleted: true }
+    : { id, text, createdAt, updatedAt, week, archivedAt };
 }
 
 function normalizeNotes(value) {
@@ -195,6 +198,7 @@ export function normalizeState(raw) {
       next: String(value.next || ""),
       reported: !!value.reported,
       attachment: normalizeAttachment(value.attachment),
+      archivedAt: Number(value.archivedAt) || 0,
       updatedAt: Number(value.updatedAt) || 0,
     };
   }
@@ -233,15 +237,20 @@ export function dateKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-// 下一次（或今天尚未结束的）组会日期：周三 15:00/15:30 开始，约 40 分钟，16:30 之后算下一周。
+// 下一次（或今天尚未结束的）组会日期：周三 15:00/15:30 开始，约 40 分钟；
+// 过期点按站主选定规则：组会当天周三 23:59 之后算下一周。
 export function weekKey(now = new Date()) {
   const day = now.getDay(); // 0 = 周日
   const wednesday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   wednesday.setDate(wednesday.getDate() + ((3 - day + 7) % 7));
   const cutoff = new Date(wednesday);
-  cutoff.setHours(16, 30, 0, 0);
+  cutoff.setHours(23, 59, 59, 999);
   if (now > cutoff) wednesday.setDate(wednesday.getDate() + 7);
   return dateKey(wednesday);
+}
+
+export function isWeekExpired(key, now = new Date()) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(key || "")) && String(key) < weekKey(now);
 }
 
 export function formatMeetingDate(key, withWeekday = true) {

@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-22。站点当前版本：**v3.13**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-24。站点当前版本：**v3.14**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -9,6 +9,7 @@
 - 个人站（Sherling），Astro 静态站，使用主题 A（纸感 Editorial，`src/themes/Editorial.astro`）。**没有后端、数据库或评论系统**。
 - 站内可写文章、改「现在」、写随想、改清单/项目/旅行/计划/家教、给旅行照片起标签等：全部通过浏览器里的 GitHub token 调 GitHub Contents API 写仓库 JSON，GitHub Actions 自动构建部署（约 1–2 分钟）。
 - 设计基调：纸色 `#faf8f2` 左右、深墨文字、红棕强调色 `#a13a27`；中文字体为衬线风格（Iowan/Georgia/宋体栈）；地图标签用无衬线中文回退（见 §4）。
+- 内部设计语言（不对外展示）：「线栏」= FWM 组会式的横线/竖线栏目设计，替代框式容器、胶囊标签与圆角输入框；「一刻」= 首页「现在」状态区（在学/在读/在看/在）。
 - 站点语言：中文；英文仅用于代码/标识符/命令。
 
 ## 2. 路由与页面
@@ -18,7 +19,7 @@
 | `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在；右计划、最近写的 |
 | `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+四项列表：Linux、佛山家教、组会、网站优化与更新；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
-| `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并） |
+| `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`） |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
 | `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12 与 12-19 两课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
@@ -26,7 +27,8 @@
 | `/writings/` | `src/pages/writings/index.astro`、`[slug].astro` | 文章列表与详情（Markdown 渲染、代码卡、`[[term]]` 词条链接） |
 | `/thoughts/` | `src/pages/thoughts/index.astro` | 随想：列表 + 就地加/改/删/存档（`archivedAt`，在 + 和删除之间的线性 SVG 软盘存档图标、待办/存档视图可切换并恢复）；数量「共 N 条」；直接点击条目编辑；工具图标在标题右侧并统一热区居中对齐，输入表单在其下方；`?new=1` 时自动展开写一条输入框（无 token 走统一设置页引导并返回） |
 | `/list/` | `src/pages/list/index.astro` | 清单（书/影视/音乐），纯文字筛选；无说明段 |
-| `/projects/` | `src/pages/projects/index.astro` | 项目列表 |
+| `/projects/` | `src/pages/projects/index.astro` | 项目列表（含《大明王朝1566》人物关系图入口） |
+| `/projects/daming-1566/` | `src/pages/projects/daming-1566.astro` | 《大明王朝1566》人物关系图：先导背景卡 + 阵营筛选/搜索/点选人物看关系与说明，左上返回项目列表 |
 | `/notes/` | `src/pages/notes/index.astro` | 计划页笔记总览 |
 | `/about/` | `src/pages/about.astro` | 关于 + 联系方式（QQ 企鹅+号码可点复制，B 站图标点跳 App/桌面 Web，GitHub 黑图标链仓库） |
 | `/write/` | `src/pages/write.astro` | 写/改/删文章 |
@@ -37,7 +39,7 @@
 
 - `src/data/posts.json` — 文章；`content.ts` 读取、渲染、站点信息。
 - `src/data/content.ts` — 站点信息 `site`（站名/联系/关于/页脚等）。
-- `src/data/now.json` — 首页「现在」三行（在学/在读/在）。
+- `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
 - `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。
 - `src/data/projects.json` — 项目；`src/pages/list/index.astro` 里的清单数据在该页内。
@@ -51,12 +53,12 @@
 - `src/components/ContactLinks.astro` — 关于页联系方式图标（QQ/B 站/GitHub）。
 - `src/components/TokenGate.astro` — 全站 token 未设置引导：`window.SherlingAuth`（`token` / `needToken` / `goSettings` / `showToast`），拦截 `a[data-needs-token]`，顶部 toast + 1 秒后跳 `/settings/?next=...#token`。
 - `src/lib/markdown.ts` — 零依赖 Markdown 渲染：支持标题/列表/引用/代码块/粗体/链接；实现了「代码卡」（可有语言标签、行号、深色、复制、下载）与 ```` ```output ```` 折叠「预期输出」，以及 `[[词条]]` 链到 `/glossary/<term>/`。
-- `src/lib/nearlink-weekly.js` — 星闪组会周报的 PBKDF2 + AES-GCM 加解密、周日期与状态合并工具（entries 与独立随记 notes，notes 按 id/updatedAt 合并、删除用墓碑），以及附件独立密钥加密（`sealAttachment` / `openAttachment`，上限 50 MB；页面与 Node 测试共用）。
+- `src/lib/nearlink-weekly.js` — 星闪组会周报的 PBKDF2 + AES-GCM 加解密、周日期与状态合并工具（entries 与独立随记 notes，notes 按 id/updatedAt 合并、删除用墓碑；`weekKey` 以周三 23:59:59 为界、`isWeekExpired`、每项 `archivedAt` 与 notes `week`/`archivedAt`），以及附件独立密钥加密（`sealAttachment` / `openAttachment`，上限 50 MB；页面与 Node 测试共用）。
 - `src/themes/Editorial.astro` — 在用主题，含全局内联：token 状态读取、站内链接 hover/focus/touch 预取、Service Worker 注册。
 - `public/sw.js` — Service Worker（缓存名 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON SWR）。改版后如需强制更新可提升缓存名。
 - `astro.config.mjs` — `site: "https://sherling1024.github.io"`、`trailingSlash: "always"`、`build.format: "directory"`、`inlineStylesheets: "always"`、`vite.server.port: 4321`、`devToolbar.enabled: false`（本地预览不显示遮挡底部按钮的黑色 Astro 工具条）。
 - `deploy/` — `gh.mjs`/`gh.ps1`（GitHub API 封装：commit/ref/tag/untag/runs/pages/workflow 等）、`push-api.mjs`/`push-api.ps1`/`push.ps1`（推送兜底）、`tag-release.ps1`（直连 git，网络不通时会失败）、`check-publish.ps1`、`check-parity.mjs`。
-- `docs/web-creation-experience.md` — 站主已确认的网页设计经验（9 条）与 AI 候选的审核规则（AI 候选先给站主审核，批准后才写进去）。
+- `docs/web-creation-experience.md` — 站主已确认的网页设计经验（10 条，含「线栏」「一刻」内部语言）与 AI 候选的审核规则（AI 候选先给站主审核，批准后才写进去）。
 - `docs/context.md` — 本文件。
 
 ## 4. 存储、token 与同步
@@ -93,7 +95,8 @@
 4. **同一数据只定义一处**，多处展示从它派生（避免重复维护）。
 5. **移动端**：图标按钮触控区约 40px；`+` 可大一些；移动端输入框、文本、图片不横向溢出。
 6. 细节：站点字体正文衬线；**地图省/市名** `font-family: "Iowan Old Style", Georgia, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif`（中西混排，解决小号中文衬线发虚）；地图省界/市界/首都省会用色与线宽见 §6；图例含热度 1/2/3+ 城、去过/计划/选中、首都·省会·首府。
-7. 新增经验：先给站主 2–5 个候选，明确说“待审核”，用户批准后再写入 `docs/web-creation-experience.md`。当前该文件待审核栏为空，已确认 9 条。
+7. 新增经验：先给站主 2–5 个候选，明确说“待审核”，用户批准后再写入 `docs/web-creation-experience.md`。当前该文件待审核栏为空，已确认 10 条。
+8. **内部设计语言**（2026-12-24 站主确认）：**线栏** = FWM 组会式的「用横线/竖线栏目代替框式容器」设计风格；**一刻** = 首页「现在状态」（在学 / 在读 / 在看 / 在）这块小设计。只在内部沟通与文档中使用，不对外展示。
 
 ## 6. 旅行地图（`/trips/`）专项
 
@@ -184,7 +187,8 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.13（本次发布）：已发布的星闪随记正文改为可直接编辑（沿用左侧竖线字段与三态渐变，聚焦时线条高亮）；输入即更新并标记待同步，失焦规范化保存、Ctrl/Cmd+Enter 提交、粘贴为纯文本；保留原发布时间与排序，按 `updatedAt` 与云端合并，删除逻辑不变；按用户要求直接推送、未做本地浏览器测试，构建通过。
+- v3.14（本次发布）：全站文本/内容页统一「线栏」风格（设置、随想、网站优化与更新、写文章、清单、项目、组会换 token 输入；首页「现在」加「在看」）；组会周报与星闪随记每周三 23:59 后自动归档到过往记录；新增大明王朝1566 人物关系图 `/projects/daming-1566/`；按用户要求直接推送，构建 37 页，Edge headless 验证通过。
+- v3.13（已发布）：已发布的星闪随记正文改为可直接编辑（沿用左侧竖线字段与三态渐变，聚焦时线条高亮）；输入即更新并标记待同步，失焦规范化保存、Ctrl/Cmd+Enter 提交、粘贴为纯文本；保留原发布时间与排序，按 `updatedAt` 与云端合并，删除逻辑不变；按用户要求直接推送、未做本地浏览器测试，构建通过。
 - v3.12.bug-fixed.1（已发布）：星闪随记去掉所有写按钮（顶部「写随记 →」与区块「写随记」）、发布/取消按钮、「共 N 条」计数与空状态提示；区块只保留标题、始终可见的留空输入行（复用 `nl-edit` 线条与三态渐变）和随记列表；输入行失焦或 Ctrl/Cmd+Enter 自动保存并清空，继续留空；数据与加密逻辑不变；按用户要求直接推送、未做本地浏览器测试，构建通过。
 - v3.12.bug-fixed（已发布）：星闪随记改为与本周进展/卡点/下周计划一致的左侧竖线字段风格，时间作为栏目小标题，去掉卡片边框与列表横线；输入框和随记竖线沿用三态渐变（默认 `--rule` → 悬停 `#c08a70` → 聚焦/删除确认 `--accent`），删除确认时整条竖线强调；数据与加密逻辑不变；按用户要求直接推送、未做本地浏览器测试，构建通过。
 - v3.12（已发布）：星闪研究周报页内新增独立「星闪随记」区块（顶部与区块标题各有入口，可发布/倒序查看/两段式删除），数据加密存入周报状态 `notes`、与随想 `/thoughts/` 完全独立，移除 v3.11 的 `/thoughts/?new=1` 链接；状态合并支持 notes（墓碑防复活）；按用户要求直接推送、未做本地浏览器测试，构建通过。

@@ -1,6 +1,7 @@
 {
   "items": [
     { "name": "个人网站", "desc": "就是你正在看的这个站：Astro 静态生成 + GitHub Pages，写作、计划进度同步、旅行、词条和笔记都在里面。", "tags": ["Astro", "GitHub Pages", "静态站"], "repo": "https://github.com/Sherling1024/Sherling1024.github.io", "demo": "https://sherling1024.github.io", "status": "运行中" },
+    { "name": "大明王朝1566 · 人物关系图", "desc": "给初看《大明王朝1566》的人做的人物关系图谱：先看 30 秒背景，再点开能搜、能按阵营看的关系图。", "tags": ["可视化", "人物关系", "大明王朝1566"], "demo": "/projects/daming-1566/", "status": "在看" },
     { "name": "video-finish-watcher", "desc": "油猴脚本：网页视频播放结束后响铃通知，支持自定义铃声与音量。", "tags": ["JavaScript", "Tampermonkey"], "repo": "https://github.com/Sherling1024/video-finish-watcher", "status": "v1.2.0" },
     { "name": "dsh-wechat-send", "desc": "DSH Web 插件：把对话里生成的交付文件直接发送到微信。", "tags": ["DSH", "Plugin", "WeChat"], "repo": "https://github.com/Sherling1024/dsh-wechat-send", "status": "v1.0.0" },
     { "name": "sticky-notes", "desc": "Windows 桌面便签小部件，PowerShell + VBS 启动，开机自启。", "tags": ["PowerShell", "Windows"], "repo": "https://github.com/Sherling1024/sticky-notes", "status": "自用" },

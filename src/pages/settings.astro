@@ -158,11 +158,9 @@ import ver from "../data/version.json";
 
 <style is:global>
   .set-card {
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: #fffdf7;
-    padding: 18px 20px;
-    margin: 0 0 18px;
+    border-top: 1px solid var(--rule);
+    padding: 22px 0 26px;
+    margin: 0;
   }
 .set-card .small, .set-card .set-list, .set-card .masked { font-family: var(--sans); font-weight: 400; }
   .set-card p.small { font-size: 0.84rem; line-height: 1.75; margin: 0 0 6px; }
@@ -184,8 +182,8 @@ import ver from "../data/version.json";
   .dot.pending { background: var(--muted); }
   .set-view { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .masked {
-    font-size: 0.82rem; background: #f6efe0; border: 1px solid var(--rule);
-    padding: 6px 10px; border-radius: 5px; word-break: break-all;
+    font-size: 0.82rem; border-left: 1px solid var(--rule);
+    padding: 4px 0 4px 1.15rem; word-break: break-all;
   }
   .set-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .set-actions button, .set-form button {
@@ -197,9 +195,11 @@ import ver from "../data/version.json";
   .set-actions button:hover, .set-form button:hover { text-decoration: underline; text-underline-offset: 3px; }
   .set-form .row { display: flex; gap: 8px; margin-top: 8px; }
   .set-form input {
-    flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--rule);
-    border-radius: 5px; background: #fffdf6; font: inherit; font-size: 0.85rem; color: var(--ink);
+    flex: 1; min-width: 0; padding: 4px 0; border: 0;
+    border-bottom: 1px solid var(--rule); background: transparent;
+    font: inherit; font-size: 0.85rem; color: var(--ink); outline: none;
   }
+  .set-form input:focus { border-bottom-color: var(--accent); }
   .set-list { padding-left: 18px; margin: 6px 0 0; }
   .set-list li { margin: 4px 0; }
   .msg.bad { color: #a33; }

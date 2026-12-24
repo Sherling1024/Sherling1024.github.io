@@ -34,10 +34,11 @@ const items = ((data.items || []) as Project[]).filter((p) => p && p.name);
   .pj-item { padding: 22px 0; border-bottom: 1px solid var(--rule); }
   .pj-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .pj-item h2 { font-family: var(--serif); font-size: 1.22rem; font-weight: 600; margin: 0; line-height: 1.4; }
-  .pj-status { font-size: 0.74rem; color: var(--muted); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 8px; }
+  .pj-status { font-size: 0.74rem; color: var(--muted); }
   .pj-desc { margin: 8px 0 10px; font-size: 0.96rem; line-height: 1.85; color: #33302b; max-width: 46em; }
-  .pj-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
-  .pj-tags span { font-size: 0.72rem; color: var(--muted); background: rgba(0, 0, 0, 0.04); border-radius: 3px; padding: 2px 7px; }
+  .pj-tags { display: flex; gap: 6px 10px; flex-wrap: wrap; margin: 0 0 10px; }
+  .pj-tags span { font-size: 0.74rem; color: var(--muted); }
+  .pj-tags span + span::before { content: "·"; margin-right: 10px; }
   .pj-links { display: flex; gap: 16px; margin: 0; font-size: 0.84rem; }
   .pj-links a { color: var(--accent); }
   @media (max-width: 640px) {

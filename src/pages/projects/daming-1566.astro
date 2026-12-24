@@ -1,0 +1,1292 @@
+---
+// 由离线版 daming-1566/index.html 迁移；保留原有样式与交互，只加返回项目页入口。
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大明王朝1566 · 人物关系图</title>
+<meta name="description" content="《大明王朝1566》人物关系图谱：23 位主线人物、阵营、关键关系与看剧提示，降低初看门槛。">
+<style is:inline>
+:root {
+  --paper: #f4eee2;
+  --paper-2: #fbf8f0;
+  --ink: #2a241d;
+  --muted: #7b6f60;
+  --rule: #d9cebb;
+  --accent: #a13a27;
+  --gold: #b08a3e;
+  --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.8;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(1100px 600px at 12% -8%, rgba(255, 255, 255, .75), transparent 60%),
+    radial-gradient(900px 500px at 100% 6%, rgba(176, 138, 62, .10), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(90, 65, 35, .022) 0 1px, transparent 1px 4px);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgba(161, 58, 39, .18); }
+button { font-family: var(--sans); }
+.wrap { max-width: 1360px; margin: 0 auto; padding: 0 28px 64px; }
+.kicker { font-family: var(--sans); font-size: .74rem; letter-spacing: .18em; color: var(--accent); font-weight: 700; }
+h1, h2, h3, h4 { font-weight: 700; }
+
+/* Hero */
+.hero { display: flex; justify-content: space-between; gap: 28px; align-items: flex-start; padding: 54px 0 22px; }
+.hero-main { max-width: 960px; }
+.hero h1 { font-size: clamp(2.4rem, 6vw, 4.8rem); line-height: 1.04; margin: 14px 0 18px; letter-spacing: .02em; }
+.hero h1 .year { color: var(--accent); }
+.hero-sub { font-size: clamp(1.02rem, 2vw, 1.26rem); color: #41382e; margin: 0; max-width: 860px; line-height: 1.72; }
+.hero-note { font-family: var(--sans); font-size: .78rem; color: var(--muted); margin: 12px 0 0; }
+.hero-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.hero-chips span { font-family: var(--sans); font-size: .78rem; border: 1px solid var(--rule); background: rgba(251, 248, 240, .72); padding: 4px 12px; border-radius: 99px; color: #5d5244; }
+.seal { flex: 0 0 auto; margin-top: 14px; border: 2px solid var(--accent); color: var(--accent); padding: 10px 12px; text-align: center; font-size: .74rem; line-height: 1.5; letter-spacing: .18em; transform: rotate(2.5deg); background: rgba(251, 248, 240, .55); }
+.seal b { display: block; font-size: 1.35rem; letter-spacing: .06em; line-height: 1.25; }
+
+/* TOC */
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 0; border-top: 1px solid var(--rule); margin-top: 12px; font-family: var(--sans); font-size: .8rem; }
+.toc a { color: #5d5244; text-decoration: none; padding: 3px 0; border-bottom: 1px solid transparent; }
+.toc a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Sections */
+.sec { margin-top: 56px; }
+.sec-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 12px; margin-bottom: 22px; }
+.sec-head .num { font-family: var(--sans); font-size: .72rem; font-weight: 700; letter-spacing: .14em; color: var(--accent); }
+.sec-head h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0; letter-spacing: .02em; }
+.sec-head .hint { margin: 0 0 0 auto; color: var(--muted); font-family: var(--sans); font-size: .78rem; }
+
+/* Primer */
+.lead-quote { font-size: clamp(1.12rem, 2vw, 1.4rem); line-height: 1.8; background: var(--paper-2); border-left: 4px solid var(--accent); padding: 18px 22px; margin: 0 0 18px; box-shadow: 0 4px 18px rgba(80, 55, 25, .04); }
+.lead-quote b { color: var(--accent); }
+.primer-grid { display: grid; grid-template-columns: 1.15fr .95fr; gap: 18px; }
+.panel { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; padding: 20px 22px; }
+.panel h3 { margin: 0 0 10px; font-size: 1.05rem; letter-spacing: .03em; }
+.panel h3 small { font-family: var(--sans); font-weight: 500; font-size: .72rem; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
+.bullets { list-style: none; margin: 0; padding: 0; }
+.bullets li { position: relative; padding-left: 16px; margin: 8px 0; font-size: .93rem; line-height: 1.75; }
+.bullets li::before { content: ""; position: absolute; left: 0; top: .72em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .7; }
+.bullets li b { color: #3a3026; }
+.tip-strip { margin-top: 16px; background: #f7f1e4; border: 1px solid var(--rule); border-radius: 8px; padding: 16px 20px; }
+.tip-strip .tip-title { font-family: var(--sans); font-size: .76rem; font-weight: 700; letter-spacing: .1em; color: #8a6a2a; margin-bottom: 6px; }
+.tip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.tip-grid p { margin: 0; font-size: .88rem; line-height: 1.72; color: #4e4337; }
+.tip-grid b { color: #3a3026; }
+
+/* Timeline */
+.timeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.step { position: relative; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; padding: 15px 15px 14px; }
+.step::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 2px; background: var(--accent); opacity: .55; }
+.step .step-no { font-family: var(--sans); font-size: .68rem; letter-spacing: .12em; color: var(--accent); font-weight: 700; }
+.step h3 { margin: 4px 0 7px; font-size: 1rem; line-height: 1.45; }
+.step p { margin: 0; font-size: .84rem; line-height: 1.72; color: #51463a; }
+
+/* Atlas toolbar */
+.atlas-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 12px; }
+.search-wrap { position: relative; flex: 1 1 230px; max-width: 320px; }
+.search-wrap input { width: 100%; font-family: var(--sans); font-size: .86rem; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper-2); color: var(--ink); outline: none; }
+.search-wrap input::placeholder { color: #a29686; }
+.search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(161, 58, 39, .12); }
+.suggest { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fffdf7; border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 12px 32px rgba(60, 40, 20, .16); z-index: 40; overflow: hidden; }
+.suggest[hidden] { display: none; }
+.suggest button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 9px 12px; font-size: .86rem; cursor: pointer; color: var(--ink); }
+.suggest button:hover, .suggest button:focus { background: #f3ecdf; }
+.suggest small { color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.faction-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--rule); background: var(--paper-2); color: #5c5144; font-size: .76rem; font-weight: 600; padding: 5px 10px; border-radius: 99px; cursor: pointer; transition: border-color .15s, background .15s, color .15s; white-space: nowrap; }
+.chip:hover { border-color: #b9ab95; }
+.chip.active { background: var(--ink); color: #fffdf5; border-color: var(--ink); }
+.chip .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.chip.active .dot { box-shadow: 0 0 0 1px rgba(255, 253, 245, .7); }
+.mode-switch { margin-left: auto; display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--paper-2); }
+.mode-switch button { border: 0; background: none; padding: 7px 12px; font-size: .78rem; color: var(--muted); cursor: pointer; }
+.mode-switch button.active { background: var(--ink); color: #fffdf5; }
+.quick-focus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; font-family: var(--sans); font-size: .76rem; color: var(--muted); }
+.quick-focus[hidden] { display: none; }
+.quick-focus button { border: 1px solid var(--rule); background: transparent; border-radius: 99px; padding: 3px 10px; font-size: .74rem; color: #5d5244; cursor: pointer; }
+.quick-focus button:hover { border-color: var(--accent); color: var(--accent); }
+.faction-banner { background: var(--paper-2); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 6px; padding: 11px 15px; margin-bottom: 12px; font-size: .87rem; line-height: 1.7; }
+.faction-banner[hidden] { display: none; }
+.faction-banner .fb-top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.faction-banner strong { font-size: .98rem; }
+.faction-banner .fb-desc { margin: 4px 0 0; color: #51463a; }
+.faction-members { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.faction-members button { border: 1px solid var(--rule); background: #fffdf7; border-radius: 99px; padding: 2px 10px; font-size: .74rem; color: #5d5244; cursor: pointer; }
+.faction-members button:hover { border-color: var(--accent); color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; padding: 9px 14px; margin-bottom: 12px; font-family: var(--sans); font-size: .75rem; color: #5d5245; }
+.legend .item { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.legend .line { display: inline-block; width: 24px; height: 0; border-top: 2px solid; }
+.legend .line.dash { border-top-style: dashed; }
+.legend .line.dot { border-top-style: dotted; }
+.legend .note { margin-left: auto; color: var(--muted); }
+
+/* Atlas grid */
+.atlas-grid { display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 18px; align-items: start; }
+.graph-wrap { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; min-width: 0; }
+.graph-scroll { position: relative; overflow: auto; -webkit-overflow-scrolling: touch; }
+.graph-stage { width: 100%; }
+#graph { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.graph-foot { padding: 9px 16px; font-family: var(--sans); font-size: .74rem; color: var(--muted); border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; }
+.graph-foot .keys { color: #8a7c69; }
+
+/* SVG */
+#graph text { font-family: var(--serif); pointer-events: none; }
+.cluster-label { font-family: var(--sans) !important; font-weight: 700; letter-spacing: .14em; opacity: .52; }
+.node { cursor: pointer; outline: none; }
+.node circle { stroke: rgba(255, 253, 247, .92); stroke-width: 2.5px; transition: stroke .18s, filter .18s; }
+.node:hover circle, .node:focus-visible circle { stroke: #fffdf5; filter: drop-shadow(0 3px 6px rgba(40, 25, 10, .28)); }
+.node.selected circle { stroke: var(--accent); stroke-width: 3.5px; }
+.node.center circle { stroke: var(--gold); stroke-width: 3px; }
+.node text { fill: #fffdf5; font-weight: 700; text-anchor: middle; dominant-baseline: central; letter-spacing: .01em; }
+.node.dim { opacity: .16; }
+.edge { transition: opacity .18s; }
+.edge path { fill: none; stroke-width: 1.5px; stroke-linecap: round; }
+.edge { opacity: .42; }
+.edge.hi { opacity: 1; }
+.edge.hi path { stroke-width: 2.4px; }
+.edge.dim { opacity: .05; }
+.edge-label { font-family: var(--sans) !important; font-weight: 600; fill: #4d4336; paint-order: stroke; stroke: #fbf8f0; stroke-linejoin: round; pointer-events: none; }
+
+/* Detail panel */
+.detail-panel { position: sticky; top: 16px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; padding: 20px 19px 18px; max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 6px 24px rgba(80, 55, 25, .06); }
+.detail-close { display: none; position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border: 1px solid var(--rule); border-radius: 50%; background: #fffdf7; color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; align-items: center; justify-content: center; }
+.faction-pill { display: inline-block; font-family: var(--sans); font-size: .7rem; font-weight: 700; color: #fffdf5; padding: 2px 9px; border-radius: 99px; letter-spacing: .04em; }
+.detail-name { font-size: 1.55rem; margin: 8px 0 2px; line-height: 1.3; }
+.detail-role { font-family: var(--sans); font-size: .76rem; color: var(--muted); display: block; margin-bottom: 11px; line-height: 1.6; }
+.detail-summary { font-size: .92rem; line-height: 1.78; margin: 0 0 12px; color: #382f25; }
+.detail-tip { background: #f6f0e4; border-left: 3px solid var(--gold); padding: 9px 11px; font-size: .86rem; line-height: 1.72; margin: 0 0 13px; border-radius: 0 4px 4px 0; color: #4b4033; }
+.detail-tip b { display: block; font-family: var(--sans); font-size: .7rem; letter-spacing: .08em; color: #8a6a2a; margin-bottom: 2px; }
+.detail-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+.btn { font-size: .75rem; padding: 5px 10px; border: 1px solid var(--rule); background: transparent; color: #5d5244; border-radius: 5px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: #fffdf5; }
+.btn.primary:hover { background: #3e3429; color: #fffdf5; }
+.detail-panel h4 { font-family: var(--sans); font-size: .76rem; letter-spacing: .08em; color: var(--muted); margin: 15px 0 8px; display: flex; justify-content: space-between; gap: 8px; }
+.rel-list { display: flex; flex-direction: column; gap: 7px; }
+.rel-btn { display: block; width: 100%; text-align: left; border: 1px solid var(--rule); background: #fffdf7; border-radius: 6px; padding: 8px 10px; cursor: pointer; font: inherit; color: var(--ink); transition: border-color .15s, background .15s; }
+.rel-btn:hover { border-color: #bca98e; background: #f8f2e6; }
+.rel-top { display: flex; align-items: center; gap: 6px; font-family: var(--sans); font-size: .84rem; font-weight: 700; }
+.rel-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.rel-type { color: var(--muted); font-weight: 600; font-size: .71rem; margin-left: auto; white-space: nowrap; }
+.rel-label { display: block; font-family: var(--sans); font-size: .72rem; color: #8a6a2a; margin-top: 1px; }
+.rel-note { display: block; font-size: .81rem; line-height: 1.62; color: #5a4f42; margin-top: 2px; }
+.detail-placeholder ul { margin: 8px 0 0; padding-left: 18px; font-size: .88rem; line-height: 1.78; color: #51463a; }
+.detail-placeholder li { margin: 6px 0; }
+.faction-overview .fo-head { display: flex; align-items: center; gap: 8px; }
+.faction-overview h3 { margin: 0; font-size: 1.25rem; }
+.faction-overview p { font-size: .9rem; line-height: 1.78; color: #463c31; }
+.faction-overview .fo-members { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.faction-overview .fo-members button { border: 1px solid var(--rule); background: #fffdf7; border-radius: 99px; padding: 4px 11px; font-size: .78rem; cursor: pointer; color: #4d4336; }
+.faction-overview .fo-members button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Cards */
+.card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.person-card { appearance: none; text-align: left; font: inherit; color: inherit; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 15px 12px; cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; display: flex; flex-direction: column; }
+.person-card:hover { transform: translateY(-2px); border-color: #c2b093; box-shadow: 0 8px 22px rgba(80, 55, 25, .08); }
+.person-card .pc-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.person-card .pc-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.person-card h3 { margin: 0; font-size: 1.08rem; line-height: 1.4; }
+.person-card .pc-faction { font-family: var(--sans); font-size: .66rem; color: var(--muted); border: 1px solid var(--rule); padding: 1px 6px; border-radius: 99px; margin-left: auto; white-space: nowrap; }
+.person-card .pc-role { font-family: var(--sans); font-size: .72rem; color: var(--muted); display: block; margin: 3px 0 7px; line-height: 1.55; }
+.person-card p { margin: 0; font-size: .84rem; line-height: 1.68; color: #53483b; flex: 1; }
+.person-card .pc-more { font-family: var(--sans); font-size: .72rem; color: var(--accent); margin-top: 7px; display: block; }
+
+/* Glossary */
+.glossary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 0; }
+.term { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 11px 14px; }
+.term dt { font-family: var(--sans); font-size: .84rem; font-weight: 700; color: #3a3026; }
+.term dd { margin: 3px 0 0; font-size: .85rem; line-height: 1.7; color: #574c3f; }
+
+/* Footer */
+footer { margin-top: 58px; border-top: 1px solid var(--rule); padding-top: 16px; font-family: var(--sans); font-size: .76rem; color: var(--muted); line-height: 1.75; }
+footer b { color: #5d5244; }
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .atlas-grid { grid-template-columns: minmax(0, 1fr) 310px; gap: 14px; }
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-panel { padding: 17px 15px 15px; }
+}
+@media (max-width: 900px) {
+  .hero { padding-top: 36px; }
+  .seal { display: none; }
+  .primer-grid { grid-template-columns: 1fr; }
+  .timeline { grid-template-columns: 1fr; }
+  .step { padding-left: 18px; }
+  .tip-grid { grid-template-columns: 1fr; gap: 8px; }
+  .atlas-toolbar { align-items: stretch; }
+  .search-wrap { max-width: none; flex-basis: 100%; }
+  .mode-switch { margin-left: 0; }
+  .atlas-grid { grid-template-columns: 1fr; }
+  .detail-panel { position: fixed; left: 10px; right: 10px; bottom: 10px; top: auto; z-index: 70; max-height: 72vh; margin: 0; transform: translateY(115%); transition: transform .26s ease; box-shadow: 0 20px 60px rgba(40, 25, 10, .38); padding-top: 22px; }
+  .detail-panel.open { transform: none; }
+  .detail-close { display: inline-flex; }
+  .graph-scroll.full .graph-stage { min-width: 940px; }
+  .graph-scroll.ego .graph-stage { max-width: 700px; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px 48px; }
+  .hero h1 { font-size: 2.35rem; }
+  .sec { margin-top: 40px; }
+  .sec-head .hint { margin-left: 0; flex-basis: 100%; }
+  .lead-quote { padding: 14px 16px; }
+  .panel { padding: 16px 15px; }
+  .card-grid { grid-template-columns: 1fr; }
+  .glossary-grid { grid-template-columns: 1fr; }
+  .legend .note { margin-left: 0; flex-basis: 100%; }
+  .hero-chips span { font-size: .74rem; }
+  .toc { gap: 4px 14px; }
+}
+
+
+.back-link { display: inline-block; margin-top: 16px; font-family: var(--sans); font-size: .78rem; line-height: 1.5; color: var(--muted); text-decoration: none; transition: color .15s ease; }
+.back-link:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <a class="back-link" href="/projects/">← 项目</a>
+  <header class="hero">
+    <div class="hero-main">
+      <div class="kicker">人物关系图谱 · 电视剧《大明王朝1566》</div>
+      <h1>大明王朝<span class="year">1566</span></h1>
+      <p class="hero-sub">先看懂「谁是谁、谁跟谁一伙、谁在查谁」，再看懂这台戏。</p>
+      <p class="hero-note">面向第一次看剧 / 对明史背景不熟的读者：先给 30 秒背景，再给一张能点、能搜、能按阵营看的关系图。</p>
+      <div class="hero-chips" aria-label="本图关键词">
+        <span>国库亏空</span>
+        <span>改稻为桑</span>
+        <span>毁堤淹田</span>
+        <span>浙江大案</span>
+        <span>严党 vs 清流</span>
+        <span>海瑞上疏</span>
+      </div>
+    </div>
+    <div class="seal" aria-hidden="true">大明<b>1566</b>人物关系</div>
+  </header>
+
+  <nav class="toc" aria-label="页面导航">
+    <a href="#primer">01 先看背景</a>
+    <a href="#storyline">02 一条主线</a>
+    <a href="#atlas">03 人物关系图</a>
+    <a href="#cards">04 按阵营认人</a>
+    <a href="#glossary">05 看剧词典</a>
+  </nav>
+
+  <main>
+    <section class="sec" id="primer">
+      <div class="sec-head">
+        <span class="num">01</span>
+        <h2>先看懂这部剧在争什么</h2>
+        <p class="hint">30 秒背景 · 不需要历史基础</p>
+      </div>
+      <p class="lead-quote">用一句话记住：<b>朝廷没钱</b> → 严党提出在浙江<b>改稻为桑</b>赚丝绸钱 → 地方执行成<b>毁堤淹田、低价吞地</b> → 裕王系派<b>海瑞</b>去查案 → 最后烧到<b>嘉靖</b>自己头上。</p>
+      <div class="primer-grid">
+        <div class="panel">
+          <h3>五股力量，一张图 <small>先记住他们在争什么</small></h3>
+          <ul class="bullets">
+            <li><b>皇帝嘉靖：</b>二十多年不上朝，但最后拍板的人还是他；他既要钱，也要用严党和清流互相牵制。</li>
+            <li><b>严党（严嵩、严世蕃）：</b>把持内阁二十年，会办事，也贪；浙江是他们捞钱的前线。</li>
+            <li><b>清流 · 裕王系（徐阶、高拱、张居正）：</b>裕王的老师和班底，想倒严；但也会把浙江当棋盘。</li>
+            <li><b>司礼监（吕芳、杨金水）：</b>皇帝的太监班子和耳目，替宫里管钱，也替皇帝盯百官。</li>
+            <li><b>浙江（胡宗宪、海瑞、郑泌昌等）：</b>政策真正落地的地方，也是百姓最惨、案子最多的地方。</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>先记住 5 个岗位 <small>官职一多就容易晕</small></h3>
+          <ul class="bullets">
+            <li><b>皇帝：</b>嘉靖。最高决策者，所有人都要揣摩他的心思。</li>
+            <li><b>内阁首辅：</b>严嵩。相当于“总理”，管国家大事，也是严党老大。</li>
+            <li><b>司礼监掌印：</b>吕芳。太监一把手，皇帝的“大管家”。</li>
+            <li><b>浙直总督：</b>胡宗宪。管浙江等地军务，抗倭 + 维稳，夹在中间最难做。</li>
+            <li><b>知县 / 知府：</b>海瑞 / 高翰文。最基层的“县长 / 市长”，直接面对百姓。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tip-strip">
+        <div class="tip-title">看剧小抄（降低理解门槛）</div>
+        <div class="tip-grid">
+          <p><b>别先背官职。</b>先认人：他是谁的老师/门生/干儿子？谁在给他撑腰？谁在查他？</p>
+          <p><b>没有纯好人或纯坏人。</b>严嵩会办事，清流也会拿老百姓当筹码；海瑞最难得的是不拿原则换利益。</p>
+          <p><b>怎么看这张图。</b>颜色 = 阵营，线型 = 关系性质；点任意人物看大白话小传，再点“聚焦此人”只看他的一圈关系。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="storyline">
+      <div class="sec-head">
+        <span class="num">02</span>
+        <h2>一条主线：从国库亏空到海瑞上疏</h2>
+        <p class="hint">看懂这 5 步，剧情就通了一大半</p>
+      </div>
+      <div class="timeline">
+        <div class="step">
+          <div class="step-no">STEP 1 · 没钱了</div>
+          <h3>国库亏空，严嵩出主意</h3>
+          <p>宫中开支大、边患军费重、官员贪墨多，国库见底。御前财政会议上，严嵩提出在浙江“改稻为桑”：稻田改种桑树，养蚕织绸卖银子，补国库。</p>
+        </div>
+        <div class="step">
+          <div class="step-no">STEP 2 · 浙江硬推</div>
+          <h3>改稻为桑变成毁堤淹田</h3>
+          <p>郑泌昌、何茂才、马宁远层层压指标，百姓不肯卖田；严世蕃在背后催办，马宁远执行踏苗、毁堤淹田，逼农民低价卖地。胡宗宪反对急进，却被夹在中间。</p>
+        </div>
+        <div class="step">
+          <div class="step-no">STEP 3 · 海瑞进场</div>
+          <h3>查案的人和被查的人碰面</h3>
+          <p>裕王系派谭纶到浙江，推荐海瑞、王用汲任淳安、建德知县；严世蕃的门生高翰文任杭州知府。双方围绕买田、赈灾和“改稻为桑”正面交锋。</p>
+        </div>
+        <div class="step">
+          <div class="step-no">STEP 4 · 案子闹大</div>
+          <h3>沈一石案牵出严党</h3>
+          <p>沈一石被抄家自尽；赵贞吉接任浙江巡抚，拿办郑泌昌、何茂才、追缴财产；杨金水装疯保命。线索一层层往上，最后牵到京城的严党。</p>
+        </div>
+        <div class="step">
+          <div class="step-no">STEP 5 · 直指皇帝</div>
+          <h3>海瑞上《治安疏》</h3>
+          <p>严党倒台后，海瑞进京任户部主事，上疏直斥嘉靖。嘉靖震怒，却最终没有杀他。嘉靖驾崩，裕王即位，改元隆庆——剧终。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="atlas">
+      <div class="sec-head">
+        <span class="num">03</span>
+        <h2>人物关系图</h2>
+        <p class="hint">点人物看小传 · 颜色 = 阵营 · 线 = 关系</p>
+      </div>
+
+      <div class="atlas-toolbar">
+        <div class="search-wrap">
+          <input id="search" type="search" placeholder="搜索人物：海瑞、严嵩、胡宗宪…" autocomplete="off" aria-label="搜索人物" aria-controls="suggest">
+          <div class="suggest" id="suggest" hidden></div>
+        </div>
+        <div class="faction-chips" id="faction-chips" role="group" aria-label="按阵营筛选"></div>
+        <div class="mode-switch" role="group" aria-label="图谱显示模式">
+          <button type="button" data-mode="full">全图</button>
+          <button type="button" data-mode="ego">聚焦</button>
+        </div>
+      </div>
+      <div class="quick-focus" id="quick-focus" hidden>
+        <span>快速聚焦：</span>
+        <button type="button" data-focus="jiajing">嘉靖帝</button>
+        <button type="button" data-focus="yansong">严嵩</button>
+        <button type="button" data-focus="hairui">海瑞</button>
+        <button type="button" data-focus="huzongxian">胡宗宪</button>
+        <button type="button" data-focus="yangjinshui">杨金水</button>
+        <button type="button" data-focus="xujie">徐阶</button>
+        <button type="button" data-focus="yuwang">裕王</button>
+      </div>
+      <div class="faction-banner" id="faction-banner" hidden></div>
+      <div class="legend" id="legend" aria-label="图例"></div>
+
+      <div class="atlas-grid">
+        <div class="graph-wrap">
+          <div class="graph-scroll" id="graph-scroll">
+            <div class="graph-stage">
+              <svg id="graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="大明王朝1566人物关系图"></svg>
+            </div>
+          </div>
+          <div class="graph-foot">
+            <span id="graph-hint">点击人物查看简介；点空白处取消选中。</span>
+            <span class="keys">图示：圆圈大小 ≈ 戏份/地位</span>
+          </div>
+        </div>
+        <aside class="detail-panel" id="detail-panel" aria-label="人物详情">
+          <button type="button" class="detail-close" id="detail-close" aria-label="关闭详情">×</button>
+          <div id="detail-content"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="sec" id="cards">
+      <div class="sec-head">
+        <span class="num">04</span>
+        <h2>按阵营认人</h2>
+        <p class="hint">共 23 位主线人物 · 点击卡片在图中定位</p>
+      </div>
+      <div class="card-grid" id="card-grid"></div>
+    </section>
+
+    <section class="sec" id="glossary">
+      <div class="sec-head">
+        <span class="num">05</span>
+        <h2>看剧词典：官职和术语大白话</h2>
+        <p class="hint">看到不懂的词，回这里查</p>
+      </div>
+      <dl class="glossary-grid">
+        <div class="term"><dt>内阁首辅</dt><dd>内阁的一号人物，相当于“总理”。剧中是严嵩，表面替皇帝管国家，实际也替严党捞权捞钱。</dd></div>
+        <div class="term"><dt>司礼监</dt><dd>皇帝身边的太监机构。掌印、秉笔太监替皇帝传旨、看奏折、盯百官，是皇帝的家奴和耳目。</dd></div>
+        <div class="term"><dt>浙直总督</dt><dd>管浙江、南直隶等地军务的总督。剧中由胡宗宪担任，负责东南抗倭，也要配合浙江的“改稻为桑”。</dd></div>
+        <div class="term"><dt>浙江巡抚</dt><dd>浙江一省最高行政长官。前期是郑泌昌，后期由赵贞吉接任，负责查办浙江大案。</dd></div>
+        <div class="term"><dt>知府 / 知县</dt><dd>一府 / 一县的行政长官。杭州知府是马宁远、高翰文；淳安知县是海瑞，建德知县是王用汲。</dd></div>
+        <div class="term"><dt>裕王</dt><dd>嘉靖第三子朱载坖，储君，后来的隆庆帝。徐阶、高拱、张居正都是他的老师或班底。</dd></div>
+        <div class="term"><dt>改稻为桑</dt><dd>把稻田改种桑树、养蚕织绸卖银子补国库。听起来赚钱，但农民没了口粮，执行时成了逼迁和贪墨的工具。</dd></div>
+        <div class="term"><dt>毁堤淹田</dt><dd>故意掘开河堤淹农田，让农民断粮、只能低价卖地。剧中是严党在浙江干的最狠的一步棋。</dd></div>
+        <div class="term"><dt>织造局 / 皇商</dt><dd>替皇宫管理丝绸生产、采购的机构。杨金水管织造局；沈一石是皇商，是官场和宫里洗钱、赚钱的“白手套”。</dd></div>
+        <div class="term"><dt>清流 vs 严党</dt><dd>“清流”不是民间清官，而是朝中反对严党的文官集团（徐阶、高拱、张居正等），背后是裕王。两边有政见，也有权力算计。</dd></div>
+        <div class="term"><dt>《治安疏》</dt><dd>海瑞上的奏疏，直言批评嘉靖沉迷修道、不理朝政。他把棺材都买好了，抱着必死的心去骂皇帝。</dd></div>
+        <div class="term"><dt>“以改兼赈，两难自解”</dt><dd>高翰文提出的书生方案：用改稻为桑的收入同时解决赈灾和国库。纸面上两全，落地时被地方官商钻了空子。</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p><b>说明：</b>本图按 2007 年电视剧《大明王朝1566》剧情整理，官职、时间线和称呼做了简化，不严格等同史实；“改稻为桑”“毁堤淹田”等为剧中情节/艺术加工。人物收录 23 位主线人物，目的是降低初看门槛，不是完整人物表。</p>
+    <p>单文件 HTML · 不依赖外部字体/脚本 · 用浏览器打开即可；手机建议用「聚焦」模式查看，或直接滑到下方「按阵营认人」。</p>
+  </footer>
+</div>
+<script is:inline>
+(() => {
+  "use strict";
+
+  const FACTIONS = {
+    huangquan: { name: "皇权中枢", color: "#a13a27", desc: "皇帝本人。严党和清流都争着影响他，但他才是最后拍板的人。" },
+    silijian: { name: "司礼监", color: "#7b5c8f", desc: "皇帝的内廷班子：掌印、秉笔太监替皇帝传旨、看奏折、盯百官。吕芳是这里的一把手。" },
+    yandang: { name: "严党", color: "#2f5d7c", desc: "严嵩、严世蕃父子为首的权臣集团，把持内阁二十年，管钱也捞钱；浙江郑泌昌、何茂才、马宁远是他们在地方的爪牙。" },
+    qingliu: { name: "清流 · 裕王系", color: "#4f6b45", desc: "徐阶、高拱、张居正等文官 + 裕王（储君）。主张倒严，但也会拿浙江百姓当筹码；内部也有各自算盘。" },
+    hairui: { name: "海瑞线", color: "#b06a2c", desc: "海瑞、王用汲等基层清官，直接面对百姓和贪墨官员；也是裕王系/清流手里的一把利剑。" },
+    zhejiang: { name: "浙江与边务", color: "#7a6a55", desc: "政策执行地浙江的军政、官商和抗倭将领：胡宗宪、戚继光、高翰文、沈一石、芸娘。" }
+  };
+  const FACTION_ORDER = ["huangquan", "silijian", "yandang", "qingliu", "hairui", "zhejiang"];
+
+  const TYPES = {
+    authority: { name: "君臣 / 上下级", color: "#b08a3e", dash: "", legend: "" },
+    ally: { name: "同僚 / 同盟", color: "#4f7a55", dash: "", legend: "" },
+    rival: { name: "政敌 / 对立", color: "#b83b2e", dash: "6 4", legend: "dash" },
+    patron: { name: "师生 / 举荐", color: "#7b5c8f", dash: "2 4", legend: "dash" },
+    kin: { name: "亲属 / 情感", color: "#c06c84", dash: "", legend: "" },
+    interest: { name: "利益 / 依附", color: "#8a6d4a", dash: "1 5", legend: "dot" }
+  };
+  const TYPE_ORDER = ["authority", "ally", "rival", "patron", "kin", "interest"];
+
+  const CHARACTERS = [
+    {
+      id: "jiajing", name: "嘉靖帝", faction: "huangquan",
+      role: "皇帝 · 年号嘉靖", tagline: "不上朝，但什么都知道",
+      summary: "明朝皇帝朱厚熜。二十多年不上朝，躲在西苑修道炼丹，但朝局、钱粮、人事都在他手里。他让严嵩当家，也让清流牵制严嵩。",
+      tip: "别被“不上朝”骗了：他不是不管事，而是用严党和清流互相牵制，自己当最后拍板的人。"
+    },
+    {
+      id: "lvfang", name: "吕芳", faction: "silijian",
+      role: "司礼监掌印太监 · 嘉靖心腹", tagline: "宫里最会做人的人",
+      summary: "从小伺候嘉靖四十多年，是司礼监一把手。为人圆滑厚道，既替皇帝看住内廷，也常替各方打圆场。",
+      tip: "他是嘉靖的“大管家”，不是内阁的人；很多圣旨、密报都要经他的手。"
+    },
+    {
+      id: "chenhong", name: "陈洪", faction: "silijian",
+      role: "司礼监秉笔太监 · 后掌印", tagline: "替皇帝干脏活的人",
+      summary: "吕芳之后的司礼监掌权者，心狠手辣，专替嘉靖干脏活；和吕芳、黄锦不是一路人。",
+      tip: "嘉靖用他的“狠”，但也防着他；他越得势，越像一颗随时会被丢掉的棋子。"
+    },
+    {
+      id: "huangjin", name: "黄锦", faction: "silijian",
+      role: "司礼监太监 · 厚道老好人", tagline: "宫里少见的厚道太监",
+      summary: "吕芳的晚辈/同僚，为人正直厚道，后来在嘉靖身边伺候，是宫里少见的“暖色”人物。",
+      tip: "司礼监不全是坏人：吕芳、黄锦这条线代表的是“忠厚、知进退”的太监。"
+    },
+    {
+      id: "yangjinshui", name: "杨金水", faction: "silijian",
+      role: "江南织造局兼浙江市舶司总管太监", tagline: "吕芳的干儿子，江南的眼线",
+      summary: "吕芳最喜爱的干儿子，被派到江南管织造局，替宫里赚钱、也替宫里盯着浙江官场。浙江贪墨案的关键人物，最后装疯保命。",
+      tip: "他是皇商线的总管，也是吕芳在江南的眼睛；他跟郑泌昌、何茂才、沈一石是一张利益网。"
+    },
+    {
+      id: "yansong", name: "严嵩", faction: "yandang",
+      role: "内阁首辅 · 把持朝政二十年", tagline: "会揣摩圣意的老首辅",
+      summary: "八十岁的老首辅，最会揣摩嘉靖的心思。他提出改稻为桑补国库，也纵容儿子和党羽贪墨。",
+      tip: "他不是脸谱化的“大坏蛋”：他首先是嘉靖的“财务总管”，其次才是严世蕃的父亲、严党的靠山。"
+    },
+    {
+      id: "yanshifan", name: "严世蕃", faction: "yandang",
+      role: "严嵩之子 · 人称“小阁老”", tagline: "在浙江发号施令的小阁老",
+      summary: "严嵩的儿子，聪明、嚣张、贪财。浙江的毁堤淹田、低价买田多由他在背后授意。",
+      tip: "看严党不能只看严嵩；真正在浙江发号施令、把事做绝的，往往是这位“小阁老”。"
+    },
+    {
+      id: "zhengmichang", name: "郑泌昌", faction: "yandang",
+      role: "浙江布政使 → 浙江巡抚", tagline: "浙江铜板的操盘手",
+      summary: "严党在浙江的封疆大吏，负责推行改稻为桑。一边执行国策，一边和何茂才、沈一石勾连捞钱。",
+      tip: "他是“政策落地”的那层官员：上面压指标，下面压百姓，中间还要分银子。"
+    },
+    {
+      id: "hemaocai", name: "何茂才", faction: "yandang",
+      role: "浙江按察使", tagline: "管刑狱、办脏事",
+      summary: "郑泌昌的搭档，管刑名、治安，心黑手狠。毁堤淹田、通倭案等脏事都有他参与。",
+      tip: "郑、何二人是一对“浙江搭档”，一个管行政、一个管刑狱，是严党在地方的左右手。"
+    },
+    {
+      id: "maningyuan", name: "马宁远", faction: "yandang",
+      role: "杭州知府 · 毁堤淹田执行者", tagline: "毁堤淹田的执行者，最后背锅",
+      summary: "听命于严世蕃和郑泌昌、何茂才的杭州知府，带兵踏苗、毁堤淹田，最后成了背锅被处死的替罪羊。",
+      tip: "他是“执行层”的悲剧：以为在替朝廷办事，出了事却第一个被推出去顶罪。"
+    },
+    {
+      id: "yuwang", name: "裕王", faction: "qingliu",
+      role: "嘉靖第三子 · 储君（后来的隆庆帝）", tagline: "清流背后的储君",
+      summary: "太子/裕王，为人谨慎。徐阶、高拱、张居正是他的老师和班底，清流派借他这一系抗衡严党。",
+      tip: "清流不是“民间正义人士”，他们首先是裕王的老师和未来班底，倒严也是在为裕王接班铺路。"
+    },
+    {
+      id: "xujie", name: "徐阶", faction: "qingliu",
+      role: "内阁次辅 → 首辅 · 裕王老师", tagline: "最会等的内阁次辅",
+      summary: "老谋深算的内阁次辅，表面与严嵩同朝共事，暗地里隐忍布局，等待倒严时机。赵贞吉是他的门生。",
+      tip: "徐阶教你看懂“清流”的另一面：不是不想斗，而是要等最稳的时机，甚至不惜借浙江案子做局。"
+    },
+    {
+      id: "gaogong", name: "高拱", faction: "qingliu",
+      role: "裕王讲官 · 清流重臣", tagline: "刚直的裕王老师",
+      summary: "裕王的老师之一，性格刚直、能力强，属于清流/裕王系。和徐阶、张居正一起对抗严党。",
+      tip: "清流派内部也不是铁板一块，高拱和张居正后来在隆庆朝还有争斗；本剧里先把他们看成同一阵营。"
+    },
+    {
+      id: "zhangjuzheng", name: "张居正", faction: "qingliu",
+      role: "裕王讲官 · 后来的万历首辅", tagline: "裕王身边的未来首辅",
+      summary: "裕王的老师，后来成为万历朝首辅。剧中是清流派的重要谋士，主张倒严、推动改革。",
+      tip: "记住这张脸：他是未来“张居正改革”的主角，此时还在裕王身边积累政治资本。"
+    },
+    {
+      id: "tanlun", name: "谭纶", faction: "qingliu",
+      role: "裕王府詹事 · 海瑞好友", tagline: "海瑞的举荐人",
+      summary: "裕王派到浙江的联络人，海瑞的好友，也是举荐海瑞出任淳安知县的人。和浙直总督胡宗宪私交很好。",
+      tip: "他是“清流—海瑞—胡宗宪”之间的桥：既替裕王系传话，也真心欣赏海瑞。"
+    },
+    {
+      id: "zhaozhenji", name: "赵贞吉", faction: "qingliu",
+      role: "徐阶门生 · 江苏巡抚兼浙江巡抚", tagline: "清流里的实务派",
+      summary: "徐阶的学生，后来接任浙江巡抚，负责拿办郑泌昌、何茂才、查抄沈一石。清流出身，但做事讲究权衡。",
+      tip: "他是“清流上台后怎么干活”的样本：既要查案，也要顾全大局，还得给老师徐阶和朝廷留余地。"
+    },
+    {
+      id: "hairui", name: "海瑞", faction: "hairui",
+      role: "淳安知县 → 户部主事 · 本剧主角", tagline: "不拿原则换利益的主角",
+      summary: "号刚峰，举人出身。被谭纶举荐任淳安知县，在浙江硬顶严党、查贪墨；后来进京上《治安疏》，直接把矛头指向嘉靖。",
+      tip: "海瑞不是“不懂政治的愣头青”：他懂得用规矩、证据和民心做武器，只是他不肯拿原则换利益。"
+    },
+    {
+      id: "wangyongji", name: "王用汲", faction: "hairui",
+      role: "建德知县 · 海瑞好友/同僚", tagline: "海瑞的挚友同僚",
+      summary: "海瑞的知交，和海瑞分任淳安、建德知县，一起查案、对抗浙江严党，后来任都察院御史。",
+      tip: "海瑞不是一个人在战斗：王用汲是他的同僚和挚友，两人一个刚、一个稳，互相照应。"
+    },
+    {
+      id: "huzongxian", name: "胡宗宪", faction: "zhejiang",
+      role: "浙直总督 · 抗倭统帅 · 严嵩门生", tagline: "夹缝里办事的浙直总督",
+      summary: "严嵩提拔的学生，又是负责东南抗倭的浙直总督。他明白改稻为桑会害民，但也不能公开与严党/朝廷翻脸，夹在中间最难做人。",
+      tip: "他是全剧最复杂的“中间人”：既是严嵩门生，也是能干实事的忠臣；看他怎么在忠、孝、大局之间周旋。"
+    },
+    {
+      id: "qijiguang", name: "戚继光", faction: "zhejiang",
+      role: "抗倭名将 · 胡宗宪部下", tagline: "胡宗宪的军事依靠",
+      summary: "胡宗宪麾下的抗倭将领，在浙江执行军令、维持地方秩序，是胡宗宪在军事上的依靠。",
+      tip: "戚继光是“军方线”的代表：浙江的乱局不只是官场，还有倭寇和军费问题。"
+    },
+    {
+      id: "gaohanwen", name: "高翰文", faction: "zhejiang",
+      role: "严世蕃门生 · 杭州知府", tagline: "被现实教育的书生",
+      summary: "书生型官员，提出“以改兼赈，两难自解”，被严世蕃派去当杭州知府推行改稻为桑。起初纸上谈兵，后来在现实里被反复教育，最后娶了芸娘、弃官从商。",
+      tip: "他是“理想主义书生”的对照组：有良心、有学问，但不懂地方上的利益网，一开始被严党和沈一石设局拿捏。"
+    },
+    {
+      id: "shenyishi", name: "沈一石", faction: "zhejiang",
+      role: "江南首富 · 织造局皇商/白手套", tagline: "官场和宫里的白手套",
+      summary: "浙江首富、丝绸商人，替织造局和浙江官场做买卖、走账、买田，是整条贪墨利益链的“白手套”。最后被抄家，自焚而死。",
+      tip: "他表面是商人，其实是官场和宫里的“钱包”：利润一层层上供，出事时最先被牺牲。"
+    },
+    {
+      id: "yunniang", name: "芸娘", faction: "zhejiang",
+      role: "沈一石、杨金水身边的人 · 后嫁高翰文", tagline: "利益网里的情感线",
+      summary: "先后伺候沈一石、杨金水，被当作美人计的一环接近高翰文；后来真心爱上高翰文并嫁给他。",
+      tip: "她是利益网里少见的“情感线”：被男人们当棋子，却也是高翰文看清官场的一扇窗。"
+    }
+  ];
+
+  const R = (a, b, type, label, note) => ({ a, b, type, label, note });
+  const RELATIONS = [
+    R("jiajing", "lvfang", "authority", "君臣 · 心腹", "吕芳伺候嘉靖四十多年，是司礼监掌印、嘉靖最信任的太监。"),
+    R("jiajing", "huangjin", "authority", "君臣 · 心腹", "黄锦为人厚道，后来在嘉靖身边贴身伺候。"),
+    R("jiajing", "chenhong", "authority", "君臣 · 利用", "嘉靖看中陈洪的狠劲，用他制衡清流和内廷，但并不真正信任他。"),
+    R("jiajing", "yansong", "authority", "君臣 · 倚重", "嘉靖明知严党贪墨，仍用严嵩管朝政、填国库；严嵩最会揣摩圣意。"),
+    R("jiajing", "huzongxian", "authority", "君臣 · 倚重", "嘉靖知道胡宗宪能稳住东南，但也要他在严党和清流之间找平衡。"),
+    R("jiajing", "yangjinshui", "authority", "主仆 · 情报", "杨金水是宫里派到江南的总管，替嘉靖和吕芳盯着浙江的钱和官场。"),
+    R("yanshifan", "zhengmichang", "authority", "上下级 · 指使", "严世蕃在京城发号施令，郑泌昌在浙江推行改稻为桑。"),
+    R("yanshifan", "hemaocai", "authority", "上下级 · 指使", "何茂才是严世蕃在浙江的另一只手，管刑狱、办脏事。"),
+    R("yanshifan", "maningyuan", "authority", "上下级 · 指使", "严世蕃授意毁堤淹田，马宁远是具体执行并最终背锅的杭州知府。"),
+    R("zhengmichang", "maningyuan", "authority", "上下级 · 命令", "郑泌昌作为浙江巡抚，指挥杭州知府马宁远带兵踏苗、毁堤。"),
+    R("huzongxian", "qijiguang", "authority", "上下级 · 统帅", "戚继光是胡宗宪麾下的抗倭将领，听胡宗宪调遣。"),
+    R("huzongxian", "gaohanwen", "authority", "总督 · 提点", "胡宗宪赴任途中提醒高翰文：浙江灾情严重，豪强会趁机贱买土地。"),
+    R("yuwang", "tanlun", "authority", "上下级 · 詹事", "谭纶是裕王府詹事，替裕王系跑浙江这条线。"),
+    R("jiajing", "yuwang", "kin", "父子 · 储君", "裕王是嘉靖的第三子、储君；嘉靖对他既培养又敲打。"),
+    R("yansong", "yanshifan", "kin", "父子", "严嵩是首辅，严世蕃是他的儿子，父子同在内阁，人称“小阁老”。"),
+    R("lvfang", "yangjinshui", "kin", "干父子", "杨金水是吕芳最喜爱的干儿子，被派到江南织造局。"),
+    R("gaohanwen", "yunniang", "kin", "夫妻", "芸娘被安排接近高翰文，后来两人真心相爱并成婚。"),
+    R("shenyishi", "yunniang", "kin", "旧主 · 棋子", "芸娘先后伺候沈一石、杨金水，曾被用来设美人计。"),
+    R("yangjinshui", "yunniang", "kin", "主仆", "芸娘后来伺候杨金水，处在江南织造局的利益网里。"),
+    R("lvfang", "huangjin", "ally", "同僚 · 接替", "黄锦是吕芳的同僚/晚辈，厚道可靠，后来接替他在嘉靖身边伺候。"),
+    R("xujie", "gaogong", "ally", "同僚 · 盟友", "同属清流/裕王系，一起寻找倒严时机。"),
+    R("xujie", "zhangjuzheng", "ally", "同僚 · 盟友", "同属清流/裕王系，是倒严的重要文官。"),
+    R("gaogong", "zhangjuzheng", "ally", "同僚 · 盟友", "同属裕王系；本剧里同阵营，后来隆庆朝也有分歧。"),
+    R("tanlun", "wangyongji", "ally", "同派 · 联络", "王用汲和海瑞同属裕王系安排的知县，谭纶是联络人。"),
+    R("tanlun", "huzongxian", "ally", "私交好友", "谭纶与胡宗宪私交很好，清流想通过他争取胡宗宪。"),
+    R("hairui", "wangyongji", "ally", "好友 · 同僚", "海瑞和王用汲分任淳安、建德知县，一起查案、对抗浙江严党。"),
+    R("zhaozhenji", "hairui", "ally", "同僚 · 查案", "赵贞吉任浙江巡抚查办郑何，海瑞是查案主力，两人有交集。"),
+    R("gaohanwen", "hairui", "ally", "同案 · 互通消息", "高翰文把沈一石留下的账目内幕告诉海瑞。"),
+    R("xujie", "hairui", "ally", "借力 · 复杂", "徐阶支持海瑞查案，借他的刚直倒严；但清流与海瑞并非完全一路人。"),
+    R("zhengmichang", "hemaocai", "ally", "同党 · 搭档", "郑泌昌管行政、何茂才管刑名，是浙江推行国策的一对搭档，也是一起贪墨的同党。"),
+    R("yansong", "xujie", "rival", "政敌 · 暗斗", "同朝为官，表面客气，暗中都在等对方出错；徐阶最后等到倒严时机。"),
+    R("jiajing", "hairui", "rival", "君臣 · 直谏", "海瑞上《治安疏》把嘉靖骂得狗血淋头，嘉靖震怒却最终没有杀他。"),
+    R("yanshifan", "huzongxian", "rival", "猜忌 · 打压", "胡宗宪与谭纶私交好，严世蕃怀疑他要投靠裕王，借机打压。"),
+    R("lvfang", "chenhong", "rival", "同僚 · 争权", "陈洪是吕芳的副手/二把手，两人在司礼监争权，路数完全不同。"),
+    R("chenhong", "xujie", "rival", "朝堂对立", "陈洪代表内廷狠辣一派，和徐阶等文官集团明争暗斗。"),
+    R("yanshifan", "hairui", "rival", "对立 · 倒严", "海瑞查浙江贪墨案，顺着线查到严世蕃和严党头上。"),
+    R("zhengmichang", "hairui", "rival", "审案 · 对立", "海瑞在浙江查案时硬顶郑泌昌，郑泌昌想压他、抓他。"),
+    R("hemaocai", "hairui", "rival", "审案 · 对立", "何茂才与郑泌昌一起给海瑞制造“通倭”等罪名，想置他于死地。"),
+    R("shenyishi", "hairui", "rival", "查案 · 对立", "海瑞查沈一石买田和织造局账目，沈一石是浙江贪墨案的关键证人/白手套。"),
+    R("zhaozhenji", "zhengmichang", "rival", "拿办", "赵贞吉接任浙江巡抚，拿办郑泌昌、何茂才、追缴财产。"),
+    R("shenyishi", "gaohanwen", "rival", "设局 · 陷害", "沈一石和郑何设美人计，想让高翰文在买田议案上签字。"),
+    R("yansong", "huzongxian", "patron", "师生 · 提拔", "胡宗宪是严嵩的学生，也是严嵩提拔起来的封疆大吏。"),
+    R("yanshifan", "gaohanwen", "patron", "师生 · 门生", "高翰文是严世蕃的门生，被举荐为杭州知府。"),
+    R("xujie", "zhaozhenji", "patron", "师生", "赵贞吉是徐阶的学生，后来被派去浙江主持查案。"),
+    R("yuwang", "xujie", "patron", "师傅 · 支持", "徐阶是裕王的老师和朝中支持者。"),
+    R("yuwang", "gaogong", "patron", "师傅 · 支持", "高拱是裕王的讲官，属于裕王系重臣。"),
+    R("yuwang", "zhangjuzheng", "patron", "师傅 · 支持", "张居正是裕王的讲官，后来成为万历朝首辅。"),
+    R("tanlun", "hairui", "patron", "好友 · 举荐", "谭纶与海瑞是好友，举荐他出任淳安知县。"),
+    R("yuwang", "hairui", "patron", "举荐 · 支持", "裕王系举荐/支持海瑞，把他当成倒严的利剑。"),
+    R("yangjinshui", "shenyishi", "interest", "官商 · 白手套", "沈一石是织造局的皇商/白手套，替宫里和江南官场走账赚钱。"),
+    R("zhengmichang", "shenyishi", "interest", "官商 · 勾结", "郑泌昌让沈一石出面买田、敛财，沈一石是浙江官场的“钱包”。"),
+    R("hemaocai", "shenyishi", "interest", "官商 · 勾结", "何茂才与沈一石也有利益往来，一起分银子。"),
+    R("zhengmichang", "yangjinshui", "interest", "官监 · 利益", "浙江官场与织造局利益勾连：郑泌昌要借织造局的名头买田。"),
+    R("hemaocai", "yangjinshui", "interest", "官监 · 利益", "何茂才和杨金水在浙江案里有利益往来。"),
+    R("yanshifan", "shenyishi", "interest", "利益 · 上供", "沈一石的利润要一层层上供，京城严党也有分成。")
+  ];
+
+  const POS = {
+    jiajing: { x: 600, y: 92 }, yansong: { x: 810, y: 70 }, lvfang: { x: 820, y: 190 },
+    chenhong: { x: 1060, y: 120 }, huangjin: { x: 930, y: 300 }, yanshifan: { x: 1000, y: 240 },
+    yangjinshui: { x: 1070, y: 400 }, zhengmichang: { x: 800, y: 460 }, hemaocai: { x: 960, y: 540 },
+    maningyuan: { x: 1130, y: 470 }, shenyishi: { x: 1160, y: 640 }, yunniang: { x: 980, y: 730 },
+    yuwang: { x: 110, y: 100 }, xujie: { x: 130, y: 260 }, gaogong: { x: 320, y: 170 },
+    zhangjuzheng: { x: 330, y: 320 }, zhaozhenji: { x: 110, y: 440 }, tanlun: { x: 430, y: 510 },
+    hairui: { x: 570, y: 680 }, wangyongji: { x: 350, y: 700 }, huzongxian: { x: 620, y: 340 },
+    qijiguang: { x: 730, y: 240 }, gaohanwen: { x: 760, y: 680 }
+  };
+
+  const CLUSTER_LABELS = [
+    { faction: "qingliu", x: 24, y: 30, anchor: "start" },
+    { faction: "huangquan", x: 600, y: 26, anchor: "middle" },
+    { faction: "silijian", x: 1216, y: 36, anchor: "end" },
+    { faction: "yandang", x: 1216, y: 330, anchor: "end" },
+    { faction: "hairui", x: 330, y: 625, anchor: "middle" },
+    { faction: "zhejiang", x: 1216, y: 774, anchor: "end" }
+  ];
+
+  const byId = new Map(CHARACTERS.map(c => [c.id, c]));
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const NS = "http://www.w3.org/2000/svg";
+  const narrow = () => window.innerWidth < 900;
+
+  const STATE = {
+    mode: narrow() ? "ego" : "full",
+    selectedId: null,
+    egoId: "hairui",
+    faction: null
+  };
+
+  function svgEl(tag, attrs = {}, text) {
+    const el = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function neighborsOf(id) {
+    return RELATIONS
+      .filter(r => r.a === id || r.b === id)
+      .map(r => {
+        const otherId = r.a === id ? r.b : r.a;
+        return { r, id: otherId, c: byId.get(otherId) };
+      })
+      .filter(x => x.c);
+  }
+  function sortedNeighbors(id) {
+    return neighborsOf(id).slice().sort((a, b) =>
+      TYPE_ORDER.indexOf(a.r.type) - TYPE_ORDER.indexOf(b.r.type) ||
+      a.c.name.localeCompare(b.c.name, "zh-Hans-CN")
+    );
+  }
+  function nodeRadius(c, isEgo, isCenter) {
+    if (isEgo) return isCenter ? 52 : 44;
+    if (c.id === "jiajing") return 44;
+    if (c.id === "yansong" || c.id === "hairui") return 38;
+    if (c.id === "huzongxian" || c.id === "yanshifan") return 36;
+    if (c.id === "xujie" || c.id === "lvfang" || c.id === "yangjinshui") return 34;
+    return 32;
+  }
+  function layoutEgo(centerId, items, viewW = 680) {
+    const cols = 2;
+    const rows = Math.ceil(items.length / cols);
+    const topY = 285;
+    const stepY = 150;
+    const xCols = [viewW * 0.25, viewW * 0.75];
+    const height = Math.max(430, topY + Math.max(0, rows - 1) * stepY + 110);
+    const center = { x: viewW / 2, y: 112 };
+    const pos = { [centerId]: center };
+    items.forEach((it, i) => {
+      pos[it.id] = { x: xCols[i % cols], y: topY + Math.floor(i / cols) * stepY };
+    });
+    return { pos, height, center, rows };
+  }
+  function edgeGeometry(x1, y1, x2, y2, bend = 0.11) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const cx = mx - dy * bend, cy = my + dx * bend;
+    return {
+      d: `M${x1.toFixed(1)},${y1.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+      cx, cy
+    };
+  }
+  function labelWidth(text, fontSize) {
+    let w = 0;
+    Array.from(text).forEach(ch => {
+      if (ch === " ") w += 0.35;
+      else if (ch.charCodeAt(0) > 255) w += 1;
+      else w += 0.58;
+    });
+    return w * fontSize + 4;
+  }
+  function rectsOverlap(a, b) {
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  }
+  function rectHitsCircle(rect, c) {
+    const nx = Math.max(rect.left, Math.min(c.x, rect.right));
+    const ny = Math.max(rect.top, Math.min(c.y, rect.bottom));
+    return Math.hypot(c.x - nx, c.y - ny) < c.r + 3;
+  }
+  function quadPoint(p1, p2, cp, t) {
+    const u = 1 - t;
+    return { x: u * u * p1.x + 2 * u * t * cp.x + t * t * p2.x, y: u * u * p1.y + 2 * u * t * cp.y + t * t * p2.y };
+  }
+  function pickLabelPos(p1, p2, cp, isEgo, neighborR, fontSize, text, nodes, placed) {
+    const w = labelWidth(text, fontSize), h = fontSize * 1.25;
+    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+    const tNear = Math.max(0.12, Math.min(0.9, 1 - (neighborR + 26) / dist));
+    const ts = isEgo
+      ? [tNear, 0.5, 0.62, 0.38, 0.74, 0.26, 0.86, 0.14]
+      : [0.5, 0.62, 0.38, 0.72, 0.28, 0.85, 0.15];
+    let best = null, bestScore = Infinity;
+    for (const t of ts) {
+      if (t <= 0.04 || t >= 0.96) continue;
+      const pt = quadPoint(p1, p2, cp, t);
+      const rect = { left: pt.x - w / 2, right: pt.x + w / 2, top: pt.y - h / 2, bottom: pt.y + h / 2 };
+      let score = 0;
+      nodes.forEach(n => { if (rectHitsCircle(rect, n)) score += 10; });
+      placed.forEach(pr => { if (rectsOverlap(rect, pr)) score += 8; });
+      if (score < bestScore) { bestScore = score; best = { x: pt.x, y: pt.y, rect }; }
+      if (score === 0) break;
+    }
+    placed.push(best.rect);
+    return best;
+  }
+  const graph = $("#graph");
+  const graphScroll = $("#graph-scroll");
+  const hintEl = $("#graph-hint");
+  const panel = $("#detail-panel");
+  const detailContent = $("#detail-content");
+  const search = $("#search");
+  const suggest = $("#suggest");
+  const legend = $("#legend");
+  const factionChips = $("#faction-chips");
+  const banner = $("#faction-banner");
+  const quickFocus = $("#quick-focus");
+  const cardGrid = $("#card-grid");
+
+  function renderLegend() {
+    legend.innerHTML = TYPE_ORDER.map(t => {
+      const ty = TYPES[t];
+      return `<span class="item"><span class="line ${ty.legend}" style="border-top-color:${ty.color}"></span>${ty.name}</span>`;
+    }).join("") + `<span class="note">颜色 = 阵营；线型 = 关系性质</span>`;
+  }
+
+  function renderFactionChips() {
+    factionChips.innerHTML =
+      `<button type="button" class="chip" data-faction="all">全部</button>` +
+      FACTION_ORDER.map(fid => {
+        const f = FACTIONS[fid];
+        return `<button type="button" class="chip" data-faction="${fid}"><span class="dot" style="background:${f.color}"></span>${f.name}</button>`;
+      }).join("");
+  }
+
+  function renderCards() {
+    const ordered = CHARACTERS.slice().sort((a, b) =>
+      FACTION_ORDER.indexOf(a.faction) - FACTION_ORDER.indexOf(b.faction) ||
+      a.name.localeCompare(b.name, "zh-Hans-CN")
+    );
+    cardGrid.innerHTML = ordered.map(c => {
+      const f = FACTIONS[c.faction];
+      return `<button type="button" class="person-card" data-id="${c.id}" aria-label="在关系图中查看 ${c.name}">
+        <span class="pc-top"><span class="pc-dot" style="background:${f.color}"></span><h3>${c.name}</h3><span class="pc-faction">${f.name}</span></span>
+        <span class="pc-role">${c.role}</span>
+        <p>${c.tagline}。</p>
+        <span class="pc-more">在图中查看 →</span>
+      </button>`;
+    }).join("");
+  }
+
+  function renderBanner() {
+    if (!STATE.faction) {
+      banner.hidden = true;
+      banner.innerHTML = "";
+      return;
+    }
+    const f = FACTIONS[STATE.faction];
+    const members = CHARACTERS.filter(c => c.faction === STATE.faction);
+    banner.hidden = false;
+    banner.style.borderLeftColor = f.color;
+    banner.innerHTML = `<div class="fb-top"><strong style="color:${f.color}">${f.name}</strong><span class="fb-desc">${f.desc}</span></div>
+      <div class="faction-members">${members.map(c => `<button type="button" data-member="${c.id}">${c.name}</button>`).join("")}</div>`;
+  }
+  function renderGraph() {
+    const isEgo = STATE.mode === "ego";
+    const centerId = byId.has(STATE.egoId) ? STATE.egoId : "hairui";
+    graphScroll.classList.toggle("ego", isEgo);
+    graphScroll.classList.toggle("full", !isEgo);
+    quickFocus.hidden = !isEgo;
+    $$(".mode-switch button").forEach(b => b.classList.toggle("active", b.dataset.mode === STATE.mode));
+    $$("#faction-chips .chip").forEach(b => b.classList.toggle("active", b.dataset.faction === (STATE.faction || "all")));
+
+    let pos, viewW, viewH, shownIds, edges;
+    if (isEgo) {
+      const items = sortedNeighbors(centerId);
+      const egoW = narrow() ? 560 : 680;
+      const layout = layoutEgo(centerId, items, egoW);
+      pos = layout.pos;
+      viewW = egoW;
+      viewH = layout.height;
+      shownIds = new Set([centerId, ...items.map(it => it.id)]);
+      edges = RELATIONS.filter(r => r.a === centerId || r.b === centerId);
+    } else {
+      pos = POS;
+      viewW = 1240;
+      viewH = 790;
+      shownIds = new Set(CHARACTERS.map(c => c.id));
+      edges = RELATIONS;
+    }
+
+    graph.setAttribute("viewBox", `0 0 ${viewW} ${viewH}`);
+    graph.innerHTML = "";
+
+    const focusId = STATE.selectedId;
+    const factionId = STATE.faction;
+    const neighborSet = focusId ? new Set(neighborsOf(focusId).map(x => x.id)) : null;
+    const memberSet = factionId && !focusId ? new Set(CHARACTERS.filter(c => c.faction === factionId).map(c => c.id)) : null;
+
+    const nodeHighlighted = id => {
+      if (isEgo) return true;
+      if (focusId) return id === focusId || neighborSet.has(id);
+      if (memberSet) return memberSet.has(id);
+      return true;
+    };
+    const edgeHighlighted = r => {
+      if (isEgo) return true;
+      if (focusId) return r.a === focusId || r.b === focusId;
+      if (memberSet) return memberSet.has(r.a) && memberSet.has(r.b);
+      return false;
+    };
+
+    const edgeLayer = svgEl("g", { class: "edge-layer" });
+    const labelLayer = svgEl("g", { class: "edge-label-layer" });
+    const nodeLayer = svgEl("g", { class: "node-layer" });
+
+    if (!isEgo) {
+      CLUSTER_LABELS.forEach(cl => {
+        const f = FACTIONS[cl.faction];
+        edgeLayer.appendChild(svgEl("text", {
+          x: cl.x, y: cl.y, "text-anchor": cl.anchor, "font-size": 15,
+          fill: f.color, class: "cluster-label"
+        }, f.name));
+      });
+    }
+
+    const nodeObstacles = CHARACTERS.filter(c => shownIds.has(c.id)).map(c => ({
+      x: pos[c.id].x, y: pos[c.id].y,
+      r: nodeRadius(c, isEgo, isEgo && c.id === centerId)
+    }));
+    const placedLabels = [];
+
+    edges.forEach(r => {
+      const p1 = pos[r.a];
+      const p2 = pos[r.b];
+      if (!p1 || !p2) return;
+      const ty = TYPES[r.type];
+      const hi = edgeHighlighted(r);
+      const dim = !isEgo && (focusId || factionId) && !hi;
+      const g = svgEl("g", { class: "edge" + (hi ? " hi" : "") + (dim ? " dim" : "") });
+      let d;
+      const fontSize = isEgo ? (narrow() ? 16 : 15) : 12;
+      let labelPos = null;
+      if (isEgo) {
+        d = `M${p1.x.toFixed(1)},${p1.y.toFixed(1)} L${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+        const from = r.a === centerId ? p1 : p2;
+        const to = r.a === centerId ? p2 : p1;
+        const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+        const nr = nodeRadius(byId.get(r.a === centerId ? r.b : r.a), true, false);
+        labelPos = pickLabelPos(from, to, mid, true, nr, fontSize, r.label, nodeObstacles, placedLabels);
+      } else {
+        const geo = edgeGeometry(p1.x, p1.y, p2.x, p2.y, 0.1);
+        d = geo.d;
+        if (focusId && hi) {
+          labelPos = pickLabelPos(p1, p2, { x: geo.cx, y: geo.cy }, false, 0, fontSize, r.label, nodeObstacles, placedLabels);
+        }
+      }
+      const path = svgEl("path", { d });
+      path.setAttribute("stroke", ty.color);
+      if (ty.dash) path.setAttribute("stroke-dasharray", ty.dash);
+      g.appendChild(path);
+      edgeLayer.appendChild(g);
+
+      if (labelPos) {
+        labelLayer.appendChild(svgEl("text", {
+          x: labelPos.x.toFixed(1), y: labelPos.y.toFixed(1),
+          "text-anchor": "middle",
+          "dominant-baseline": "central",
+          "font-size": fontSize,
+          class: "edge-label"
+        }, r.label));
+      }
+    });
+    CHARACTERS.forEach(c => {
+      if (!shownIds.has(c.id)) return;
+      const p = pos[c.id];
+      if (!p) return;
+      const isCenter = isEgo && c.id === centerId;
+      const r = nodeRadius(c, isEgo, isCenter);
+      const f = FACTIONS[c.faction];
+      const dim = !isEgo && !nodeHighlighted(c.id);
+      const g = svgEl("g", {
+        class: "node" + (STATE.selectedId === c.id ? " selected" : "") + (isCenter ? " center" : "") + (dim ? " dim" : ""),
+        transform: `translate(${p.x},${p.y})`,
+        tabindex: "0",
+        role: "button",
+        "aria-label": `${c.name}，${c.role}`
+      });
+      g.setAttribute("data-id", c.id);
+      g.appendChild(svgEl("circle", { r, fill: f.color }));
+      const fs = Math.round(r * (c.name.length >= 3 ? 0.44 : 0.5));
+      g.appendChild(svgEl("text", { "font-size": fs, "text-anchor": "middle", "dominant-baseline": "central" }, c.name));
+      g.appendChild(svgEl("title", {}, `${c.name} · ${c.role}`));
+      nodeLayer.appendChild(g);
+    });
+
+    graph.appendChild(edgeLayer);
+    graph.appendChild(labelLayer);
+    graph.appendChild(nodeLayer);
+
+    if (isEgo) {
+      hintEl.textContent = narrow()
+        ? "点周围人物切换中心；点人物看简介；也可用上方搜索或下方卡片。"
+        : "点周围人物会把中心切到他；点人物看简介；点空白取消选中。";
+    } else {
+      hintEl.textContent = narrow()
+        ? "左右滑动查看全图；点人物看简介；点空白取消选中。"
+        : "点人物高亮关系；点空白处取消选中；右上角可切换聚焦模式。";
+    }
+  }
+
+  function renderDetail(id) {
+    const c = byId.get(id);
+    if (!c) { renderDetailDefault(); return; }
+    const f = FACTIONS[c.faction];
+    const rels = neighborsOf(id).slice().sort((a, b) =>
+      TYPE_ORDER.indexOf(a.r.type) - TYPE_ORDER.indexOf(b.r.type) ||
+      a.c.name.localeCompare(b.c.name, "zh-Hans-CN")
+    );
+    detailContent.innerHTML = `<div class="detail-head">
+      <span class="faction-pill" style="background:${f.color}">${f.name}</span>
+      <h3 class="detail-name">${escapeHtml(c.name)}</h3>
+      <span class="detail-role">${escapeHtml(c.role)}</span>
+      <p class="detail-summary">${escapeHtml(c.summary)}</p>
+      <div class="detail-tip"><b>看剧提示</b>${escapeHtml(c.tip)}</div>
+      <div class="detail-actions">
+        <button type="button" class="btn primary" data-action="focus">聚焦此人</button>
+        ${STATE.mode === "ego" ? `<button type="button" class="btn" data-action="full">回到全图</button>` : ""}
+      </div>
+      <h4><span>关键关系</span><span>${rels.length} 条</span></h4>
+      <div class="rel-list">${rels.map(({ r, c: other }) => {
+        const ty = TYPES[r.type];
+        return `<button type="button" class="rel-btn" data-goto="${other.id}">
+          <span class="rel-top"><span class="rel-dot" style="background:${ty.color}"></span>${escapeHtml(other.name)}<span class="rel-type">${escapeHtml(ty.name)}</span></span>
+          <span class="rel-label">${escapeHtml(r.label)}</span>
+          <span class="rel-note">${escapeHtml(r.note)}</span>
+        </button>`;
+      }).join("")}</div>
+    </div>`;
+  }
+
+  function renderDetailDefault() {
+    detailContent.innerHTML = `<div class="detail-placeholder">
+      <span class="kicker">怎么用</span>
+      <h3 class="detail-name">点图里的人物</h3>
+      <ul>
+        <li>先点 <b>嘉靖 / 严嵩 / 海瑞 / 胡宗宪</b> 任意一个，右侧会出现一句话定位、看剧提示和关键关系。</li>
+        <li>点关系卡片可以跳到对方；想只看某人的一圈关系，点「聚焦此人」。</li>
+        <li>手机默认是「聚焦」模式；也可以在下方「按阵营认人」里直接点卡片。</li>
+      </ul>
+    </div>`;
+  }
+
+  function renderFaction(id) {
+    const f = FACTIONS[id];
+    if (!f) { renderDetailDefault(); return; }
+    const members = CHARACTERS.filter(c => c.faction === id);
+    detailContent.innerHTML = `<div class="faction-overview">
+      <div class="fo-head"><span class="faction-pill" style="background:${f.color}">${f.name}</span></div>
+      <h3>${f.name}</h3>
+      <p>${f.desc}</p>
+      <div class="fo-members">${members.map(c => `<button type="button" data-member="${c.id}">${c.name}</button>`).join("")}</div>
+    </div>`;
+  }
+  function renderDetailForContext() {
+    if (STATE.selectedId) renderDetail(STATE.selectedId);
+    else if (STATE.faction) renderFaction(STATE.faction);
+    else renderDetailDefault();
+  }
+  function openPanel() {
+    if (narrow()) panel.classList.add("open");
+  }
+  function closePanel() {
+    panel.classList.remove("open");
+  }
+  function clearHighlight() {
+    const had = STATE.selectedId || STATE.faction;
+    if (!had) return;
+    STATE.selectedId = null;
+    STATE.faction = null;
+    renderBanner();
+    renderGraph();
+    renderDetailDefault();
+    closePanel();
+  }
+  function handleNodeClick(id) {
+    if (!byId.has(id)) return;
+    if (STATE.mode === "ego" && id !== STATE.egoId) STATE.egoId = id;
+    STATE.selectedId = id;
+    STATE.faction = null;
+    renderBanner();
+    renderGraph();
+    renderDetail(id);
+    openPanel();
+  }
+  function selectPerson(id, opts = {}) {
+    if (!byId.has(id)) return;
+    const recenter = opts.recenter !== undefined ? opts.recenter : (narrow() || STATE.mode === "ego");
+    STATE.selectedId = id;
+    STATE.faction = null;
+    renderBanner();
+    if (recenter) {
+      STATE.mode = "ego";
+      STATE.egoId = id;
+    }
+    renderGraph();
+    renderDetail(id);
+    openPanel();
+    if (opts.scroll) {
+      const atlas = $("#atlas");
+      if (atlas) atlas.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+  function setMode(mode) {
+    STATE.mode = mode === "ego" ? "ego" : "full";
+    STATE.faction = null;
+    renderBanner();
+    if (STATE.mode === "ego") {
+      if (STATE.selectedId) STATE.egoId = STATE.selectedId;
+      if (!byId.has(STATE.egoId)) STATE.egoId = "hairui";
+      renderGraph();
+      renderDetail(STATE.selectedId || STATE.egoId);
+    } else {
+      renderGraph();
+      renderDetailForContext();
+    }
+  }
+  function handleFaction(fid) {
+    if (fid === "all" || STATE.faction === fid) {
+      STATE.faction = null;
+      STATE.selectedId = null;
+    } else {
+      STATE.faction = fid;
+      STATE.selectedId = null;
+      STATE.mode = "full";
+    }
+    closePanel();
+    renderBanner();
+    renderGraph();
+    renderDetailForContext();
+  }
+  function renderSuggestions(q) {
+    const query = q.trim().toLowerCase();
+    if (!query) {
+      suggest.hidden = true;
+      suggest.innerHTML = "";
+      return;
+    }
+    const matches = CHARACTERS.filter(c => {
+      const hay = `${c.name} ${c.role} ${c.tagline} ${FACTIONS[c.faction].name}`.toLowerCase();
+      return hay.includes(query);
+    }).slice(0, 8);
+    if (!matches.length) {
+      suggest.innerHTML = `<button type="button" disabled>没找到，试试只输一个姓或名字</button>`;
+    } else {
+      suggest.innerHTML = matches.map(c => {
+        const f = FACTIONS[c.faction];
+        return `<button type="button" data-id="${c.id}"><span>${c.name} <small>${c.role}</small></span><small>${f.name}</small></button>`;
+      }).join("");
+    }
+    suggest.hidden = false;
+  }
+  function bindEvents() {
+    graph.addEventListener("click", e => {
+      const node = e.target.closest(".node");
+      if (!node) { clearHighlight(); return; }
+      handleNodeClick(node.getAttribute("data-id"));
+    });
+    graph.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const node = e.target.closest(".node");
+      if (!node) return;
+      e.preventDefault();
+      handleNodeClick(node.getAttribute("data-id"));
+    });
+    $$(".mode-switch button").forEach(btn => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+    quickFocus.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-focus]");
+      if (!btn) return;
+      STATE.mode = "ego";
+      STATE.egoId = btn.dataset.focus;
+      STATE.selectedId = null;
+      STATE.faction = null;
+      renderBanner();
+      renderGraph();
+      renderDetail(btn.dataset.focus);
+      closePanel();
+    });
+    factionChips.addEventListener("click", e => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      handleFaction(chip.dataset.faction);
+    });
+    banner.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-member]");
+      if (!btn) return;
+      selectPerson(btn.dataset.member, { recenter: narrow() || STATE.mode === "ego" });
+    });
+    detailContent.addEventListener("click", e => {
+      const goto = e.target.closest("[data-goto]");
+      if (goto) {
+        selectPerson(goto.dataset.goto, { recenter: narrow() || STATE.mode === "ego" });
+        return;
+      }
+      const member = e.target.closest("[data-member]");
+      if (member) {
+        selectPerson(member.dataset.member, { recenter: narrow() || STATE.mode === "ego" });
+        return;
+      }
+      const action = e.target.closest("[data-action]");
+      if (!action) return;
+      if (action.dataset.action === "focus" && STATE.selectedId) {
+        STATE.mode = "ego";
+        STATE.egoId = STATE.selectedId;
+        renderGraph();
+        renderDetail(STATE.selectedId);
+        openPanel();
+      } else if (action.dataset.action === "full") {
+        STATE.mode = "full";
+        renderGraph();
+        renderDetail(STATE.selectedId || STATE.egoId);
+      }
+    });
+    $("#detail-close").addEventListener("click", closePanel);
+    cardGrid.addEventListener("click", e => {
+      const card = e.target.closest(".person-card");
+      if (!card) return;
+      selectPerson(card.dataset.id, { recenter: narrow() || STATE.mode === "ego", scroll: true });
+    });
+
+    search.addEventListener("input", () => renderSuggestions(search.value));
+    search.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        const first = suggest.querySelector("button[data-id]");
+        if (first) first.click();
+      } else if (e.key === "Escape") {
+        suggest.hidden = true;
+      }
+    });
+    suggest.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-id]");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      search.value = "";
+      suggest.hidden = true;
+      suggest.innerHTML = "";
+      selectPerson(id, { recenter: narrow() || STATE.mode === "ego" });
+    });
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".search-wrap")) suggest.hidden = true;
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      if (suggest.hidden === false) {
+        suggest.hidden = true;
+        return;
+      }
+      if (narrow() && panel.classList.contains("open")) {
+        closePanel();
+        return;
+      }
+      clearHighlight();
+    });
+  }
+
+  function validateData() {
+    const errors = [];
+    CHARACTERS.forEach(c => {
+      if (!POS[c.id]) errors.push(`missing POS ${c.id}`);
+      if (!FACTIONS[c.faction]) errors.push(`missing faction ${c.id}`);
+    });
+    RELATIONS.forEach((r, i) => {
+      if (!byId.has(r.a) || !byId.has(r.b)) errors.push(`bad relation ${i}: ${r.a}-${r.b}`);
+      if (!TYPES[r.type]) errors.push(`bad type ${r.type}`);
+    });
+    if (errors.length) console.warn("[daming-map] data warnings:", errors);
+  }
+
+  renderLegend();
+  renderFactionChips();
+  renderCards();
+  validateData();
+  bindEvents();
+  renderGraph();
+  renderDetailDefault();
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderGraph(), 160);
+  });
+})();
+
+</script>
+</body>
+</html>

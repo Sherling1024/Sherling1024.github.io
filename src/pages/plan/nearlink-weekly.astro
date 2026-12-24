@@ -153,14 +153,17 @@ import { site } from "../../data/content";
     .nl .nl-migrate input {
       flex: 1;
       min-width: 0;
-      padding: 8px 10px;
-      border: 1px solid var(--rule);
-      border-radius: 5px;
-      background: #fffdf7;
+      padding: 4px 0;
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      border-radius: 0;
+      background: transparent;
       font: inherit;
       font-size: 0.85rem;
       color: var(--ink);
+      outline: none;
     }
+    .nl .nl-migrate input:focus { border-bottom-color: var(--accent); }
     .nl .nl-migrate button {
       appearance: none;
       border: 0;
@@ -340,6 +343,14 @@ import { site } from "../../data/content";
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+    .nl .nl-rec-notes .nl-rec-note-time {
+      font-family: var(--sans);
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-right: 0.6em;
+      font-variant-numeric: tabular-nums;
+    }
+    .nl .nl-rec-notes .nl-rec-note + .nl-rec-note { margin-top: 10px; }
 
     @media (max-width: 640px) {
       .nl { padding-top: 10px; }
@@ -360,6 +371,7 @@ import { site } from "../../data/content";
       mergeStates,
       dateKey,
       weekKey,
+      isWeekExpired,
       formatMeetingDate,
       randomBytes,
       toBase64,
@@ -548,6 +560,7 @@ import { site } from "../../data/content";
           next: "",
           reported: false,
           attachment: null,
+          archivedAt: 0,
           updatedAt: 0,
         };
       }
@@ -596,11 +609,44 @@ import { site } from "../../data/content";
       schedulePush();
     }
 
+    function autoArchiveExpired() {
+      if (!state.ready) return false;
+      const now = new Date();
+      const stamp = Date.now();
+      let changed = false;
+      for (const note of ensureNotes()) {
+        if (!note || note.deleted) continue;
+        if (!note.week) {
+          note.week = weekKey(new Date(Number(note.createdAt) || stamp));
+          note.updatedAt = Math.max(stamp, (Number(note.updatedAt) || 0) + 1);
+          changed = true;
+        }
+        if (isWeekExpired(note.week, now) && !note.archivedAt) {
+          note.archivedAt = stamp;
+          note.updatedAt = Math.max(stamp, (Number(note.updatedAt) || 0) + 1);
+          changed = true;
+        }
+      }
+      for (const [key, entry] of Object.entries(state.data.entries)) {
+        if (!entry || entry.archivedAt || !isWeekExpired(key, now)) continue;
+        if (!(entry.progress || entry.blockers || entry.next || entry.attachment)) continue;
+        entry.archivedAt = stamp;
+        entry.updatedAt = Math.max(stamp, (Number(entry.updatedAt) || 0) + 1);
+        changed = true;
+      }
+      if (changed) {
+        state.version += 1;
+        state.dirty = true;
+        state.syncedAt = null;
+      }
+      return changed;
+    }
+
     function renderNotes() {
       const host = $("note-list");
       if (!host) return;
       const notes = ensureNotes()
-        .filter((n) => n && !n.deleted && String(n.text || "").trim())
+        .filter((n) => n && !n.deleted && String(n.text || "").trim() && n.week === state.current)
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       host.replaceChildren();
       for (const note of notes) {
@@ -691,7 +737,14 @@ import { site } from "../../data/content";
         return;
       }
       const now = Date.now();
-      ensureNotes().push({ id: randomHex(8), text, createdAt: now, updatedAt: now });
+      ensureNotes().push({
+        id: randomHex(8),
+        text,
+        createdAt: now,
+        updatedAt: now,
+        week: state.current,
+        archivedAt: 0,
+      });
       input.textContent = "";
       renderNotes();
       markDirty();
@@ -771,19 +824,23 @@ import { site } from "../../data/content";
 
     function renderHistory() {
       const cur = state.current;
-      const keys = Object.keys(state.data.entries)
+      const notes = ensureNotes().filter(
+        (n) => n && !n.deleted && String(n.text || "").trim() && n.week && n.week !== cur,
+      );
+      const noteWeeks = new Set(notes.map((n) => n.week));
+      const keys = [...new Set([...Object.keys(state.data.entries), ...noteWeeks])]
         .filter((key) => key !== cur)
         .sort()
         .reverse()
         .filter((key) => {
-          const e = state.data.entries[key];
-          return e.progress || e.blockers || e.next || e.attachment;
+          const e = state.data.entries[key] || {};
+          return e.progress || e.blockers || e.next || e.attachment || noteWeeks.has(key);
         });
       $("history-block").hidden = keys.length === 0;
       const host = $("history");
       host.replaceChildren();
       for (const key of keys) {
-        const entry = state.data.entries[key];
+        const entry = state.data.entries[key] || {};
         const article = document.createElement("article");
         article.className = "nl-rec";
         const head = document.createElement("header");
@@ -796,6 +853,29 @@ import { site } from "../../data/content";
         addRecordField(article, "卡点与请老师拍板", entry.blockers);
         addRecordField(article, "下周计划", entry.next);
         addRecordAttachment(article, entry.attachment);
+        const weekNotes = notes
+          .filter((n) => n.week === key)
+          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        if (weekNotes.length) {
+          const wrap = document.createElement("div");
+          wrap.className = "nl-rec-field nl-rec-notes";
+          const title = document.createElement("b");
+          title.textContent = "星闪随记";
+          const list = document.createElement("div");
+          for (const note of weekNotes) {
+            const row = document.createElement("p");
+            row.className = "nl-rec-note";
+            const tm = document.createElement("span");
+            tm.className = "nl-rec-note-time";
+            tm.textContent = formatNoteTime(note.createdAt);
+            const tx = document.createElement("span");
+            tx.textContent = note.text;
+            row.append(tm, tx);
+            list.append(row);
+          }
+          wrap.append(title, list);
+          article.append(wrap);
+        }
         host.append(article);
       }
     }
@@ -826,6 +906,7 @@ import { site } from "../../data/content";
       state.ready = true;
       state.online = online;
       state.current = weekKey(new Date());
+      autoArchiveExpired();
       hideGate();
       $("app").hidden = false;
       renderForm();
@@ -1097,6 +1178,7 @@ import { site } from "../../data/content";
             }
             if (merged) {
               state.data = mergeStates(state.data, merged.data);
+              autoArchiveExpired();
               state.sha = remote.sha;
               state.version += 1;
               sentVersion = state.version;
@@ -1176,6 +1258,7 @@ import { site } from "../../data/content";
         state.online = true;
         state.ready = true;
         state.current = weekKey(new Date());
+        autoArchiveExpired();
         hideGate();
         $("app").hidden = false;
         renderForm();

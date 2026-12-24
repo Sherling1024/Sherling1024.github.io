@@ -74,8 +74,8 @@ const archived = items.filter((t) => !!t.archivedAt);
   .th-icon.on { color: var(--accent); }
   .th-icon svg { display: block; width: 27px; height: 27px; }
   .th-form { margin-top: 12px; }
-  .th-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: rgba(255, 255, 255, 0.6); resize: vertical; min-height: 96px; }
-  .th-form textarea:focus { outline: none; border-color: var(--accent); }
+  .th-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 4px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; resize: vertical; min-height: 96px; }
+  .th-form textarea:focus { outline: none; border-bottom-color: var(--accent); }
   .th-actions { display: flex; align-items: center; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
   .th-pub, .th-cancel { appearance: none; font: inherit; font-size: 0.84rem; padding: 2px 0; cursor: pointer; border: 0; background: none; color: var(--muted); }
   .th-pub { color: var(--accent); }

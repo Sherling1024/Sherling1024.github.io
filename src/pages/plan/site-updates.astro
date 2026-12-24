@@ -99,8 +99,8 @@ const archived = items.filter((t) => !!t.archivedAt);
   .su-icon.on { color: var(--accent); }
   .su-icon svg { display: block; width: 27px; height: 27px; }
   .su-form { margin-top: 12px; }
-  .su-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: rgba(255, 255, 255, 0.6); resize: vertical; min-height: 96px; }
-  .su-form textarea:focus { outline: none; border-color: var(--accent); }
+  .su-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 4px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; resize: vertical; min-height: 96px; }
+  .su-form textarea:focus { outline: none; border-bottom-color: var(--accent); }
   .su-actions { display: flex; align-items: center; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
   .su-pub, .su-cancel { appearance: none; font: inherit; font-size: 0.84rem; padding: 2px 0; cursor: pointer; border: 0; background: none; color: var(--muted); }
   .su-pub { color: var(--accent); }
