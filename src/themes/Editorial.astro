@@ -484,11 +484,13 @@ const pageTitle =
   .home-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.8vw, 26px); align-content: start; }
   /* 首页层级线：栏目标题下方用红色粗横线（点击进入全部），第二层条目用普通『纵』线 */
   .home-side .list-head { display: block; border-top: 0; padding: 0; }
-  .home-side .head-all { display: flex; align-items: center; min-height: 40px; padding-bottom: 10px; border-bottom: 3px solid var(--accent); color: inherit; }
+  .home-side .head-all { display: inline-flex; align-items: center; min-height: 40px; padding-bottom: 10px; border-bottom: 3px solid var(--accent); color: inherit; }
   .home-side .head-all:hover h2 { color: var(--accent); }
-  .home-side .row { border-bottom: 0; border-left: 1px solid var(--rule); padding-left: clamp(12px, 1.4vw, 18px); transition: border-color 0.2s; }
-  .home-side .row:hover { border-left-color: #c08a70; }
-  .home-side .row:focus-visible, .home-side .row:active { border-left-color: var(--accent); }
+  .home-side .row { position: relative; border-bottom: 0; border-left: 0; padding-left: clamp(12px, 1.4vw, 18px); }
+  /* 每条内容一根独立短『纵』线，与文字等高、不留上方空白 */
+  .home-side .row::before { content: ""; position: absolute; left: 0; top: 26px; bottom: 24px; width: 1px; background: var(--rule); transition: background-color 0.2s; }
+  .home-side .row:hover::before { background: #c08a70; }
+  .home-side .row:focus-visible::before, .home-side .row:active::before { background: var(--accent); }
   .home-grid .row, .home-side .list { min-width: 0; }
   .home-grid .row p, .home-grid .row h3 { overflow-wrap: anywhere; }
   /* 窄屏（半屏）首页收起第三篇，尽量保持一页 */
@@ -685,6 +687,7 @@ const pageTitle =
     .list { padding: 4px 0 28px; }
     .list-head { padding-top: 14px; }
     .row { padding: 18px 0 16px; }
+    .home-side .row::before { top: 18px; bottom: 16px; }
     .row h3 { font-size: 1.12rem; line-height: 1.4; }
     .prose { padding: 30px 0 34px; }
     .prose h1 { font-size: clamp(1.65rem, 7.4vw, 2rem); line-height: 1.28; margin-bottom: 8px; }
