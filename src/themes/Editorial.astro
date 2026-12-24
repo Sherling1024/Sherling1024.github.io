@@ -484,7 +484,8 @@ const pageTitle =
   .home-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.8vw, 26px); align-content: start; }
   /* 首页层级线：栏目标题下方用红色粗横线（点击进入全部），第二层条目用普通『纵』线 */
   .home-side .list-head { display: block; border-top: 0; padding: 0; }
-  .home-side .head-all { display: inline-flex; align-items: center; min-height: 40px; padding-bottom: 10px; border-bottom: 3px solid var(--accent); color: inherit; }
+  .home-side .head-all { display: inline-flex; align-items: center; min-height: 40px; color: inherit; }
+  .home-side .head-all h2 { text-decoration-line: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 2px; }
   .home-side .head-all:hover h2 { color: var(--accent); }
   .home-side .row { position: relative; border-bottom: 0; border-left: 0; padding-left: clamp(12px, 1.4vw, 18px); }
   /* 每条内容一根独立短『纵』线，与文字等高、不留上方空白 */
