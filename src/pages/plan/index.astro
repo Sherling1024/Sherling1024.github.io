@@ -58,11 +58,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     .planov { max-width: 62em; padding-top: 24px; }
     .planov h1 { font-family: var(--serif); font-size: clamp(2.4rem, 4vw, 3.2rem); font-weight: 500; letter-spacing: 0.04em; margin: 0 0 10px; color: var(--ink); }
 
-    .plist { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: clamp(14px, 2vw, 20px); }
-    .pitem { border-left: 1px solid var(--rule); padding-left: clamp(14px, 2.2vw, 26px); transition: border-color 0.2s; }
+    .plist { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-auto-rows: 1fr; gap: clamp(14px, 2vw, 20px); }
+    .pitem { display: flex; border-left: 1px solid var(--rule); padding-left: clamp(14px, 2.2vw, 26px); transition: border-color 0.2s; }
     .pitem:hover { border-left-color: #c08a70; }
     .pitem:focus-within, .pitem:active { border-left-color: var(--accent); }
-    .prow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: clamp(18px, 3vw, 44px); align-items: start; padding: 6px 0 10px; text-decoration: none; color: inherit; }
+    .prow { flex: 1; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: clamp(18px, 3vw, 44px); align-items: start; padding: 6px 0 10px; text-decoration: none; color: inherit; }
     a.prow:hover .ptitle { color: var(--accent); }
     .pidx { font-family: var(--serif); font-size: 0.92rem; letter-spacing: 0.08em; color: var(--muted); padding-top: 6px; }
     .pmain { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
