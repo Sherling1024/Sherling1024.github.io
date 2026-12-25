@@ -2,10 +2,11 @@
 import QuestionCard from "./QuestionCard.astro";
 import day1 from "../../data/tutoring/2026-12-12.json";
 import day2 from "../../data/tutoring/2026-12-19.json";
+import day3 from "../../data/tutoring/2026-12-26.json";
 
 interface Props { interactive?: boolean }
 const { interactive = false } = Astro.props;
-const days = [day2, day1];
+const days = [day3, day2, day1];
 ---
 
 <div class="tut">
@@ -14,7 +15,7 @@ const days = [day2, day1];
   <p class="lede">
     2026/12/12 起，每周六 2 小时，到 1 月底。目标：提分。
     每节按「定位 → 时间表 → 方法 → 题目 → 检测 → 课后 → 家长 → 风险」备课，课后只勾完成、写手记。
-    2026-12-19 新增 9 题：每题都有「一题多解」（建系法 / 传统几何法）。
+    2026-12-19 新增 9 题；2026-12-26 新增 5 题作业讲评，每题都有「一题多解」（建系法 / 传统几何法），P63 动点题配动点演示，P64 与典中点配辅助线分步图。
   </p>
 
   {days.map((day) => (

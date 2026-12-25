@@ -1,7 +1,7 @@
 ---
-interface Props { kind: "p18-7" | "p18-10" }
+interface Props { kind: "p18-7" | "p18-10" | "p63-1" | "p63-2" }
 const { kind } = Astro.props;
-const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
+const viewBox = kind === "p18-7" ? "220 90 600 340" : kind === "p63-1" || kind === "p63-2" ? "0 0 560 340" : "230 110 580 340";
 ---
 
 <figure class="dyn" data-kind={kind}>
@@ -160,6 +160,80 @@ const viewBox = kind === "p18-7" ? "220 90 600 340" : "230 110 580 340";
         };
         slider.addEventListener("input", () => set(slider.value / 1000));
         set(0.45);
+      }
+
+      if (kind === "p63-1") {
+        const cfg = { S: 18, cx: 90, cy: 300 };
+        const h = mk(cfg);
+        const A = h.P([0, 6]), B = h.P([0, 0]), C = h.P([22, 0]), D = h.P([16, 6]);
+        h.line(geo, A, B, { stroke: "#2f2b26", "stroke-width": 1.8 });
+        h.line(geo, B, C, { stroke: "#2f2b26", "stroke-width": 1.8 });
+        h.line(geo, C, D, { stroke: "#2f2b26", "stroke-width": 1.8 });
+        h.line(geo, D, A, { stroke: "#2f2b26", "stroke-width": 1.8 });
+        const ra = h.P([0.9, 0.9]);
+        h.line(geo, h.P([0, 0.8]), ra, { stroke: "#2f2b26", "stroke-width": 1 });
+        h.line(geo, ra, h.P([0.8, 0]), { stroke: "#2f2b26", "stroke-width": 1 });
+        const pq = el("line", { stroke: "#35699c", "stroke-width": 2, "stroke-dasharray": "7 5" });
+        geo.append(pq);
+        h.dot(dots, A); h.dot(dots, B); h.dot(dots, C); h.dot(dots, D);
+        const pDot = el("circle", { r: 5.5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2 }); dots.appendChild(pDot);
+        const qDot = el("circle", { r: 5.5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2 }); dots.appendChild(qDot);
+        h.text(labels, [A[0] - 16, A[1] + 6], "A");
+        h.text(labels, [B[0] - 16, B[1] + 16], "B");
+        h.text(labels, [C[0] + 16, C[1] + 16], "C");
+        h.text(labels, [D[0] + 16, D[1] + 6], "D");
+        const pT = el("text", { class: "small" }); labels.appendChild(pT);
+        const qT = el("text", { class: "small" }); labels.appendChild(qT);
+        const maxT = 22 / 3;
+        const set = (s) => {
+          const t = s * maxT;
+          const P = h.P([t, 6]), Q = h.P([22 - 3 * t, 0]);
+          pq.setAttribute("x1", P[0]); pq.setAttribute("y1", P[1]);
+          pq.setAttribute("x2", Q[0]); pq.setAttribute("y2", Q[1]);
+          pDot.setAttribute("cx", P[0]); pDot.setAttribute("cy", P[1]);
+          qDot.setAttribute("cx", Q[0]); qDot.setAttribute("cy", Q[1]);
+          pT.setAttribute("x", P[0] - 8); pT.setAttribute("y", P[1] - 12); pT.textContent = "P";
+          qT.setAttribute("x", Q[0] - 4); qT.setAttribute("y", Q[1] + 24); qT.textContent = "Q";
+          out.innerHTML = `t = <b>${fmt(t)}</b> s`;
+          const hitA = Math.abs(t - 5.5) < 0.02, hitB = Math.abs(t - 4) < 0.02;
+          flag.textContent = hitA ? "此时 PQ∥AB 且 PQ=AB（t=11/2）" : hitB ? "此时 PQ∥DC 且 PQ=DC（t=4）" : "";
+        };
+        slider.addEventListener("input", () => set(slider.value / 1000));
+        set(0.35);
+      }
+
+      if (kind === "p63-2") {
+        const cfg = { S: 28, cx: 120, cy: 300 };
+        const h = mk(cfg);
+        const A = h.P([1.5, 5]), B = h.P([0, 0]), C = h.P([12, 0]), D = h.P([7.5, 5]), E = h.P([7, 0]);
+        [[A, B], [B, C], [C, D], [D, A]].forEach(([u, v]) => h.line(geo, u, v, { stroke: "#2f2b26", "stroke-width": 1.8 }));
+        const pq = el("line", { stroke: "#35699c", "stroke-width": 2, "stroke-dasharray": "7 5" });
+        geo.append(pq);
+        h.dot(dots, A); h.dot(dots, B); h.dot(dots, C); h.dot(dots, D); h.dot(dots, E);
+        const pDot = el("circle", { r: 5.5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2 }); dots.appendChild(pDot);
+        const qDot = el("circle", { r: 5.5, fill: "#fff", stroke: "#b3282d", "stroke-width": 2 }); dots.appendChild(qDot);
+        h.text(labels, [A[0] - 14, A[1] - 8], "A");
+        h.text(labels, [B[0] - 14, B[1] + 20], "B");
+        h.text(labels, [C[0] + 14, C[1] + 20], "C");
+        h.text(labels, [D[0] + 14, D[1] - 8], "D");
+        h.text(labels, [E[0] - 4, E[1] + 22], "E");
+        const pT = el("text", { class: "small" }); labels.appendChild(pT);
+        const qT = el("text", { class: "small" }); labels.appendChild(qT);
+        const set = (s) => {
+          const t = s * 6;
+          const P = h.P([1.5 + t, 5]), Q = h.P([12 - 2 * t, 0]);
+          pq.setAttribute("x1", P[0]); pq.setAttribute("y1", P[1]);
+          pq.setAttribute("x2", Q[0]); pq.setAttribute("y2", Q[1]);
+          pDot.setAttribute("cx", P[0]); pDot.setAttribute("cy", P[1]);
+          qDot.setAttribute("cx", Q[0]); qDot.setAttribute("cy", Q[1]);
+          pT.setAttribute("x", P[0] - 6); pT.setAttribute("y", P[1] - 12); pT.textContent = "P";
+          qT.setAttribute("x", Q[0] + 6); qT.setAttribute("y", Q[1] + 22); qT.textContent = "Q";
+          const ap = t, eq = Math.abs(7 - 2 * t);
+          out.innerHTML = `t = <b>${fmt(t)}</b> s，AP = ${fmt(ap)}，EQ = ${fmt(eq)}`;
+          flag.textContent = Math.abs(t - 7 / 3) < 0.02 ? "此时 AP = EQ = 7/3，AP∥EQ，是平行四边形" : "";
+        };
+        slider.addEventListener("input", () => set(slider.value / 1000));
+        set(0.25);
       }
 
       let playing = false, dir = 1, raf = 0, last = 0;

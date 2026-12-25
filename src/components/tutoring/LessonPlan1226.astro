@@ -1,0 +1,286 @@
+---
+import GeoSteps from "./GeoSteps.astro";
+import DynFigure from "./DynFigure.astro";
+import data from "../../data/tutoring/2026-12-26.json";
+
+const figs = import.meta.glob("../../assets/tutoring/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const svgOf = (name: string) => figs[`../../assets/tutoring/${name}.svg`] || "";
+const questions = data.questions;
+---
+
+<div class="lesson">
+  <header class="lesson-head">
+    <p class="lesson-kicker">佛山家教 · 2026-12-26 · 作业讲评</p>
+    <h1>平行四边形判定、角平分线与动点最值</h1>
+    <p class="lesson-meta">12.19–12.25 作业　|　重难点必刷 P63 第 1、2 题，P64 第 1、2 题；典中点 P18 第 9 题　|　建议 120 分钟</p>
+  </header>
+
+  <section class="lesson-sec">
+    <h2>本课定位</h2>
+    <div class="lesson-grid">
+      <div>
+        <h3>学生已学</h3>
+        <p>勾股定理（八上第一章）、平面直角坐标系（八上第三章）、角平分线与等腰三角形（八下第一章）、平行四边形性质与判定（八下第六章）、特殊平行四边形（九上第一章）。前两次课已练过建系法和几何法。</p>
+      </div>
+      <div>
+        <h3>本课目标</h3>
+        <p>完成本周 5 道作业讲评；学生能独立做到：① 动点题先用 t 表示线段并写取值范围；② 看见“角平分线 + 平行线”能想到等腰三角形；③ 按位置分类、最后检验；④ 最值题先找定值和不变量。</p>
+      </div>
+      <div>
+        <h3>重点</h3>
+        <p>P63 动点线段表达与停止条件；角平分线推出 AE=DF=5、BE=CF=AB；用绝对值处理位置不明；最值题用面积或二次式求范围。</p>
+      </div>
+      <div>
+        <h3>难点</h3>
+        <p>P63-1 候选边不止 AB、DC，含对角线；P63-2 要对 EQ 加绝对值；P64-2 的 E、F 可能在线段 BC 外；P18-9 设两个参数后要会消元并求面积最大值。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>教材依据</h2>
+    <ul class="lesson-refs">
+      <li><b>八下第六章《平行四边形》</b>：平行四边形的对边相等、对角相等；一组对边平行且相等的四边形是平行四边形。</li>
+      <li><b>八下第一章《三角形的证明》</b>：角平分线上的点到角两边的距离相等；等腰三角形的判定（等角对等边）。</li>
+      <li><b>八上第一章《勾股定理》</b>：直角三角形两条直角边的平方和等于斜边的平方；<b>八上第三章《位置与坐标》</b>：用坐标表示点与线段。</li>
+      <li><b>九上第一章《特殊平行四边形》</b>：正方形的性质（对角线互相垂直平分且相等、中心到各顶点距离相等）。</li>
+      <li><b>说清边界</b>：只用勾股、平行、平行四边形判定和正方形性质；建系法中斜线段用勾股计算，不引用两点距离公式、斜率公式、中点坐标公式或三角函数。最值中的“面积最大”用“以 PD 为底时高不超过 PC”说明，不引用正弦定理。</li>
+    </ul>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>今日作业与题目一览</h2>
+    <p class="lesson-stem">作业范围：12.19–12.25。重难点必刷 P63 第 1、2 题，P64 第 1、2 题；典中点 P18 第 9 题。</p>
+    <ol class="lesson-toc">
+      {questions.map((q) => (
+        <li>
+          <a href={`#${q.id}`}>{q.source}｜{q.title}</a>
+          <span>答案：{q.answer}</span>
+        </li>
+      ))}
+    </ol>
+    <p class="lesson-note">每题下面都有“两种方法可行性与教程”，P63 两道动点题配可拖动/播放的动点演示，P64 与典中点配辅助线分步图。题目文字来自你发来的 DeepSeek 分享链接；图形与步骤按题意重画。</p>
+    <p class="lesson-note"><a class="lesson-inline-link" href="/plan/foshan-tutoring/preview/">打开交互预览（可展开每题的一题多解与动画） →</a></p>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>120 分钟课堂时间表</h2>
+    <ol class="lesson-timeline">
+      <li><b>0–8 分钟｜作业反馈与错因定位</b><span>展示 5 题完成情况，圈出三类高频问题：漏解、忘加绝对值、忘写停止条件。</span></li>
+      <li><b>8–28 分钟｜P63 第 1 题</b><span>先让学生写 P、Q 坐标与 t 的范围；再分类四条候选边；最后用动点演示核对 t=4、11/2。</span></li>
+      <li><b>28–46 分钟｜P63 第 2 题</b><span>对比上一题，找出“只需 AP=EQ”；强调 EQ 的绝对值与 t=7 越界。</span></li>
+      <li><b>46–62 分钟｜P64 第 1 题</b><span>角平分线 + 平行线 → 等腰三角形；用辅助线分步图展示 AD=12 与 8 两种顺序。</span></li>
+      <li><b>62–80 分钟｜P64 第 2 题</b><span>设 a、b 与两条绝对值；强调“直线 BC”包含延长线；用辅助线分步图对照周长 18 与 6。</span></li>
+      <li><b>80–86 分钟｜休息</b><span>课堂机动；如果前面拖堂，可把后面典中点压缩为只讲思路。</span></li>
+      <li><b>86–106 分钟｜典中点 P18 第 9 题</b><span>设 CD=2a、作垂足 H；用辅助线分步图推导 OP²=26+2S；面积最大取 12。</span></li>
+      <li><b>106–114 分钟｜当堂检测</b><span>限时 8 分钟完成 4 个小检测，口头说明理由。</span></li>
+      <li><b>114–120 分钟｜总结与课后任务</b><span>用三个关键词总结：动点看范围，角平分线找等腰，最值找定值。</span></li>
+    </ol>
+  </section>
+
+  <section class="lesson-sec" id="solutions">
+    <h2>五题逐题拆解：两种方法可行性与教程</h2>
+    <p class="lesson-tip">建议顺序：先让学生说出自己的做法，再对照下面两种方法。建系法不一定每道都最快：含角平分线时先证等腰更省事，含动点分类时坐标最不容易漏。</p>
+
+    {questions.map((q, i) => (
+      <article class="lesson-q" id={q.id}>
+        <h3>{i + 1}. {q.source}｜{q.title}</h3>
+        <p class="lesson-stem">{q.stem}</p>
+        <div class="lesson-figure" set:html={svgOf(q.figure)}></div>
+        <p class="lesson-answer">答案：<b>{q.answer}</b></p>
+
+        <h4>思路</h4>
+        <ul class="lesson-idea">
+          {q.idea.map((line) => <li set:html={line}></li>)}
+        </ul>
+
+        <details class="lesson-details">
+          <summary>完整步骤（按初中书写格式）</summary>
+          <ol class="lesson-steps">
+            {q.steps.map((line) => <li set:html={line}></li>)}
+          </ol>
+        </details>
+
+        <h4>两种方法可行性与教程</h4>
+        <div class="lesson-methods">
+          {q.methods.map((m) => (
+            <div class="lesson-method">
+              <h5>{m.name}<span class="lesson-mtag">{m.tag}</span></h5>
+              <p class="lesson-refs">{m.refs.join("；")}</p>
+              <ol class="lesson-mlines">
+                {m.lines.map((line) => <li set:html={line}></li>)}
+              </ol>
+            </div>
+          ))}
+        </div>
+
+        {q.anim && (
+          <div class="lesson-inter">
+            <h4>动点演示</h4>
+            <DynFigure kind={q.anim as any} />
+            <p class="lesson-note">拖动滑块观察 P、Q 的位置变化；也可以点击“播放”。注意要看线段长度和位置关系，不只是看形状像不像。</p>
+          </div>
+        )}
+
+        {q.aux?.kind === "geo" && q.aux.file && (
+          <div class="lesson-inter">
+            <h4>辅助线分步图</h4>
+            <GeoSteps svg={svgOf(q.aux.file)} steps={q.aux.steps as any} />
+            <p class="lesson-note">按“下一步 / 全部显示”逐步看辅助线；每一步都先问“为什么想到连这条线”。</p>
+          </div>
+        )}
+      </article>
+    ))}
+  </section>
+
+  <section class="lesson-sec">
+    <h2>两种方法对照</h2>
+    <div class="lesson-table-wrap">
+      <table class="lesson-table">
+        <thead><tr><th>题目</th><th>建系法</th><th>传统几何法</th><th>课堂建议</th></tr></thead>
+        <tbody>
+          <tr><td><b>P63·1</b></td><td><b>推荐。</b>设坐标后只需比较“横纵位移”，4 条候选边逐个列方程，不易漏 AC、DB。</td><td><b>可行。</b>先按“竖直距离等于高”确定顶点对，再逐条令水平位移相等并加范围。</td><td>先画图找候选边，再用建系法落笔。</td></tr>
+          <tr><td><b>P63·2</b></td><td><b>可行。</b>AP=t，EQ=|7−2t|，解绝对值方程即可。</td><td><b>推荐。</b>一组对边平行且相等（AP∥EQ 且 AP=EQ），更贴近判定定理。</td><td>两法都讲；强调 EQ 的绝对值。</td></tr>
+          <tr><td><b>P64·1</b></td><td><b>可行但绕。</b>建系后仍要先证 AE=DF=5，否则不知道从哪里设。</td><td><b>推荐。</b>角平分线 + 平行线 → 等腰三角形，AE=DF=AB=5，再看 E、F 顺序。</td><td>先证等腰，再用线段和差列 AD=12 或 8。</td></tr>
+          <tr><td><b>P64·2</b></td><td><b>可行。</b>设 a、b 后用两条绝对值统一处理位置，最稳。</td><td><b>推荐。</b>先由概率得 BE=CF=b，再按 b≤a、b&gt;a 分成两组图。</td><td>强调“直线 BC”不是“线段 BC”。</td></tr>
+          <tr><td><b>P18·9</b></td><td><b>推荐。</b>设 a 后建系，平方消元直接得到 OP²=26+2ah，再用二次式求面积最大值。</td><td><b>可行。</b>作垂足用面积 S=½·2a·h=ah，同样推出 OP²=26+2S。</td><td>两法本质相同，重点让学生理解 S 的上界。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>板书与提问</h2>
+    <div class="lesson-grid">
+      <div>
+        <h3>左侧：动点题通用流程</h3>
+        <p>设 t → 写线段（含范围）→ 找平行或相等 → 分类 → 检验舍去。</p>
+        <p>P63·1：t∈[0,22/3]；P63·2：t∈[0,6]。</p>
+      </div>
+      <div>
+        <h3>中间：角平分线 → 等腰</h3>
+        <p>BE 平分∠ABC，AD∥BC ⇒ ∠ABE=∠AEB ⇒ AB=AE。同理 CD=DF。</p>
+        <p>设 a=AD，b=AB：|a−b|=1，|a−2b|=3。</p>
+      </div>
+      <div>
+        <h3>右侧：最值</h3>
+        <p>OP²=26+2S，S≤12 ⇒ OP²≤50 ⇒ OP≤5√2。</p>
+        <p>等号条件：a²=13，P 在正方形外，取得到。</p>
+      </div>
+    </div>
+    <h4>关键提问</h4>
+    <ol class="lesson-questions">
+      <li>“PQ 是平行四边形的一条边”时，另一条边可能是哪两个顶点？为什么 AC、DB 也要检查？</li>
+      <li>Q 走到 E 的左边以后，EQ 还能写成 7−2t 吗？</li>
+      <li>题目写“交直线 BC”，和“交线段 BC”有什么区别？</li>
+      <li>面积最大的时候，P 一定在正方形外吗？如何验证等号能取到？</li>
+      <li>哪种方法更容易检查漏解？你下次遇到同类题准备选哪种？</li>
+    </ol>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>易错点与教师应对</h2>
+    <ul class="lesson-refs">
+      <li><b>P63·1 只考虑 AB、DC</b>：漏掉对角线 AC、DB。应对：先列出“竖直距离等于高”的所有顶点对，再逐条验证；AC 对应 t=0 退化、DB 对应 t=19/2 越界，也要写出来再舍去。</li>
+      <li><b>P63·1 不写停止条件</b>：保留 t=19/2。应对：读题第一行就先写“当 P 到 D 或 Q 到 B 时停止”，再写 t 的范围。</li>
+      <li><b>P63·2 不加绝对值</b>：只解 t=7−2t 得 7/3，漏掉另一种位置。应对：先写 EQ=|7−2t|，再解方程并检验范围。</li>
+      <li><b>P64·1 只写 AD=12</b>：漏掉 AD=8。应对：用“E 在 F 左边 / F 在 E 左边”两张小图；AD=10 时 E、F 重合，要排除。</li>
+      <li><b>P64·2 只在 BC 上找 E、F</b>：漏掉周长 6。应对：明确“直线 BC”可以向两端延长，画出 F—B—C—E 的图。</li>
+      <li><b>P18·9 不会消元或把 √50 留着不化简</b>：设 CD=2a 后，先写 PD²、PC² 相减得 d=−5/a，再写 OP²=26+2ah；最后 √50=5√2。</li>
+    </ul>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>当堂检测</h2>
+    <ol class="lesson-questions">
+      <li><b>P63·1 变式</b>：AD=12，BC=20，P 从 A 出发 1/s，Q 从 C 出发 3/s，PQ 为一边，求 t。<span class="lesson-ans">答案：t=3 或 5（t=8 越界）。</span></li>
+      <li><b>P63·2 变式</b>：AD=8，BC=14，EC=9，P 1/s、Q 2/s，A、P、Q、E 构成平行四边形，求 t。<span class="lesson-ans">答案：t=3（t=9 越界）。</span></li>
+      <li><b>P64·2 变式</b>：∠BAD、∠ADC 的角平分线交直线 BC 于 E、F，CE=2，EF=6，求平行四边形 ABCD 的周长。<span class="lesson-ans">答案：36 或 12。</span></li>
+      <li><b>P18·9 变式</b>：O 是正方形 ABCD 中心，P 在正方形外，PD=3，PC=5，求 OP 的最大值。<span class="lesson-ans">答案：4√2。</span></li>
+    </ol>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>课后作业</h2>
+    <ol class="lesson-questions">
+      <li>订正本周 5 题：每题把“分类依据”和“检验舍去”各写成一句话；P63·1 补写 AC、DB 两个候选为什么舍去。</li>
+      <li>完成两道变式：P63·1（AD=12、BC=20）与 P64·2（CE=2、EF=6）。</li>
+      <li>把错题按“动点 / 角平分线 / 最值”三类抄到错题本，下节课带来。</li>
+    </ol>
+  </section>
+
+  <section class="lesson-sec">
+    <h2>家长反馈与风险</h2>
+    <div class="lesson-grid">
+      <div>
+        <h3>给家长的反馈</h3>
+        <p>本节是作业讲评课，重点不是把五道题做完，而是看孩子能不能自己说出“为什么要分情况”和“为什么要检验”。五题答案全对不代表掌握，能讲清分类依据才算过关。</p>
+      </div>
+      <div>
+        <h3>风险与调整</h3>
+        <p>五题容量较大。若前面 P63 动点耗时多，典中点可只讲思路和面积最大一步，留作课后；若学生对根式化简不熟，允许先保留 √50，再在课堂上练到 5√2。</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  .lesson { max-width: 900px; margin: 26px auto 80px; padding: 0 20px; }
+  .lesson-head { padding-bottom: 18px; border-bottom: 2px solid var(--rule); margin-bottom: 26px; }
+  .lesson-kicker { margin: 0 0 8px; color: var(--accent); font-size: .78rem; letter-spacing: .08em; font-weight: 600; }
+  .lesson-head h1 { margin: 0 0 10px; font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.25; }
+  .lesson-meta { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.7; }
+  .lesson-sec { margin-bottom: 34px; }
+  .lesson-sec h2 { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-size: 1.28rem; }
+  .lesson-sec h3 { margin: 20px 0 8px; font-size: 1.06rem; color: var(--accent); }
+  .lesson-sec h4 { margin: 18px 0 8px; font-size: .98rem; }
+  .lesson-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .lesson-grid > div { padding: 12px 14px; border: 1px solid var(--line); background: #fbf8f1; }
+  .lesson-grid h3 { margin: 0 0 6px; font-size: .95rem; color: var(--ink); }
+  .lesson-grid p { margin: 0; font-size: .88rem; line-height: 1.72; color: #4d463d; }
+  .lesson-refs { margin: 0; padding-left: 20px; line-height: 1.75; font-size: .9rem; color: #4d463d; }
+  .lesson-stem { padding: 10px 14px; border-left: 3px solid var(--accent); background: #f7f2e9; line-height: 1.8; }
+  .lesson-toc { margin: 10px 0 6px; padding-left: 20px; line-height: 1.8; }
+  .lesson-toc li { margin-bottom: 6px; }
+  .lesson-toc a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .lesson-toc span { display: block; color: var(--muted); font-size: .82rem; }
+  .lesson-inline-link { color: var(--accent); }
+  .lesson-figure { margin: 18px auto 8px; padding: 12px; max-width: 520px; border: 1px solid var(--line); background: #fff; }
+  .lesson-figure :global(svg) { display: block; width: 100%; height: auto; }
+  .lesson-note { color: var(--muted); font-size: .84rem; line-height: 1.7; }
+  .lesson-tip { padding: 8px 12px; border-left: 3px solid var(--accent); background: #f7f2e9; font-size: .9rem; }
+  .lesson-timeline { list-style: none; padding: 0; counter-reset: t; margin: 0; }
+  .lesson-timeline li { position: relative; padding: 8px 0 8px 18px; border-bottom: 1px dashed var(--line); }
+  .lesson-timeline li::before { counter-increment: t; content: counter(t); position: absolute; left: 0; top: 10px; color: var(--accent); font-size: .72rem; }
+  .lesson-timeline span { display: block; margin-top: 3px; color: #5c554a; font-size: .88rem; line-height: 1.65; }
+  .lesson-q { margin: 26px 0 34px; padding: 18px 18px 6px; border: 1px solid var(--line); background: #fffefb; }
+  .lesson-q h3 { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-size: 1.12rem; }
+  .lesson-q h4 { margin: 16px 0 8px; font-size: .96rem; color: var(--accent); }
+  .lesson-answer { margin: 4px 0 10px; font-size: .95rem; }
+  .lesson-answer b { color: var(--accent); }
+  .lesson-idea, .lesson-steps, .lesson-mlines, .lesson-questions { margin: 0; padding-left: 20px; line-height: 1.75; font-size: .9rem; color: #443d35; }
+  .lesson-idea li, .lesson-steps li, .lesson-mlines li, .lesson-questions li { margin-bottom: 5px; }
+  .lesson-details { margin: 10px 0; padding: 8px 12px; border: 1px dashed var(--line); background: #fbf8f1; }
+  .lesson-details summary { cursor: pointer; color: var(--accent); font-size: .88rem; font-weight: 600; }
+  .lesson-details .lesson-steps { margin-top: 8px; }
+  .lesson-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .lesson-method { padding: 12px 14px; border: 1px solid var(--line); background: #fbf8f1; }
+  .lesson-method h5 { margin: 0 0 6px; font-size: .92rem; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lesson-mtag { padding: 2px 7px; border-radius: 3px; background: #f1e4d6; color: #8b5a3d; font-size: .72rem; font-weight: 500; }
+  .lesson-method .lesson-refs { font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
+  .lesson-method .lesson-mlines { font-size: .85rem; }
+  .lesson-inter { margin: 16px 0 8px; padding: 12px 14px; border: 1px solid var(--line); background: #fcfaf4; }
+  .lesson-inter > :global(.geo), .lesson-inter > :global(.dyn) { margin-top: 8px; }
+  .lesson-ans { color: var(--muted); font-size: .82rem; margin-left: 4px; }
+  .lesson-table-wrap { overflow-x: auto; margin: 12px 0; }
+  .lesson-table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: .86rem; line-height: 1.65; }
+  .lesson-table th, .lesson-table td { padding: 9px 10px; border: 1px solid var(--line); vertical-align: top; text-align: left; }
+  .lesson-table th { background: #f7f2e9; font-weight: 600; color: var(--accent); }
+  @media (max-width: 720px) {
+    .lesson { padding: 0 14px; margin-top: 16px; }
+    .lesson-grid, .lesson-methods { grid-template-columns: 1fr; }
+    .lesson-head h1 { font-size: 1.65rem; }
+    .lesson-sec p, .lesson-sec li { font-size: .93rem; }
+    .lesson-table { min-width: 660px; }
+  }
+</style>

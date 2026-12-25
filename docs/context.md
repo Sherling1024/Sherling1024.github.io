@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-24。站点当前版本：**v3.18.bug-fixed.3**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-25。站点当前版本：**v3.19**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -21,7 +21,7 @@
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`） |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
-| `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12 与 12-19 两课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互） |
+| `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12、12-19、12-26 三课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互；12-26 新增 5 题作业讲评、动点演示与辅助线分步图） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
 | `/trips/` | `src/pages/trips.astro` | 旅行：默认地图、时间线两词切换；城市 gallery + 图片上传（返回地图旁）；时间线 2027 上方也有「上传图片」（左侧）；从任一一侧上传后最新图成为封面，并同步时间线卡片、地图城市头像与城市相册；照片大图支持沉浸式全屏预览与隐藏交互；顶部无标题，底部纯文字词切换 |
 | `/writings/` | `src/pages/writings/index.astro`、`[slug].astro` | 文章列表与详情（Markdown 渲染、代码卡、`[[term]]` 词条链接） |
@@ -48,7 +48,7 @@
 - `src/data/trip-originals.json` — 旅行照片原图映射（键为 WebP 路径，值为 `{src, size}` 原图相对路径与字节数）；对应原图在 `public/trips/originals/`，由「小米互传」批次中 23 张按时间戳匹配的旅行照复制而来。v2.35 起其中 4 张原图做过人物处理（0917 佛山竖屏裁掉上方人物；0422/0502/0629 只模糊人脸），1013/1019/1207 已恢复原图（WebP 与原图同步恢复）；对应 WebP 封面按需同步，`size` 为当前文件字节数。
 - `src/data/now.json`、`src/data/media.json`、`src/data/glossary.json`（词条，含 `rm`）、`src/data/version.json`（页面显示版本）。
 - `src/data/china-map.json`（34 省界）、`china-cities.json`（城市中心）、`cities.json`、`city-bounds.json`（18 旅行城市 + 省会/首府特殊轮廓 `capitalProv`）、`public/city-bounds-all.json`（370 个地级行政区界线，仅 k≥2.2 时懒加载）。
-- `src/data/tutoring/2026-12-12.json`、`2026-12-19.json`、`tutoring-now.json` — 家教课次/题目/动效配置（后者含 9 题与每题 `methods` 一题多解）。
+- `src/data/tutoring/2026-12-12.json`、`2026-12-19.json`、`2026-12-26.json`、`tutoring-now.json` — 家教课次/题目/动效配置（12-19 含 9 题、12-26 含 5 题，每题含 `methods` 一题多解）。
 - `src/components/tutoring/` — `AuxFigure.astro`（辅助线分步）、`DynFigure.astro`（动点滑块）、`GeoSteps.astro`（通用几何分步 SVG）、`QuestionCard.astro`、`TeachFigure.astro`、`TutoringBody.astro`。
 - `src/components/ContactLinks.astro` — 关于页联系方式图标（QQ/B 站/GitHub）。
 - `src/components/TokenGate.astro` — 全站 token 未设置引导：`window.SherlingAuth`（`token` / `needToken` / `goSettings` / `showToast`），拦截 `a[data-needs-token]`，顶部 toast + 1 秒后跳 `/settings/?next=...#token`。
@@ -122,9 +122,10 @@
 - 8 节课数据在 `src/data/tutoring/2026-12-12.json`，含目标/课堂/作业/提示词/课次。`src/pages/plan/foshan-tutoring.astro` 渲染。
 - 题目动效：
   - `AuxFigure`：辅助线分步（p58-2、p58-4、p59-2、p59-3、p18-7、p18-10）；每一步高亮对应线段/角/直角记号，文字+「为什么」；`data-kind` 定义步骤；修复过 `reset` 后「为什么」显示默认提示的残留（已清空）。当前辅助线按钮为纯文字/步骤行。
-  - `DynFigure`：动点滑块（p18-7、p18-10）；数值与提示独立一行避免布局抖动；按钮/播放/重来已改纯文字。
+  - `DynFigure`：动点滑块（p18-7、p18-10、p63-1、p63-2）；数值与提示独立一行避免布局抖动；按钮/播放/重来已改纯文字；P63-1 提示 t=4 / 11/2，P63-2 提示 t=7/3。
   - `TeachFigure` / 备课提示词 / 教学手记（localStorage）等仍在。
-- `plan/foshan-tutoring/preview.astro` 是之前测试动效时保留的「交互测试页（未上线）」页面，里面有横幅；如后续要上线/删除，需向站主确认。
+- `plan/foshan-tutoring/preview.astro` 是保留的交互预览页（含 12-19 与 12-26 的题目、一题多解与动效，横幅提示 12-26 新增 5 题）；删/并前仍需向站主确认。
+- 2026-12-26 教案在 `plan/foshan-tutoring/lesson-1226/`，组件 `src/components/tutoring/LessonPlan1226.astro`；12-19 教案在 `lesson-1219/`。
 - 相关文件：`src/pages/plan/foshan-tutoring.astro`、`preview.astro`、`src/components/tutoring/*`、`src/data/tutoring-now.json`。
 
 ## 8. 性能方案（已实现 A+E；未做的备选）
@@ -188,7 +189,8 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.18.bug-fixed.3（本次发布）：首页「计划」「最近写的」粗下划线取消 Canvas 动态量测，改纯 CSS 微调（左缩进 0.02em、宽度 `calc(100% - 0.215em)`，剔除末尾字距与字形留白），左右与文字齐平；去掉内联量测脚本。
+- v3.19（本次发布）：新增 2026-12-26 家教作业讲评教案 `/plan/foshan-tutoring/lesson-1226/`（5 题：P63·1–2、P64·1–2、典中点 P18·9），含 120 分钟时间表、每题建系法/传统几何法教程、方法对照、板书提问、易错点、当堂检测、课后作业、家长反馈；`DynFigure` 新增 P63 动点演示，P64 与典中点配辅助线分步；交互预览与 `TutoringBody` 课次列表同步加入 12-26。
+- v3.18.bug-fixed.3（已发布）：首页「计划」「最近写的」粗下划线取消 Canvas 动态量测，改纯 CSS 微调（左缩进 0.02em、宽度 `calc(100% - 0.215em)`，剔除末尾字距与字形留白），左右与文字齐平；去掉内联量测脚本。
 - v3.18.bug-fixed.2（已发布）：首页「计划」「最近写的」红色粗下划线按字形实际墨迹范围绘制（Canvas 量测 `actualBoundingBoxLeft/Right`，写入 `--ul-left`/`--ul-width`），剔除末尾字距，左右与文字平齐不外溢；3px 厚、紧贴文字下方与点击进入全部列表不变。
 - v3.18.bug-fixed.1（已发布）：首页「计划」「最近写的」红色粗下划线改为紧贴文字基线下方绘制（文字下划线，3px，offset 2px），长度与文字等宽，点击进入全部列表交互不变。
 - v3.18.bug-fixed（已发布）：首页每条内容的细『纵』线拆分为独立短线段，与文字等高且上方不留空；栏目标题红色粗下划线只划在文字下方（不再横穿整列），点击下划线进入全部列表。

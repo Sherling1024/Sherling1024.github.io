@@ -1,0 +1,18 @@
+---
+import Editorial from "../../../themes/Editorial.astro";
+import { site } from "../../../data/content";
+import LessonPlan1226 from "../../../components/tutoring/LessonPlan1226.astro";
+---
+
+<Editorial
+  title={`教案 · 作业讲评：平行四边形与动点最值 | ${site.title}`}
+  description="2026-12-26 佛山家教教案：重难点必刷 P63 第1、2题、P64 第1、2题，典中点 P18 第9题；含建系法与传统几何法对照、辅助线分步图与动点演示。"
+  kind="custom"
+  wide
+  active="plan"
+>
+  <p style="margin:18px 0 0;padding:8px 12px;border:1px solid var(--line);background:#f6f1e6;font-size:.82rem;color:#6b6357;border-radius:4px;">
+    交互预览教案 · 2026-12-26 · <a href="/plan/foshan-tutoring/preview/" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;">返回题目预览</a> · <a href="/plan/foshan-tutoring/lesson-1219/" style="color:var(--accent);text-decoration:underline;text-underline-offset:3px;margin-left:6px;">上一课教案（12-19）</a>
+  </p>
+  <LessonPlan1226 />
+</Editorial>
