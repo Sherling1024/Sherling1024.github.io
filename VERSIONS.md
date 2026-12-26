@@ -15,6 +15,11 @@
 
 ## 历史
 
+### v3.20.bug-fixed — 2026-12-26 · 隐藏统计入口
+
+- 移除全站页脚「统计」入口，普通访客无法从页面发现统计后台；统计页 `/stats/` 仍可通过直链访问。
+- `/stats/` 页面加 `noindex,nofollow`，避免被搜索引擎收录。
+
 ### v3.20 — 2026-12-26 · 网站访问统计（UV / PV）
 
 - 复用 `cloudflare-images` Pages Function + Cloudflare D1（`sherling-analytics`）统计主站访问：`POST /api/hit` 记录页面打开，按自然日（Asia/Shanghai）与 IP+UA 每日哈希计算 UV，不保存原始 IP/UA；后台/设置/写文章页不计入。

@@ -9,9 +9,10 @@ interface Props {
   post?: Post;
   base?: string;
   heading?: string;
+  noindex?: boolean;
 }
 
-const { kind, post, base = "", heading, wide = false, compact = false, flush = false, bodyClass = "", proseClass = "" } = Astro.props;
+const { kind, post, base = "", heading, wide = false, compact = false, flush = false, bodyClass = "", proseClass = "", noindex = false } = Astro.props;
 const sorted = [...posts].sort((a, b) => (a.date < b.date ? 1 : -1));
 const navItems = [
   { href: `${base}/`, label: "首页" },
@@ -49,6 +50,7 @@ const pageTitle =
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
+    {noindex && <meta name="robots" content="noindex,nofollow" />}
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta property="og:site_name" content={site.name} />
@@ -191,7 +193,7 @@ const pageTitle =
           
         </span>
         <span class="themes">
-          <a href="/thoughts/">随想</a> · <a href="/list/">清单</a> · <a href="/projects/">项目</a> · <a href="/notes/">笔记</a> · <a href="/rss.xml">RSS</a> · <a href="/stats/" data-needs-token="1">统计</a> · <a href="/settings/">设置</a>
+          <a href="/thoughts/">随想</a> · <a href="/list/">清单</a> · <a href="/projects/">项目</a> · <a href="/notes/">笔记</a> · <a href="/rss.xml">RSS</a> · <a href="/settings/">设置</a>
         </span>
       </footer>
     </div>
