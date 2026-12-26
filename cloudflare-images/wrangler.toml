@@ -5,3 +5,8 @@ pages_build_output_dir = "public"
 [[r2_buckets]]
 binding = "IMAGES"
 bucket_name = "sherling-website"
+
+[[d1_databases]]
+binding = "ANALYTICS"
+database_name = "sherling-analytics"
+database_id = "e825cbe1-7be2-433f-9777-be4a77439fe5"

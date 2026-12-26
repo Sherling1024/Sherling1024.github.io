@@ -1,0 +1,205 @@
+---
+import Editorial from "../themes/Editorial.astro";
+import { site } from "../data/content";
+const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.pages.dev";
+---
+
+<Editorial title={`访问统计 | ${site.title}`} description="网站访问统计：今日与近期的页面浏览量与独立访客。" kind="custom" wide>
+
+  <section class="stats-page">
+    <h1 class="page-h">访问统计</h1>
+    <p class="stats-lede">自然日 UV / PV。站主已在浏览器设置 GitHub Token 的访问不计入；后台、设置与写文章页不计入。</p>
+
+    <div id="stats-gate" class="stats-gate" hidden>
+      <p>需要 GitHub Token 才能查看访问统计。</p>
+      <p><a href="/settings/?next=%2Fstats%2F#token">去设置填 Token →</a></p>
+    </div>
+
+    <div id="stats-body" hidden>
+      <div class="stats-cards">
+        <div class="stat-card">
+          <span>今日 PV</span>
+          <strong id="stat-today-pv">—</strong>
+          <small id="stat-today-date">&nbsp;</small>
+        </div>
+        <div class="stat-card">
+          <span>今日 UV</span>
+          <strong id="stat-today-uv">—</strong>
+          <small>当日独立访客</small>
+        </div>
+        <div class="stat-card">
+          <span>近 <span id="stat-label-days">7</span> 天 PV</span>
+          <strong id="stat-period-pv">—</strong>
+          <small>页面打开次数</small>
+        </div>
+        <div class="stat-card">
+          <span>近 <span id="stat-label-days-uv">7</span> 天日均 UV</span>
+          <strong id="stat-period-uv">—</strong>
+          <small>每日 UV 平均</small>
+        </div>
+      </div>
+
+      <div class="stats-controls">
+        <span>查看：</span>
+        <button type="button" data-days="7" class="on">近 7 天</button>
+        <button type="button" data-days="14">近 14 天</button>
+        <button type="button" data-days="30">近 30 天</button>
+        <button type="button" id="stats-refresh">刷新</button>
+        <span class="stats-updated" id="stats-updated"></span>
+      </div>
+
+      <section class="stats-panel">
+        <h2>每日访问</h2>
+        <div class="stats-table-wrap">
+          <table class="stats-table">
+            <thead><tr><th>日期</th><th>PV</th><th>UV</th></tr></thead>
+            <tbody id="stats-days"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="stats-panel">
+        <h2>热门页面（期间 PV）</h2>
+        <div id="stats-pages" class="stats-pages"></div>
+      </section>
+
+      <p class="stats-note">
+        口径：PV = 页面打开次数；UV = 当天按 IP + 浏览器 UA 哈希后的独立访客数（每天重新哈希，不保存原始 IP/UA）。
+        广告拦截、无 JS、请求失败时会漏计。数据存于 Cloudflare D1，仅站主凭 GitHub Token 查看。
+      </p>
+    </div>
+  </section>
+
+  <script define:vars={{ BASE }}>
+    (() => {
+      const gate = document.getElementById("stats-gate");
+      const body = document.getElementById("stats-body");
+      const token = (localStorage.getItem("sherling_gh_token") || "").trim();
+      let currentDays = 7;
+
+      if (!token) {
+        if (window.SherlingAuth) window.SherlingAuth.needToken();
+        else if (gate) gate.hidden = false;
+        return;
+      }
+
+      const $ = (id) => document.getElementById(id);
+      const fmtDate = (d) => d.slice(5);
+
+      function render(data) {
+        $("stat-today-pv").textContent = data.today.pv;
+        $("stat-today-uv").textContent = data.today.uv;
+        $("stat-today-date").textContent = data.today.date;
+        $("stat-period-pv").textContent = data.period.pv;
+        $("stat-period-uv").textContent = (data.period.uvSum / Math.max(1, data.period.days)).toFixed(1);
+        $("stat-label-days").textContent = data.period.days;
+        $("stat-label-days-uv").textContent = data.period.days;
+
+        const tbody = $("stats-days");
+        tbody.textContent = "";
+        for (const row of data.days.slice().reverse()) {
+          const tr = document.createElement("tr");
+          for (const val of [row.date, row.pv, row.uv]) {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+
+        const pages = $("stats-pages");
+        pages.textContent = "";
+        if (!data.pages.length) {
+          const p = document.createElement("p");
+          p.className = "stats-empty";
+          p.textContent = "还没有访问记录。";
+          pages.appendChild(p);
+        } else {
+          for (const p of data.pages) {
+            const row = document.createElement("div");
+            row.className = "stats-page-row";
+            const name = document.createElement("span");
+            name.className = "stats-path";
+            name.textContent = p.path;
+            const num = document.createElement("span");
+            num.className = "stats-num";
+            num.textContent = String(p.pv);
+            row.append(name, num);
+            pages.appendChild(row);
+          }
+        }
+        $("stats-updated").textContent = "更新于 " + new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      }
+
+      async function load(days) {
+        currentDays = days;
+        $("stats-updated").textContent = "加载中…";
+        try {
+          const res = await fetch(BASE + "/api/stats?days=" + days, {
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store",
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (res.status === 401) {
+              gate.hidden = false;
+              body.hidden = true;
+              gate.innerHTML = '<p>GitHub Token 无效或没有权限。</p><p><a href="/settings/?next=%2Fstats%2F#token">去设置更新 Token →</a></p>';
+            }
+            throw new Error(data.error || "读取失败（" + res.status + "）");
+          }
+          body.hidden = false;
+          gate.hidden = true;
+          render(data);
+        } catch (err) {
+          if (body.hidden) gate.hidden = false;
+          $("stats-updated").textContent = "读取失败：" + (err && err.message ? err.message : "网络错误");
+        }
+      }
+
+      document.querySelectorAll(".stats-controls button[data-days]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".stats-controls button[data-days]").forEach((b) => b.classList.remove("on"));
+          btn.classList.add("on");
+          load(Number(btn.dataset.days));
+        });
+      });
+      $("stats-refresh").addEventListener("click", () => load(currentDays));
+      load(currentDays);
+    })();
+  </script>
+
+  <style>
+    .stats-page { max-width: 880px; margin: 0 auto; }
+    .stats-lede { color: var(--muted); margin: 8px 0 22px; font-size: .92rem; line-height: 1.7; }
+    .stats-gate { border: 1px solid var(--line); border-left: 2px solid var(--accent); padding: 14px 16px; background: #f6f1e6; }
+    .stats-gate a { color: var(--accent); }
+    .stats-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .stat-card { border: 1px solid var(--line); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .stat-card span { font-size: .82rem; color: var(--muted); }
+    .stat-card strong { font-size: 1.9rem; font-weight: 500; line-height: 1.05; letter-spacing: -.01em; }
+    .stat-card small { font-size: .76rem; color: var(--muted); }
+    .stats-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 14px; font-size: .85rem; }
+    .stats-controls button { border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 4px 10px; border-radius: 3px; cursor: pointer; font: inherit; }
+    .stats-controls button.on { border-color: var(--accent); color: var(--accent); }
+    .stats-updated { color: var(--muted); margin-left: auto; font-size: .78rem; }
+    .stats-panel { margin: 20px 0 26px; }
+    .stats-panel h2 { font-size: 1rem; font-weight: 500; margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--accent); }
+    .stats-table-wrap { overflow-x: auto; border-top: 1px solid var(--rule); }
+    .stats-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    .stats-table th, .stats-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+    .stats-table th { color: var(--muted); font-weight: 400; font-size: .78rem; }
+    .stats-table td:nth-child(2), .stats-table td:nth-child(3), .stats-table th:nth-child(2), .stats-table th:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+    .stats-pages { border-top: 1px solid var(--rule); }
+    .stats-page-row { display: flex; justify-content: space-between; gap: 14px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: .88rem; }
+    .stats-path { overflow-wrap: anywhere; }
+    .stats-num { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stats-empty { color: var(--muted); font-size: .88rem; padding: 10px 0; }
+    .stats-note { color: var(--muted); font-size: .78rem; line-height: 1.75; margin-top: 26px; }
+    @media (max-width: 720px) {
+      .stats-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-card strong { font-size: 1.55rem; }
+      .stats-updated { width: 100%; margin-left: 0; }
+    }
+  </style>
+</Editorial>

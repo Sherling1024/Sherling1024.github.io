@@ -15,6 +15,12 @@
 
 ## 历史
 
+### v3.20 — 2026-12-26 · 网站访问统计（UV / PV）
+
+- 复用 `cloudflare-images` Pages Function + Cloudflare D1（`sherling-analytics`）统计主站访问：`POST /api/hit` 记录页面打开，按自然日（Asia/Shanghai）与 IP+UA 每日哈希计算 UV，不保存原始 IP/UA；后台/设置/写文章页不计入。
+- 主站全站布局 `Editorial.astro` 的 `<head>` 加载 `SiteAnalytics.astro`；已设置 GitHub Token 的浏览器（站主本机）自动跳过上报。
+- 新增 `/stats/` 后台页（需要 GitHub Token，API 校验主站仓库 push 权限）：今日 PV/UV、近 7/14/30 天 PV、日均 UV、每日明细、热门页面 PV；首页页脚增加「统计」入口（无 Token 自动提示并跳设置页）。
+
 ### v3.19 — 2026-12-25 · 12-26 家教作业讲评教案与动效
 
 - 新增 `/plan/foshan-tutoring/lesson-1226/`：2026-12-26 作业讲评教案（重难点必刷 P63 第 1、2 题，P64 第 1、2 题；典中点 P18 第 9 题），含 120 分钟课堂时间表、逐题两种方法可行性与教程、方法对照、板书提问、易错点、当堂检测、课后作业、家长反馈。

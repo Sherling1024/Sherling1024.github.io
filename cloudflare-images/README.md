@@ -11,6 +11,14 @@
 - Function 支持 GET/HEAD，文件名白名单校验，返回 Content-Length、ETag、Cache-Control（1 小时）
 - `POST /upload`：`Authorization: Bearer <GitHub token>` + `X-File-Name: <安全文件名>`，token 需对主站仓库有 push 权限；文件 ≤50MB，写入 R2 `originals/<安全文件名>`，返回 `{ok,name,size}`。CORS 只允许 GitHub Pages 主站与本地/局域网预览来源。
 
+## 访问统计（v3.20 起）
+
+- D1 数据库 `sherling-analytics`（binding `ANALYTICS`，schema 见 `schema.sql`）。
+- `POST /api/hit`：主站页面打开上报（`{ path }`，text/plain JSON；自然日 Asia/Shanghai；只存每日哈希访客标识，不存原始 IP/UA；`/stats`、`/settings`、`/write` 不计入）。
+- `GET /api/stats?days=7`：需要 `Authorization: Bearer <GitHub token>`（主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面。
+- 首次部署 D1：`npx wrangler d1 execute sherling-analytics --remote --file=schema.sql`；设置哈希盐：`wrangler pages secret put HIT_SALT --project-name sherling-images`。
+- 图片站部署会同时发布 Functions，改了 `/api/*` 后也需要 `npm run deploy`。
+
 ## 更新图片
 
 在 `cloudflare-images` 目录：
