@@ -1,7 +1,7 @@
 ---
 const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.pages.dev";
 ---
-<script define:vars={{ BASE }}>
+<script define:vars={{ BASE }} data-astro-rerun>
   (() => {
     try {
       // 只在线上主站统计；本地预览、局域网/Tailscale 测试与自动化浏览器不计入

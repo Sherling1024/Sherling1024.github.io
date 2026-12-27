@@ -1,6 +1,20 @@
 ---
 import Editorial from "../../themes/Editorial.astro";
 import { site } from "../../data/content";
+import nearlinkLibRaw from "../../lib/nearlink-weekly.js?raw";
+
+// ClientRouter 重跑的脚本只能是经典脚本，不能带静态 import；
+// 这里把共用 ESM 库转成经典全局（保留 src/lib/nearlink-weekly.js 作为唯一源码）。
+const nearlinkLibClassic = `(() => {
+${nearlinkLibRaw
+  .replace(/^export\s+(?=(?:const|let|var|async function|function|class)\b)/gm, "")
+  .replace(/^export\s*\{[^}]*\};?\s*$/gm, "")}
+window.SherlingNearlink = {
+  PBKDF2_ITERATIONS, MAX_ATTACHMENT_BYTES, randomBytes, toBase64, fromBase64,
+  deriveKey, sealState, openEnvelope, sealAttachment, openAttachment,
+  normalizeState, mergeStates, dateKey, weekKey, isWeekExpired, formatMeetingDate, blankEntry
+};
+})();`;
 ---
 
 <Editorial
@@ -358,8 +372,11 @@ import { site } from "../../data/content";
     }
   </style>
 
-  <script>
-    import {
+  <script is:inline data-astro-rerun set:html={nearlinkLibClassic}></script>
+
+  <script is:inline data-astro-rerun>
+    (() => {
+    const {
       PBKDF2_ITERATIONS,
       MAX_ATTACHMENT_BYTES,
       deriveKey,
@@ -376,7 +393,7 @@ import { site } from "../../data/content";
       randomBytes,
       toBase64,
       fromBase64,
-    } from "../../lib/nearlink-weekly.js";
+    } = window.SherlingNearlink;
 
     const TOKEN_KEY = "sherling_gh_token";
     const LOCAL_KEY = "sherling-plan-nearlink-weekly-v1";
@@ -880,7 +897,13 @@ import { site } from "../../data/content";
       }
     }
 
+    const alive = () => {
+      const app = $("app");
+      return !!(app && app.isConnected);
+    };
+
     function showGate(title, text) {
+      if (!alive()) return;
       state.ready = false;
       $("app").hidden = true;
       $("gate").hidden = false;
@@ -895,6 +918,7 @@ import { site } from "../../data/content";
     }
 
     function showMigrate(remote, local) {
+      if (!alive()) return;
       state.pendingRemote = remote;
       state.pendingLocal = local;
       $("migrate").hidden = false;
@@ -903,6 +927,7 @@ import { site } from "../../data/content";
     }
 
     function finishUnlock(online) {
+      if (!alive()) return;
       state.ready = true;
       state.online = online;
       state.current = weekKey(new Date());
@@ -1298,7 +1323,9 @@ import { site } from "../../data/content";
         }
         state.token = tok;
         const local = await readLocal(tok);
+        if (!alive()) return;
         const validation = await validateToken(tok);
+        if (!alive()) return;
         if (validation === 401) {
           showGate("token 无效或已过期", "去设置页更新后再回来。");
           if (window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
@@ -1308,6 +1335,7 @@ import { site } from "../../data/content";
         let remote = null;
         if (online) {
           const result = await fetchRemote(tok);
+          if (!alive()) return;
           if (result.status === 404) {
             remote = null;
           } else if (result.status === 200) {
@@ -1332,6 +1360,7 @@ import { site } from "../../data/content";
             result = null;
           }
           if (result) {
+            if (!alive()) return;
             state.key = result.key;
             state.salt = result.salt;
             state.iter = result.iter;
@@ -1422,17 +1451,26 @@ import { site } from "../../data/content";
           saveNewNote();
         }
       });
+      // 软导航离开本页时移除窗口级监听与定时器，避免多次访问后重复触发。
+      const life = new AbortController();
+      window.__sherlingNearlinkLife?.abort();
+      window.__sherlingNearlinkLife = life;
+      document.addEventListener("astro:before-swap", () => {
+        clearTimeout(localTimer);
+        clearTimeout(pushTimer);
+        life.abort();
+      }, { once: true, signal: life.signal });
       window.addEventListener("online", () => {
         if (state.ready && state.dirty && !state.pushing) schedulePush(300);
-      });
+      }, { signal: life.signal });
       window.addEventListener("focus", () => {
         if (state.loading) return;
         const tok = token();
         if (tok !== state.token) boot();
-      });
+      }, { signal: life.signal });
       window.addEventListener("pageshow", (event) => {
         if (event.persisted) boot();
-      });
+      }, { signal: life.signal });
       boot();
     }
 
@@ -1441,5 +1479,6 @@ import { site } from "../../data/content";
     } else {
       init();
     }
+    })();
   </script>
 </Editorial>

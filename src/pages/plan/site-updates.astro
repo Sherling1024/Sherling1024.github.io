@@ -117,7 +117,7 @@ const archived = items.filter((t) => !!t.archivedAt);
   }
 </style>
 
-<script is:inline>
+<script is:inline data-astro-rerun>
   (() => {
     const API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/site-updates.json";
     const KEY = "sherling_gh_token";
@@ -198,6 +198,7 @@ const archived = items.filter((t) => !!t.archivedAt);
       return new DOMParser().parseFromString(await r.text(), "text/html");
     };
     const pollPending = async () => {
+      if (!list || !list.isConnected) { clearTimeout(pollTimer); return; }
       if (!pendingChecks.length) return;
       let doc = null;
       try { doc = await getLiveDoc(); } catch {}

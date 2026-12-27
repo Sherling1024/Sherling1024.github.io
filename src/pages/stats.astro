@@ -76,7 +76,7 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
     </div>
   </section>
 
-  <script define:vars={{ BASE }}>
+  <script define:vars={{ BASE }} data-astro-rerun>
     (() => {
       const gate = document.getElementById("stats-gate");
       const body = document.getElementById("stats-body");

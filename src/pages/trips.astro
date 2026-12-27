@@ -182,14 +182,6 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   <input type="file" id="trip-upload-input" accept="image/*" multiple hidden />
   <input type="file" id="trip-upload-any" multiple hidden />
 
-  <div class="upload-progress" id="upload-progress" hidden role="status" aria-live="polite">
-    <div class="upload-progress-head">
-      <span id="upload-progress-text">上传中…</span>
-      <span id="upload-progress-pct">0%</span>
-    </div>
-    <div class="upload-progress-track"><i id="upload-progress-bar"></i></div>
-  </div>
-
   <div class="photo-modal" id="photo-modal" hidden>
     <form class="photo-modal-card" id="photo-form" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
       <h3 class="photo-modal-title" id="photo-modal-title">补充图片信息</h3>
@@ -209,7 +201,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     </form>
   </div>
 
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     // 图挂了就退化成带城市名的色块，版面不塌
     document.querySelectorAll(".ph img").forEach((img) => {
       img.addEventListener("error", () => {
@@ -220,7 +212,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     });
   </script>
 
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     (() => {
       const tabs = [...document.querySelectorAll(".view-tab")];
       const cards = document.getElementById("trip-cards");
@@ -1439,6 +1431,39 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const upText = document.getElementById("upload-progress-text");
       const upPct = document.getElementById("upload-progress-pct");
       let uploadPct = 0, upHideTimer = 0;
+      // 进度条与上传任务跨页面共享：页内脚本重跑后仍由原闭包继续上传
+      const uploadGlobal = (window.__sherlingUpload = window.__sherlingUpload || { active: 0, waiters: [], recent: [] });
+      if (!Array.isArray(uploadGlobal.waiters)) uploadGlobal.waiters = [];
+      if (!Array.isArray(uploadGlobal.recent)) uploadGlobal.recent = [];
+      const acquireUploadSlot = () => new Promise((resolve) => {
+        if (uploadGlobal.active === 0) { uploadGlobal.active = 1; resolve(); return; }
+        uploadGlobal.waiters.push(() => { uploadGlobal.active = 1; resolve(); });
+      });
+      const releaseUploadSlot = () => {
+        uploadGlobal.active = Math.max(0, uploadGlobal.active - 1);
+        if (uploadGlobal.active === 0) {
+          const next = uploadGlobal.waiters.shift();
+          if (next) next();
+        }
+      };
+      const rememberRecentUpload = (detail) => {
+        if (!detail) return;
+        uploadGlobal.recent = uploadGlobal.recent.filter((x) => !(x && x.city === detail.city && x.tripId === detail.tripId && x.url === detail.url));
+        uploadGlobal.recent.push(detail);
+        if (uploadGlobal.recent.length > 60) uploadGlobal.recent.splice(0, uploadGlobal.recent.length - 60);
+      };
+      function applyUploadedPhoto(detail) {
+        if (!detail || !detail.city || !detail.tripId || !detail.url) return;
+        const c = cityData(detail.city);
+        if (!c) return;
+        const t = c.items.find((x) => x.id === detail.tripId);
+        if (!t) return;
+        const has = Array.isArray(t.photos) && t.photos.includes(detail.url);
+        const saved = has ? t : applyPhotoToData(detail.city, detail.tripId, detail.url);
+        if (saved) updateTimelineCard(saved);
+        ensureAvatar(c);
+        if (cityOpen && selCity === detail.city) openCity(detail.city);
+      }
       const revealProgress = () => {
         clearTimeout(upHideTimer);
         if (upEl && photoModal.hidden) upEl.hidden = false;
@@ -1740,6 +1765,9 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         updateTimelineCard(savedTrip);
         ensureAvatar(cityData(target.city));
         if (cityOpen && selCity === target.city) openCity(target.city);
+        const detail = { city: target.city, tripId: target.tripId, url };
+        rememberRecentUpload(detail);
+        try { window.dispatchEvent(new CustomEvent("sherling:trip-photo", { detail })); } catch {}
         progress(100, "上传完成");
         return { local: target.local, cacheFull, originalError, metaError, hasMeta, meta };
       }
@@ -1836,7 +1864,12 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         (async () => {
           while (uploadQueue.length) {
             const job = uploadQueue.shift();
-            await runUploadJob(job);
+            await acquireUploadSlot();
+            try {
+              await runUploadJob(job);
+            } finally {
+              releaseUploadSlot();
+            }
           }
           uploadWorkerRunning = false;
           uploadJobActive = false;
@@ -1847,7 +1880,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         let usingProgress = false;
         try {
           const prepProgress = (pct, label) => {
-            if (uploadWorkerRunning) return;
+            if (uploadWorkerRunning || uploadGlobal.active > 0) return;
             if (!usingProgress) { progressStart(); usingProgress = true; }
             progressSet(pct, label);
           };
@@ -1866,7 +1899,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             const info = items[0].info;
             let meta = { date: info.date, label: info.label };
             if (!meta.date || !meta.label) {
-              progressHide();
+              if (uploadGlobal.active === 0) progressHide();
               usingProgress = false;
               const filled = await askPhotoMeta(info);
               if (uploadJobActive) revealProgress();
@@ -1875,7 +1908,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             }
             entries = [{ file: items[0].file, meta }];
           } else {
-            progressHide();
+            if (uploadGlobal.active === 0) progressHide();
             usingProgress = false;
             const filled = await askPhotoBatchMeta(items);
             if (uploadJobActive) revealProgress();
@@ -1951,6 +1984,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (!(e.target && e.target.closest && e.target.closest(".dot"))) hideThumb();
       });
       window.addEventListener("resize", () => { if (!map.hidden) apply(); });
+      window.addEventListener("sherling:trip-photo", (ev) => applyUploadedPhoto(ev.detail));
+      for (const detail of uploadGlobal.recent) applyUploadedPhoto(detail);
       for (const c of data) for (const t of c.items) if (localTripPhotos[t.id] && localTripPhotos[t.id].length) updateTimelineCard(t);
       apply();
     })();

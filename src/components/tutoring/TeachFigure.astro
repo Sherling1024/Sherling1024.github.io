@@ -42,7 +42,7 @@ const hasBoth = Boolean(q.aux && q.anim);
   .teach-pane[hidden] { display: none; }
 </style>
 
-<script is:inline>
+<script is:inline data-astro-rerun>
   (() => {
     document.querySelectorAll(".teach").forEach((box) => {
       const tabs = [...box.querySelectorAll(".teach-tab")];

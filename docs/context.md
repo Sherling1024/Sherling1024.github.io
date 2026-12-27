@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-28。站点当前版本：**v3.22**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-28。站点当前版本：**v3.23**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -56,7 +56,8 @@
 - `src/lib/markdown.ts` — 零依赖 Markdown 渲染：支持标题/列表/引用/代码块/粗体/链接；实现了「代码卡」（可有语言标签、行号、深色、复制、下载）与 ```` ```output ```` 折叠「预期输出」，以及 `[[词条]]` 链到 `/glossary/<term>/`。
 - `src/lib/plan-rail.js` — 计划页纵线统一长度的纯逻辑：`resolveRailHeight(heights, current)` 只升不降，取最长计划纵线为标准。
 - `src/lib/nearlink-weekly.js` — 星闪组会周报的 PBKDF2 + AES-GCM 加解密、周日期与状态合并工具（entries 与独立随记 notes，notes 按 id/updatedAt 合并、删除用墓碑；`weekKey` 以周三 23:59:59 为界、`isWeekExpired`、每项 `archivedAt` 与 notes `week`/`archivedAt`），以及附件独立密钥加密（`sealAttachment` / `openAttachment`，上限 50 MB；页面与 Node 测试共用）。
-- `src/themes/Editorial.astro` — 在用主题，含全局内联：token 状态读取、站内链接 hover/focus/touch 预取、Service Worker 注册。
+- `src/themes/Editorial.astro` — 在用主题，含全局内联：token 状态读取、站内链接 hover/focus/touch 预取、Service Worker 注册；v3.23 起挂 `<ClientRouter />`（Astro 软导航）与全站唯一的上传进度条 `#upload-progress`（`transition:persist="upload-progress"`，切页迁移同一节点）。
+- **软导航脚本约定（v3.23 起）**：所有会执行的页面/组件 `<script>` 统一加 `data-astro-rerun`（纯 JSON 的 `<script type="application/json">` 不要加）；带静态 `import` 的脚本在加 `data-astro-rerun` 后会被原样内联成无 `type="module"` 的脚本而报错，必须改成 `is:inline data-astro-rerun` 经典脚本（或像周报页那样用 `?raw` 取库源码并 `set:html` 注入）；重复执行的脚本用 IIFE 包裹，窗口/文档监听用 `AbortController` 在 `astro:before-swap` 时清理，异步回调前检查关键 DOM 是否仍在文档中。当前 27 个可执行脚本已全部加 `data-astro-rerun`。
 - `public/sw.js` — Service Worker（缓存名 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON SWR）。改版后如需强制更新可提升缓存名。
 - `astro.config.mjs` — `site: "https://sherling1024.github.io"`、`trailingSlash: "always"`、`build.format: "directory"`、`inlineStylesheets: "always"`、`vite.server.port: 4321`、`devToolbar.enabled: false`（本地预览不显示遮挡底部按钮的黑色 Astro 工具条）。
 - `deploy/` — `gh.mjs`/`gh.ps1`（GitHub API 封装：commit/ref/tag/untag/runs/pages/workflow 等）、`push-api.mjs`/`push-api.ps1`/`push.ps1`（推送兜底）、`tag-release.ps1`（直连 git，网络不通时会失败）、`check-publish.ps1`、`check-parity.mjs`。
@@ -81,7 +82,7 @@
 - `sherling_sign_preview_v1` — 首页签名的本地预览数据（仅本地/局域网预览编辑时使用，不写线上）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.9，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.23，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -116,6 +117,7 @@
   - 市名/头像自动避让点、头像和彼此；视图裁切处隐藏；安阳/鹤壁、珠海/澳门这样极近的成对城市现在都可见（修复：标签碰撞不把其它标签的旧占位当障碍）。
 - **城市交互**：悬停红点→红点变成圆形头像+显示城市名（无面板/无新元素）；点击→城市 gallery 页（标题+「N 张照片 · N 段行程」+ 照片按时间新→旧，每图下「YYYY-MM-DD + 可编辑标签（无标签显示『添加标签』淡色占位）」，点击标签就地改、点空白/失焦保存；底部行程列表仅在无照片城市保留「去过/计划」原始列表）。日期显示优先级：`trip-labels.json` 的 `date` > WebP 文件名末尾时间戳 > 行程 `date`。点开大图进入沉浸式预览：优先显示 `trip-originals.json` 中对应的原图（无映射回退 WebP），先尝试 Fullscreen API 进入电脑全屏，不支持/被拒时回退为铺满视口的黑色预览层；横屏照片在桌面横屏（≥900px 且横向）自动 `object-fit: cover` 居中裁切铺满（无黑边，按 3200×2000 与 1920×1080 验证），竖屏/正方形照片保持 contain 不裁切，手机竖屏暂不处理交互与裁切；隐藏交互（默认不显示，仅悬停对应位置显现）：右上角悬停显示纯文字 `×` 点击退出，右下角悬停显示纯文字「下载原图 + 大小（MB，两位小数）」，左右各 10% 边缘悬停显示「上一张 / 下一张」并点击切换所有旅行照片（按时间新→旧跨图册连续，首尾不循环，顶部提示当前图册与「已是第一张/最后一张」；键盘 ←/→/Esc 也可用）；右上角关闭热区为 2.5 倍、图标 2 倍；进入预览时底部弹出 3 秒交互提示。时间线封面也可点击打开预览。
 - **图片上传**：城市 gallery 页「← 返回地图」旁「上传图片」，时间线 2027 上方左侧也有入口（上传到最新一段行程）。图片在浏览器转 WebP（≤1 MB，长边 1600px 起逐级压缩），追加到对应行程的 `photos`；未访问（计划中）行程同步更新封面与城市头像，已访问行程保留原封面；本地/局域网预览（localhost/127.0.0.1/私网 IP）一律走本地测试模式，存 `sherling_trip_local_photos_v1`；只有 `?upload=remote` 或正式构建的线上域名才上传到 `public/trips/` 并同步 `src/data/trips.json`（先看远端 sha，409 重试）。已有照片的行程，标签下标必须取完整 `photos` 中的实际下标（本地 `savedTrip.photos.length-1`，远端接口返回的 `index`），否则会写错标签。上传时自动读取 EXIF（JPEG/PNG/WebP 的拍摄时间、GPS）与文件名日期/文字：日期优先 EXIF 再文件名，标签优先文件名再 GPS 最近城市；单张两项都识别到时跳过弹窗，缺项时弹「补充图片信息」预填已识别值并让用户补齐；v3.9 起支持多选（浏览器文件/相册选择器与手机端经系统文件页进小米相册/MT 管理器两条通道均带 `multiple`，手机端不再弹来源选择框，点「上传图片」直接进系统文件页）：多张一次选入后弹批量弹窗，顶部统一日期/标签同步到全部图片，下方队列逐张显示缩略图、日期、标签，可单独修改或移除；各张标签不同时统一标签留空、逐行保留各自识别值；提交后逐张上传并显示「第 i/n 张」进度，弹窗打开期间隐藏进度条；v3.10 起上传进行中仍可继续点「上传图片」选择下一批，新批次在弹窗补完日期与标签后进入内存上传队列（提示「已加入上传队列（N 张）」），当前批次串行上传结束后自动开始下一批，弹窗打开期间进度条隐藏、关闭后恢复显示；若上一批仍在读取识别信息会提示稍候；日期与标签按 `tripId:index` 写入 `trip-labels.json`（对象 `{date,label}`，兼容旧字符串）与本地缓存，城市相册同步显示。v3.3 起正式线上上传新照片时，先把原图（JPEG/PNG/WebP 直传，其他格式用生成的 WebP）POST 到图片站 `https://sherling-images.pages.dev/upload`（`Authorization: Bearer <GitHub token>` + `X-File-Name`，Function 校验 token 对主站仓库有 push 权限），成功后在 GitHub `src/data/trip-originals.json` 登记 `/trips/<webp名> → {src:"/trips/originals/<原图名>",size}`，并同步内存映射，沉浸式预览/下载随即走图片站；本地上传仍只存本地缓存，不访问图片站。
+- **上传进度条（v3.23）**：全站进度条由 `Editorial.astro` 渲染（`#upload-progress`，`transition:persist`），不再放在 `trips.astro` 页面内；上传进行中切换到任意站内页面，进度条与上传脚本都保持，返回 `/trips/` 后由 `sherling:trip-photo` 事件把新照片补进时间线卡片与城市相册。上传对象与进度条节点跨页生命周期绑定，软导航不销毁上传。
 - **已有数据**：18 个旅行城市（哈尔滨计划中）；17 个城市有封面照片与原图（`public/trips/originals/IMG_*.jpg`，约 62.2 MB；23 张原图覆盖现有 25 个 WebP 照片，其中 7 张已做人物处理）；广东城市组（广州/佛山/东莞/惠州/深圳/香港/中山）缩小时头像会缩小（14–20px）避免重叠。已确认并校正的时间线：2024 东莞 `t20240711-x` 与深圳 `t20240712-24` 均为 7.12（上午东莞/晚上深圳，`date` 均为 2024-07-12）；2025 杭州 10.3–10.5、南京 10.5–10.7、上海 10.7–10.8（`t20251008-10` 起始日改 2025-10-07）；2026 香港 5.2–5.3（深港往返）、深圳 5.1、5.4；成都 7.16–7.18、九寨沟 7.18–7.20、青海 7.21–7.27。青海段细行程：西宁、青海湖（海北部分）、7.26 岗什卡雪峰（暂无照片，后续补）。`IMG_20251008_092337.jpg`（10.8 编辑、实拍 10.7）按站主纠正归南京 `t20251005-11` 封面，`date` 覆盖 2025-10-07；上海只保留自己的 10.8 封面（v2.31 曾误移入上海，v2.32 已恢复）。
 - **已知设计取舍**：宽矮屏左右留白；`map-canvas` 里比例尺/inset 可能和标签重叠属边缘情况。
 
@@ -148,7 +150,7 @@
 ```bash
 cd D:\\Users\\22856\\Documents\\deepseek-harness\\default-workspace\\sherling-site
 npm run dev -- --host 0.0.0.0 --port 4321   # 本机 http://localhost:4321；手机 http://<局域网IP>:4321
-npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验证
+npm run build      # 当前 39 页；可在 .tmp 下用 Edge headless 截图验证
 ```
 - 本地测试默认必须监听 `0.0.0.0`（不要只绑 `127.0.0.1`），并确认防火墙放行 4321，手机真机才能通过局域网 IP 访问；Windows 已有入站规则 `DSH Astro Preview 4321`。经验见 `docs/web-creation-experience.md` 第 6 条。
 - 验证脚本常放在 `.tmp/*.mjs`（Edge headless + CDP，截图进 `sherling-site/.shots/`）；截图/大输出不要反复全量读入上下文（省 token）。
@@ -192,7 +194,8 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.22（本次发布）：新增「最近访客」匿名画像——`visitor_profiles`/`visitor_hits` 表、`localStorage.sherling_vid` 持久匿名 ID、`/api/hit` 记录地区与设备归类、`GET /api/visitors`（站长鉴权）、`/stats/` 最近访客列表与展开明细；不存原始 IP/UA，不登录、不能识别真实身份，数据一直保留。
+- v3.23（本次发布）：启用 Astro `ClientRouter` 软导航；上传进度条移到 `Editorial.astro` 全站持久层（`#upload-progress` + `transition:persist`），切页不再销毁上传与进度条；全站可执行脚本加 `data-astro-rerun`，计划纵线与星闪周报的模块脚本改经典内联，周报增加 `astro:before-swap` 清理与异步 DOM 存活检查，设置页补 DOM 守卫；回到旅行页后补照片到卡片与相册。
+- v3.22（已发布）：新增「最近访客」匿名画像——`visitor_profiles`/`visitor_hits` 表、`localStorage.sherling_vid` 持久匿名 ID、`/api/hit` 记录地区与设备归类、`GET /api/visitors`（站长鉴权）、`/stats/` 最近访客列表与展开明细；不存原始 IP/UA，不登录、不能识别真实身份，数据一直保留。
 - v3.21.bug-fixed.1（已发布）：访问统计防误计——`SiteAnalytics.astro` 只在线上主站 `sherling1024.github.io` 且非自动化浏览器时上报；`cloudflare-images/functions/api/hit.js` 只接受生产主站 Origin（本地预览/局域网/Tailscale 与无头测试不计入）；清理 D1 中 2026-12-27 的 22 条测试 PV/1 个测试访客指纹与 2026-12-28 的 2 条测试 PV/1 个测试访客指纹。
 - v3.21.bug-fixed（已发布）：首页签名隐藏「签名」标签、正文改强调色 `var(--accent)`；补回「知我者」后的逗号，清理误入往期的记录，仅保留 2026-12-27 一条。
 - v3.21（已发布）：首页「现在」下新增「签名」行与往期展开；站主点击签名就地编辑（Enter/失焦保存、Esc 取消），保存时经 GitHub Contents API 写 `src/data/signatures.json`（新签名前插，旧签名入往期）；访客点击签名或日期/「往期」展开，往期左侧 1px 普通纵线；本地预览编辑存 `localStorage`；初始仅一条 2026-12-27「知我者谓我心忧；不知我者，谓我何求。」，示例签名已清。

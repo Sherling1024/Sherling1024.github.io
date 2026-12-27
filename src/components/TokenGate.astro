@@ -2,7 +2,7 @@
 // Shared GitHub-token gate: toast + 1s redirect to the settings page.
 // Included in <head> of pages so window.SherlingAuth exists before page scripts run.
 ---
-<script is:inline>
+<script is:inline data-astro-rerun>
   (() => {
     if (window.SherlingAuth) return;
 

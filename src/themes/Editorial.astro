@@ -3,6 +3,7 @@ import { site, posts, now, type Post } from "../data/content";
 import ContactLinks from "../components/ContactLinks.astro";
 import TokenGate from "../components/TokenGate.astro";
 import SiteAnalytics from "../components/SiteAnalytics.astro";
+import { ClientRouter } from "astro:transitions";
 import signaturesData from "../data/signatures.json";
 
 interface Props {
@@ -83,8 +84,16 @@ const pageTitle =
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbf9f4'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' font-family='Georgia,serif' fill='%231a1a1a'%3ES%3C/text%3E%3C/svg%3E" />
     <TokenGate />
     <SiteAnalytics />
+    <ClientRouter />
   </head>
   <body class={bodyClass || undefined}>
+    <div class="upload-progress" id="upload-progress" transition:persist="upload-progress" hidden role="status" aria-live="polite">
+      <div class="upload-progress-head">
+        <span id="upload-progress-text">上传中…</span>
+        <span id="upload-progress-pct">0%</span>
+      </div>
+      <div class="upload-progress-track"><i id="upload-progress-bar"></i></div>
+    </div>
     <div class="wrap">
       <header class="site-head">
         <a class="brand" href={`${base}/`}>{site.name}</a>
@@ -232,7 +241,7 @@ const pageTitle =
       </footer>
     </div>
 
-  <script is:inline>
+  <script is:inline data-astro-rerun>
   (() => {
     const line = document.getElementById("now-line");
     if (!line) return;
@@ -343,7 +352,7 @@ const pageTitle =
     }, true);
   })();
   </script>
-  <script is:inline>
+  <script is:inline data-astro-rerun>
   (() => {
     const block = document.getElementById("sign-block");
     if (!block) return;
@@ -523,7 +532,7 @@ const pageTitle =
     document.addEventListener("mousedown", (ev) => { if (editing && !textEl.contains(ev.target)) commit(); }, true);
   })();
   </script>
-  <script is:inline>
+  <script is:inline data-astro-rerun>
   (() => {
     const aside = document.getElementById("post-toc");
     if (!aside) return;
@@ -564,8 +573,10 @@ const pageTitle =
   })();
 </script>
 
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     (() => {
+      if (window.__sherlingCopyBound) return;
+      window.__sherlingCopyBound = true;
       const copyText = async (text) => {
         try { await navigator.clipboard.writeText(text); return true; } catch {}
         const ta = document.createElement("textarea");
@@ -613,9 +624,11 @@ const pageTitle =
     })();
   </script>
 
-  <script is:inline>
+  <script is:inline data-astro-rerun>
   (() => {
     // 悬停/聚焦时预取同站页面，点击更快
+    if (window.__sherlingPrefetchBound) return;
+    window.__sherlingPrefetchBound = true;
     const seen = new Set();
     const conn = navigator.connection || {};
     if (conn.saveData) return;
@@ -642,6 +655,18 @@ const pageTitle =
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {}); });
     }
+  })();
+  </script>
+  <script is:inline>
+  (() => {
+    if (window.__sherlingUploadGuard) return;
+    window.__sherlingUploadGuard = true;
+    window.addEventListener("beforeunload", (e) => {
+      if (window.__sherlingUpload && window.__sherlingUpload.active > 0) {
+        e.preventDefault();
+        e.returnValue = "图片正在上传，离开页面会中断上传";
+      }
+    });
   })();
   </script>
 
@@ -897,6 +922,13 @@ const pageTitle =
   .back { font-size: 0.82rem; color: var(--muted); display: inline-block; margin-bottom: 26px; }
   .back:hover { color: var(--accent); }
 
+  .upload-progress { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; width: min(calc(100vw - 32px), 320px); box-sizing: border-box; background: #fbf8f0; border: 1px solid var(--rule); border-radius: 6px; padding: 10px 14px 11px; box-shadow: 0 10px 30px rgba(34, 30, 24, 0.18); }
+  .upload-progress[hidden] { display: none; }
+  .upload-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 0.8rem; line-height: 1.4; margin: 0 0 7px; }
+  .upload-progress-head #upload-progress-text { color: var(--ink); }
+  .upload-progress-head #upload-progress-pct { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .upload-progress-track { height: 3px; background: #e7dfd0; border-radius: 2px; overflow: hidden; }
+  .upload-progress-track i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.18s ease; }
   .site-foot {
     display: flex;
     justify-content: space-between;

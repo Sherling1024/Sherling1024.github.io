@@ -91,7 +91,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     }
   </style>
 
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     (() => {
       let st = {};
       try { st = JSON.parse(localStorage.getItem("sherling-plan-embedded-linux-7d") || "{}"); } catch {}
@@ -102,8 +102,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     })();
   </script>
 
-  <script>
-    import { resolveRailHeight } from "../../lib/plan-rail.js";
+  <script is:inline data-astro-rerun>
+    (() => {
+    // 内联副本：与 src/lib/plan-rail.js 保持一致。
+    // 带 data-astro-rerun 的脚本会被 ClientRouter 重新插入，不能使用静态 import。
+    function resolveRailHeight(heights, current = 0) {
+      let standard = Number.isFinite(current) && current > 0 ? current : 0;
+      for (const raw of heights) {
+        const height = Number(raw);
+        if (Number.isFinite(height) && height > standard) standard = height;
+      }
+      return standard;
+    }
 
     const list = document.querySelector(".plist");
     if (list) {
@@ -123,5 +133,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       window.addEventListener("resize", measure);
       new MutationObserver(measure).observe(list, { childList: true, subtree: true, characterData: true });
     }
+    })();
   </script>
 </Editorial>

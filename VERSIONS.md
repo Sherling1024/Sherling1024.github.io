@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v3.23 — 2026-12-28 · 全站持久上传进度条（软导航）
+
+- 启用 Astro `ClientRouter` 软导航；`Editorial.astro` 在 `body` 顶部渲染全站唯一的上传进度条 `#upload-progress`，用 `transition:persist="upload-progress"` 跨页面保留同一个 DOM 节点，不再依赖旅行页局部进度条。
+- 上传脚本在切页后继续运行，进度条在任意站内页面可见；回到 `/trips/` 时通过 `sherling:trip-photo` 事件把已完成照片补进时间线卡片与城市相册。
+- 全站 27 个可执行页面/组件脚本加 `data-astro-rerun`；计划纵线与星闪周报两个带静态 `import` 的模块脚本改为经典内联脚本（周报逻辑由库源码 `?raw` 生成全局 `window.SherlingNearlink`），周报在 `astro:before-swap` 时清理窗口监听，设置/周报异步回调增加 DOM 存活检查，避免软导航期间的旧页面报错。
+- 验证：构建 39 页；Edge headless 软导航测试无控制台错误；上传跨页持久化测试通过（进度条、上传状态、本地照片与返回后的卡片均保持）。
+
 ### v3.22 — 2026-12-28 · 最近访客匿名画像
 
 - 新增 `visitor_profiles`、`visitor_hits` 表；`SiteAnalytics.astro` 生成并持久化 `localStorage.sherling_vid`，`/api/hit` 写入访客档案与访问明细；只存 Cloudflare 边缘提供的地区与 UA 归类（浏览器/系统/设备），不存原始 IP/UA。
