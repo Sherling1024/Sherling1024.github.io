@@ -86,7 +86,7 @@
 - `sherling_sign_preview_v1` — 首页签名的本地预览数据（仅本地/局域网预览编辑时使用，不写线上）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.26，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.27，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -115,6 +115,7 @@
 - **移动端连续捏合缩放中心修复（v3.25.bug-fixed.2）**：`apply()` 的屏幕原点缓存改为直接使用 `getScreenCTM().e/f`（不再重复叠加 viewBox 原点），修复首次放大后的第二次捏合中心偏移；移动端 `.map-avatar` 设为 `pointer-events:none`（点击穿透到 12px `.dot-hit`），避免头像拦截双指；touch `pointerdown` 刷新 CTM 缓存。
 - **移动端拖动/捏合跟手（v3.25.bug-fixed.3）**：单指拖动只通过 rAF 写 `viewBox`，超过 5px 阈值即加 `.zooming` 隐藏标签与头像，不再逐帧重排 `.map-avatar`；双指捏合改为以手势起点（起始 viewBox、尺度、中点世界坐标）为基线直接计算，支持双指中点平移与缩放；松开一指后剩余手指可继续拖动平移；触摸 `pointerdown` 先 flush viewBox 再刷新 CTM。
 - **地图详情异步加载不阻塞交互（v3.26）**：`city-bounds-all.json` 在地图空闲时预取（`requestIdleCallback`，回退 `setTimeout`），`d`/`special` 按 `M` 边界切成约 8KB 分块 path（首块沿用原 `#all-city-paths` / `#all-city-special`），354 个 `.other-label` 每批 32 个渐进创建；`.dragging` / `.zooming` 期间暂缓构建，手势结束恢复；构建完成仅在 `k >= 2.2` 且非手势时 `apply()`，避免跨过 2.2 倍缩放时整页阻塞。
+- **桌面端红点转头像阈值（v3.27）**：`AVATAR_K = coarsePointer ? 2.2 : 2.75`，桌面端红点→具体头像的触发阈值比移动端高 25%；`clearHover()` 同步按 `AVATAR_K` 隐藏低倍率悬停头像；城市名标签仍在 2.2 显示。
 - 比例尺在左下，随缩放/平移/窗口变化换算（全国 500km、放大后 50km、手机 2000km 等）；右下 `南海诸岛` inset（九段线 non-scaling）。
 - **界线规则**：
   - 省界（34 省，含海南/台湾闭环已修复；`b180–b192` 的拓扑经验）：深色 `#5e513f`，1px（non-scaling）。
@@ -202,7 +203,8 @@ npm run build      # 当前 39 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.26（本次发布）：地图详情改为空闲预取 + 渐进构建（`city-bounds-all.json` 的 979 条 `d` 子路径与 168 条 `special` 子路径按 `M` 边界分块为 14 + 3 条 path，354 个城市标签每批 32 个创建），拖动/捏合期间暂停构建、手势结束继续；详情加载不再阻塞用户放大/拖动，首屏地图加载、首次交互与切回地图时触发预取；桌面端交互保持不变；移动/桌面回归全部通过。
+- v3.27（本次发布）：桌面端地图红点切换为具体城市头像的缩放触发阈值由 2.2 提高 25% 至 2.75（移动端仍为 2.2）；`clearHover()` 同步按桌面阈值隐藏低倍率悬停头像；城市名标签仍在 2.2 显示；桌面/移动阈值测试与地图回归通过。
+- v3.26（已发布）：地图详情改为空闲预取 + 渐进构建（`city-bounds-all.json` 的 979 条 `d` 子路径与 168 条 `special` 子路径按 `M` 边界分块为 14 + 3 条 path，354 个城市标签每批 32 个创建），拖动/捏合期间暂停构建、手势结束继续；详情加载不再阻塞用户放大/拖动，首屏地图加载、首次交互与切回地图时触发预取；桌面端交互保持不变；移动/桌面回归全部通过。
 - v3.25.bug-fixed.3（已发布）：修复移动端地图拖动不跟手——单指拖动仅 rAF 更新 viewBox，超过 5px 阈值即隐藏标签/头像（`.zooming`），不再逐帧重排 `.map-avatar`；双指捏合改用以手势起点为基线的计算，支持双指中点平移、缩放，松开一指后剩余手指可继续拖动平移；触摸 pointerdown 先 flush viewBox/CTM；桌面端保持 v3.25 行为；移动/桌面回归全部通过。
 - v3.25.bug-fixed.2（已发布）：修复移动端连续捏合的缩放中心偏移（屏幕原点直接取 `getScreenCTM().e/f`，不再重复叠加 viewBox 原点）；移动端 `.map-avatar` 不再拦截指针（点击穿透到 `.dot-hit`），头像仍可点击；touch `pointerdown` 刷新 CTM 缓存；移动端点击、相册/沉浸预览、捏合/拖动与桌面端回归全部通过。
 - v3.25.bug-fixed.1（已发布）：桌面端地图交互回退到移动端改动前的 v3.25（`870c048`），与移动端交互完全解耦；移动端保留 12px 热区/城市名/头像/浮层点击修复，并新增 `zoomAtTouch` + `applyTouchFast` 的 rAF 合并渲染（捏合与拖动不重排标签/头像，手势结束再完整 `apply()`）；CSS 移动规则限定 `@media (pointer: coarse)`；修复桌面端被移动改动影响的点击判定与浮层事件。

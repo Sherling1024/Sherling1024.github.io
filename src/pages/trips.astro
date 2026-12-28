@@ -375,6 +375,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       let fastRaf = 0;
       let screenScaleX = 0, screenScaleY = 0, screenOriginX = 0, screenOriginY = 0;
       const hoverable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+      const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+      const AVATAR_K = coarsePointer ? 2.2 : 2.75;
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
       const msBar = document.getElementById("ms-bar"), msLabel = document.getElementById("ms-label");
       const updateScale = () => {
@@ -417,7 +419,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         }
         if (avatarsEl) {
           for (const a of avail) {
-            if (k < 2.2 || !ctm) { a.el.style.display = "none"; continue; }
+            if (k < AVATAR_K || !ctm) { a.el.style.display = "none"; continue; }
             const pt = new DOMPoint(a.x, a.y).matrixTransform(ctm);
             const sx = pt.x - crect.left;
             const sy = pt.y - crect.top;
@@ -432,7 +434,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             a.el.style.margin = (-sz / 2).toFixed(1) + "px 0 0 " + (-sz / 2).toFixed(1) + "px";
             a.el.classList.toggle("sel", a.city === selCity);
           }
-          dots.forEach((d) => d.classList.toggle("avatar-on", k >= 2.2 && avail.some((a) => a.city === d.dataset.city)));
+          dots.forEach((d) => d.classList.toggle("avatar-on", k >= AVATAR_K && avail.some((a) => a.city === d.dataset.city)));
         }
         const labels = [...svg.querySelectorAll(".map-labels .map-label")];
         if (k >= 2.2) {
@@ -1210,7 +1212,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const av = avatarFor(city);
         if (av) {
           av.el.classList.remove("hover-show", "morph", "hov");
-          if (k < 2.2) av.el.style.display = "none";
+          if (k < AVATAR_K) av.el.style.display = "none";
         }
         dots.forEach((d) => { if (d.dataset.city === city) d.classList.remove("hovering", "dot-grow"); });
         const bd = boundFor(city);
