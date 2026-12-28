@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-28。站点当前版本：**v3.24**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-28。站点当前版本：**v3.25**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -19,6 +19,7 @@
 | `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在 + 签名（无标签、正文强调色；当前签名、日期、往期展开；点击签名编辑/查看）；右计划、最近写的（第一层粗纵线，栏内条目第二层普通纵线） |
 | `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+五项列表：Linux、佛山家教、组会、网站优化与更新、临时加班；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；纵线统一长度由 `src/lib/plan-rail.js` 按当前最长计划自适应（反水桶：更高新计划抬高标准，更矮保持原样）；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
+| `/todo/` | `src/pages/todo.astro` | 待办：独立待办列表页（沿用网站优化记录页的增/改/删/存档/恢复与 GitHub token 写回）；页脚「笔记」入口已替换为「待办」；数据存 `src/data/todos.json`；当前含 13 条视频推送待办（2026-11-10～12-28） |
 | `/plan/temp-overtime/` | `src/pages/plan/temp-overtime.astro` | 计划 05「临时加班」：日志式二级页；条目按时间倒序，格式 `[YYYY-MM-DD HH:MM]正文`；点击正文就地编辑，标题右侧 + 写新日志（自动记录当前时间）、垃圾桶删除；数据通过 GitHub token 读写 `src/data/temp-overtime.json` |
 | `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`） |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
@@ -30,7 +31,7 @@
 | `/list/` | `src/pages/list/index.astro` | 清单（书/影视/音乐），纯文字筛选；无说明段 |
 | `/projects/` | `src/pages/projects/index.astro` | 项目列表（含《大明王朝1566》人物关系图入口） |
 | `/projects/daming-1566/` | `src/pages/projects/daming-1566.astro` | 《大明王朝1566》人物关系图：先导背景卡 + 阵营筛选/搜索/点选人物看关系与说明，左上返回项目列表 |
-| `/notes/` | `src/pages/notes/index.astro` | 计划页笔记总览 |
+| `/notes/` | `src/pages/notes/index.astro` | 计划页笔记总览（v3.25 起页脚入口移除，页面保留） |
 | `/about/` | `src/pages/about.astro` | 关于 + 联系方式（QQ 企鹅+号码可点复制，B 站图标点跳 App/桌面 Web，GitHub 黑图标链仓库） |
 | `/write/` | `src/pages/write.astro` | 写/改/删文章 |
 | `/settings/` | `src/pages/settings.astro` | token、连接状态、版本号、少量灰色小字说明 |
@@ -43,7 +44,8 @@
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前保留 19 条存档记录。
+- `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
 - `src/data/temp-overtime.json` — 计划 05「临时加班」日志（`items` 数组：`id`、`ts` 完整 ISO 时间、`text` 正文；页面按时间倒序显示，可在线上通过 GitHub token 增改删）。
 - `src/data/projects.json` — 项目；`src/pages/list/index.astro` 里的清单数据在该页内。
 - `src/data/trips.json` — 旅行（城市、日期、状态 `plan/booked/visited`、cover、photos）。上传新照片只更新未访问行程的 `cover`；已访问行程保留原封面，照片仍追加进 `photos`。
@@ -84,7 +86,7 @@
 - `sherling_sign_preview_v1` — 首页签名的本地预览数据（仅本地/局域网预览编辑时使用，不写线上）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.24，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.25，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -196,7 +198,8 @@ npm run build      # 当前 39 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.24（本次发布）：计划总览新增 05「临时加班」并新增二级日志页 `/plan/temp-overtime/`；日志按时间倒序、`[YYYY-MM-DD HH:MM]正文` 形式展示；支持站内通过 GitHub token 新增（自动时间戳）、就地编辑与删除；数据存 `src/data/temp-overtime.json`；首条记录为 2026-12-28 17:15 不研究集中器和卡扣式传感器的原因。
+- v3.25（本次发布）：页脚「笔记」入口替换为「待办」并指向新的独立待办页 `/todo/`；新增 `/todo/` 页面与 `src/data/todos.json`；13 条视频推送待办（56 个视频）从 `src/data/site-updates.json` 迁移至 `todos.json`，网站优化页保留 19 条存档；原 `/notes/` 页面保留，仅移除页脚入口；全站可执行脚本继续遵循 `data-astro-rerun` 约定。
+- v3.24（已发布）：计划总览新增 05「临时加班」并新增二级日志页 `/plan/temp-overtime/`；日志按时间倒序、`[YYYY-MM-DD HH:MM]正文` 形式展示；支持站内通过 GitHub token 新增（自动时间戳）、就地编辑与删除；数据存 `src/data/temp-overtime.json`；首条记录为 2026-12-28 17:15 不研究集中器和卡扣式传感器的原因。
 - v3.23（已发布）：启用 Astro `ClientRouter` 软导航；上传进度条移到 `Editorial.astro` 全站持久层（`#upload-progress` + `transition:persist`），切页不再销毁上传与进度条；全站可执行脚本加 `data-astro-rerun`，计划纵线与星闪周报的模块脚本改经典内联，周报增加 `astro:before-swap` 清理与异步 DOM 存活检查，设置页补 DOM 守卫；回到旅行页后补照片到卡片与相册。
 - v3.22（已发布）：新增「最近访客」匿名画像——`visitor_profiles`/`visitor_hits` 表、`localStorage.sherling_vid` 持久匿名 ID、`/api/hit` 记录地区与设备归类、`GET /api/visitors`（站长鉴权）、`/stats/` 最近访客列表与展开明细；不存原始 IP/UA，不登录、不能识别真实身份，数据一直保留。
 - v3.21.bug-fixed.1（已发布）：访问统计防误计——`SiteAnalytics.astro` 只在线上主站 `sherling1024.github.io` 且非自动化浏览器时上报；`cloudflare-images/functions/api/hit.js` 只接受生产主站 Origin（本地预览/局域网/Tailscale 与无头测试不计入）；清理 D1 中 2026-12-27 的 22 条测试 PV/1 个测试访客指纹与 2026-12-28 的 2 条测试 PV/1 个测试访客指纹。
