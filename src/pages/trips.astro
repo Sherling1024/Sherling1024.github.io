@@ -292,6 +292,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       let vb = base.slice();
       let k = 1;
       let raf = 0, thumbCity = "", selCity = "", hoverCity = "", cityOpen = false;
+      let fastRaf = 0, fastMode = 0, fastVb0 = 0, fastVb1 = 0;
+      let screenScaleX = 0, screenScaleY = 0, screenOriginX = 0, screenOriginY = 0;
       const hoverable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
       const msBar = document.getElementById("ms-bar"), msLabel = document.getElementById("ms-label");
@@ -322,6 +324,12 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const crect = canvas.getBoundingClientRect();
         const ctm = svg.getScreenCTM();
         const ppu = srect.width && vb[2] ? (ctm ? ctm.a : srect.width / vb[2]) : 16;
+        if (ctm) {
+          screenScaleX = ctm.a;
+          screenScaleY = ctm.d;
+          screenOriginX = ctm.e + vb[0] * ctm.a;
+          screenOriginY = ctm.f + vb[1] * ctm.d;
+        }
         updateScale();
         if (hitDots.length) {
           const hitR = 12 / (ctm ? ctm.a : ppu || 16);
@@ -335,6 +343,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             const sy = pt.y - crect.top;
             const vis = sx > 20 && sx < crect.width - 20 && sy > 20 && sy < crect.height - 36;
             a.el.style.display = vis ? "block" : "none";
+            a.px = sx;
+            a.py = sy;
             a.el.style.left = sx.toFixed(1) + "px";
             a.el.style.top = sy.toFixed(1) + "px";
             const sz = clamp(a.near * ppu * 0.9, 14, 34);
@@ -434,6 +444,27 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         thumb.hidden = true;
         thumbCity = "";
       };
+      const applyTouchFast = (mode) => {
+        fastMode = mode;
+        if (fastRaf) return;
+        fastRaf = requestAnimationFrame(() => {
+          fastRaf = 0;
+          svg.setAttribute("viewBox", vb.map((n) => n.toFixed(3)).join(" "));
+          const dx = (fastVb0 - vb[0]) * screenScaleX;
+          const dy = (fastVb1 - vb[1]) * screenScaleY;
+          fastVb0 = vb[0];
+          fastVb1 = vb[1];
+          if (fastMode === 1 && (dx || dy)) {
+            for (const a of avail) {
+              if (a.el.style.display !== "block") continue;
+              a.px += dx;
+              a.py += dy;
+              a.el.style.left = a.px.toFixed(1) + "px";
+              a.el.style.top = a.py.toFixed(1) + "px";
+            }
+          }
+        });
+      };
       const zoomAt = (px, py, factor) => {
         const ctm = svg.getScreenCTM();
         if (!ctm) return;
@@ -453,6 +484,23 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         vb[3] = nh;
         k = nk;
         apply();
+      };
+      const zoomAtTouch = (px, py, factor) => {
+        if (!(screenScaleX > 0 && screenScaleY > 0)) { zoomAt(px, py, factor); return; }
+        const q = { x: (px - screenOriginX) / screenScaleX, y: (py - screenOriginY) / screenScaleY };
+        if (q.x < 0 || q.x > base[2] || q.y < 0 || q.y > base[3]) return;
+        const nk = clamp(k * factor, 1, 12);
+        if (Math.abs(nk - k) < 0.001) return;
+        const fx = (q.x - vb[0]) / vb[2];
+        const fy = (q.y - vb[1]) / vb[3];
+        const nw = base[2] / nk;
+        const nh = base[3] / nk;
+        vb[0] = clamp(q.x - fx * nw, 0, base[2] - nw);
+        vb[1] = clamp(q.y - fy * nh, 0, base[3] - nh);
+        vb[2] = nw;
+        vb[3] = nh;
+        k = nk;
+        applyTouchFast(2);
       };
       const panTo = (tx, ty, nk) => {
         const nw = base[2] / nk;
@@ -488,27 +536,38 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           e.stopPropagation();
         }
       }, true);
-      let drag = null, moved = 0, pinch0 = 0, downDot = null;
+      let drag = null, moved = 0, pinch0 = 0, downDot = null, gestureChanged = false;
       const pts = new Map();
       svg.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
+        const touch = e.pointerType === "touch";
         cancelAnimationFrame(raf);
         moved = 0;
-        downDot = e.target && e.target.closest
-          ? e.target.closest(".dot, .dot-hit, .map-label")
-          : null;
+        gestureChanged = false;
+        if (touch) {
+          if (fastRaf) { cancelAnimationFrame(fastRaf); fastRaf = 0; }
+          fastVb0 = vb[0];
+          fastVb1 = vb[1];
+          downDot = e.target && e.target.closest
+            ? e.target.closest(".dot, .dot-hit, .map-label")
+            : null;
+        } else {
+          downDot = e.target && e.target.closest ? e.target.closest(".dot") : null;
+        }
         pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         drag = { x: e.clientX, y: e.clientY, vb: vb.slice() };
         if (pts.size === 2) {
           const [a, b] = [...pts.values()];
           pinch0 = Math.hypot(a.x - b.x, a.y - b.y);
           drag = null;
+          if (touch) canvas.classList.add("zooming");
         }
         svg.setPointerCapture(e.pointerId);
         canvas.classList.add("dragging");
       });
       svg.addEventListener("pointermove", (e) => {
         if (!pts.has(e.pointerId)) return;
+        const touch = e.pointerType === "touch";
         pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pts.size === 2 && pinch0 > 0) {
           const [a, b] = [...pts.values()];
@@ -517,29 +576,54 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             const f = dist / pinch0;
             pinch0 = dist;
             moved = 5;
-            zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, f);
+            if (touch) {
+              gestureChanged = true;
+              zoomAtTouch((a.x + b.x) / 2, (a.y + b.y) / 2, f);
+            } else {
+              zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, f);
+            }
           }
           return;
         }
         if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (touch) {
+          const sc = screenScaleX || (svg.getScreenCTM()?.a || 0);
+          if (!sc) return;
+          if (Math.abs(dx) + Math.abs(dy) > TAP_SLOP) moved = 1;
+          vb[0] = clamp(drag.vb[0] - dx / sc, 0, base[2] - vb[2]);
+          vb[1] = clamp(drag.vb[1] - dy / sc, 0, base[3] - vb[3]);
+          gestureChanged = true;
+          applyTouchFast(1);
+          return;
+        }
         const ctm = svg.getScreenCTM();
         if (!ctm) return;
-        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (Math.abs(dx) + Math.abs(dy) > TAP_SLOP) moved = 1;
+        if (Math.abs(dx) + Math.abs(dy) > 5) moved = 1;
         vb[0] = clamp(drag.vb[0] - dx / ctm.a, 0, base[2] - vb[2]);
         vb[1] = clamp(drag.vb[1] - dy / ctm.a, 0, base[3] - vb[3]);
         apply();
       });
       const end = (e) => {
+        const touch = e.pointerType === "touch";
         pts.delete(e.pointerId);
         if (pts.size < 2) pinch0 = 0;
         if (!pts.size) {
-          if (e.type === "pointerup" && moved === 0 && downDot) {
-            cityGhostClickUntil = performance.now() + 450;
-            onDotTap(downDot);
+          if (touch) {
+            if (e.type === "pointerup" && moved === 0 && downDot) {
+              cityGhostClickUntil = performance.now() + 450;
+              onDotTap(downDot);
+            }
+            if (fastRaf) { cancelAnimationFrame(fastRaf); fastRaf = 0; }
+            canvas.classList.remove("zooming");
+            if (gestureChanged) apply();
+          } else {
+            const dot = downDot;
+            if (e.type === "pointerup" && moved < 5 && dot) onDotTap(dot);
           }
           drag = null;
           downDot = null;
+          gestureChanged = false;
           canvas.classList.remove("dragging");
         }
       };
@@ -2102,12 +2186,18 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .map-inset svg { display: block; width: 100%; height: auto; }
   .map-inset span { display: block; font-size: 0.62rem; color: var(--muted); margin-top: 2px; letter-spacing: 0.06em; }
   .map-hits { pointer-events: none; }
-  .map-hits .dot-hit { fill: transparent; stroke: none; pointer-events: all; }
-  .map-label { pointer-events: none; }
-  .map-wrap svg.labels-on .map-label[data-city] { pointer-events: auto; cursor: pointer; }
-  .map-avatar { pointer-events: auto; cursor: pointer; }
-  .map-inset,
-  .map-scale { pointer-events: none; }
+  .map-hits .dot-hit { fill: transparent; stroke: none; }
+  .map-canvas.zooming .map-labels,
+  .map-canvas.zooming .prov-labels,
+  .map-canvas.zooming .all-city-labels,
+  .map-canvas.zooming .map-avatars { visibility: hidden; }
+  @media (pointer: coarse) {
+    .map-hits .dot-hit { pointer-events: all; }
+    .map-wrap .map-label { pointer-events: none; }
+    .map-wrap svg.labels-on .map-label[data-city] { pointer-events: auto; cursor: pointer; }
+    .map-avatar { pointer-events: auto; cursor: pointer; }
+    .map-inset { pointer-events: none; }
+  }
   .map-thumb { position: absolute; z-index: 5; width: 132px; background: #fff; border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 6px 18px rgba(30, 27, 22, 0.16); padding: 4px; pointer-events: none; }
   .map-thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; }
   .map-thumb span { display: block; font-size: 0.72rem; color: var(--ink); text-align: center; padding: 3px 0 1px; }

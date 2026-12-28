@@ -86,7 +86,7 @@
 - `sherling_sign_preview_v1` — 首页签名的本地预览数据（仅本地/局域网预览编辑时使用，不写线上）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.25.bug-fixed，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 3.25.bug-fixed.1，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -111,6 +111,7 @@
 - **默认地图**，底部（页面底）两个纯文字词「地图」「时间线」切换；时间线是原卡片墙（正常滚动）；地图模式 `body` 锁 100dvh 不滚动，一屏（标题行/大字/统计行/说明卡/地图边框均已去掉），标题上方留白已减半。
 - 地图画布占满页面宽度，SVG `preserveAspectRatio` 等比居中（宽矮窗口两侧会有留白，这是“不变形+一屏”的取舍；若要满宽需允许纵向滚动或裁切）。
 - 缩放手势：滚轮/触控板（`deltaY * 0.003`，速度是早期两倍）、双指捏合、双击放大；拖动平移；`Esc` 或点空白回全国；省份 hover/点击可放大。底部纯文字切换词 `sticky` 在时间线态可用。
+- **移动端与桌面端解耦（v3.25.bug-fixed.1）**：桌面端交互回退到移动改动前（v3.25 / `870c048`）：只响应 `.dot`、原 `zoomAt`、拖动阈值 5px、`moved < 5` 点击判定；移动端（touch / coarse pointer）单独使用 12px 热区、城市名/头像可点、南海诸岛与比例尺不拦截，捏合/拖动走 `zoomAtTouch` + `applyTouchFast`（rAF 合并只更新 viewBox 与已显示头像、pinch 时临时隐藏标签/头像），手势结束再完整 `apply()`。CSS 移动热区规则限定在 `@media (pointer: coarse)`。
 - 比例尺在左下，随缩放/平移/窗口变化换算（全国 500km、放大后 50km、手机 2000km 等）；右下 `南海诸岛` inset（九段线 non-scaling）。
 - **界线规则**：
   - 省界（34 省，含海南/台湾闭环已修复；`b180–b192` 的拓扑经验）：深色 `#5e513f`，1px（non-scaling）。
@@ -198,7 +199,8 @@ npm run build      # 当前 39 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.25.bug-fixed（本次发布）：移动端旅行地图点击修复——`.dot-hit` 12px 屏幕热区、城市名/城市头像可点击、南海诸岛与比例尺不拦截；仅轻微移动不判为拖动；打开城市后的短窗口内拦截命中城市相册的合成 click，修复随机直接进入沉浸式浏览；移除 `?mapfix` 测试参数，正式采用方案 3。
+- v3.25.bug-fixed.1（本次发布）：桌面端地图交互回退到移动端改动前的 v3.25（`870c048`），与移动端交互完全解耦；移动端保留 12px 热区/城市名/头像/浮层点击修复，并新增 `zoomAtTouch` + `applyTouchFast` 的 rAF 合并渲染（捏合与拖动不重排标签/头像，手势结束再完整 `apply()`）；CSS 移动规则限定 `@media (pointer: coarse)`；修复桌面端被移动改动影响的点击判定与浮层事件。
+- v3.25.bug-fixed（已发布）：移动端旅行地图点击修复——`.dot-hit` 12px 屏幕热区、城市名/城市头像可点击、南海诸岛与比例尺不拦截；仅轻微移动不判为拖动；打开城市后的短窗口内拦截命中城市相册的合成 click，修复随机直接进入沉浸式浏览；移除 `?mapfix` 测试参数，正式采用方案 3。
 - v3.25（已发布）：页脚「笔记」入口替换为「待办」并指向新的独立待办页 `/todo/`；新增 `/todo/` 页面与 `src/data/todos.json`；13 条视频推送待办（56 个视频）从 `src/data/site-updates.json` 迁移至 `todos.json`，网站优化页保留 19 条存档；原 `/notes/` 页面保留，仅移除页脚入口；全站可执行脚本继续遵循 `data-astro-rerun` 约定。
 - v3.24（已发布）：计划总览新增 05「临时加班」并新增二级日志页 `/plan/temp-overtime/`；日志按时间倒序、`[YYYY-MM-DD HH:MM]正文` 形式展示；支持站内通过 GitHub token 新增（自动时间戳）、就地编辑与删除；数据存 `src/data/temp-overtime.json`；首条记录为 2026-12-28 17:15 不研究集中器和卡扣式传感器的原因。
 - v3.23（已发布）：启用 Astro `ClientRouter` 软导航；上传进度条移到 `Editorial.astro` 全站持久层（`#upload-progress` + `transition:persist`），切页不再销毁上传与进度条；全站可执行脚本加 `data-astro-rerun`，计划纵线与星闪周报的模块脚本改经典内联，周报增加 `astro:before-swap` 清理与异步 DOM 存活检查，设置页补 DOM 守卫；回到旅行页后补照片到卡片与相册。
