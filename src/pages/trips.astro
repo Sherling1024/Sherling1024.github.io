@@ -228,7 +228,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         cards.hidden = v !== "cards";
         map.hidden = v !== "map";
         document.body.classList.toggle("map-mode", v === "map");
-        if (v === "map") { requestAnimationFrame(() => { if (!map.hidden) apply(); }); }
+        if (v === "map") { requestAnimationFrame(() => { if (!map.hidden) { apply(); scheduleDetailPrefetch(); } }); }
         if (v !== "map" && typeof closeCity === "function") closeCity();
       };
       tabs.forEach((t) => t.addEventListener("click", () => setView(t.dataset.view)));
@@ -244,25 +244,65 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const avatarsEl = document.getElementById("map-avatars");
       const boundEls = [...document.querySelectorAll(".city-bound")];
       const boundFor = (city) => boundEls.find((b) => b.dataset.city === city);
+      const allCitiesLayer = svg.querySelector(".all-cities");
       const allCityPath = document.getElementById("all-city-paths");
+      const allCitySpecial = document.getElementById("all-city-special");
       const allCityLabels = document.getElementById("all-city-labels");
       const tripNames = [...svg.querySelectorAll(".map-labels .map-label")].map((t) => t.dataset.city);
       let otherLabels = [];
       let allCitiesState = "idle";
-      const ensureAllCities = () => {
-        if (allCitiesState !== "idle" || !allCityPath || !allCityLabels || map.hidden) return;
-        allCitiesState = "loading";
-        fetch("/city-bounds-all.json")
-          .then((r) => (r.ok ? r.json() : Promise.reject(new Error("city bounds " + r.status))))
-          .then((j) => {
-            allCityPath.setAttribute("d", j.d || "");
-            const specEl = document.getElementById("all-city-special");
-            if (specEl) specEl.setAttribute("d", j.special || "");
+      let allCitiesData = null;
+      let allCitiesLoad = null;
+      let detailApplyPending = false;
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const isMapBusy = () => canvas.classList.contains("dragging") || canvas.classList.contains("zooming");
+      const detailIdle = (fn) => {
+        const run = () => {
+          if (isMapBusy()) { detailIdle(fn); return; }
+          fn();
+        };
+        if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 800 });
+        else window.setTimeout(run, 24);
+      };
+      const splitPathChunks = (d, size = 8000) => {
+        const out = [];
+        let start = 0;
+        while (start < d.length) {
+          let end = Math.min(d.length, start + size);
+          if (end < d.length) {
+            const m = d.lastIndexOf("M", end);
+            if (m > start) end = m;
+          }
+          out.push(d.slice(start, end));
+          start = end;
+        }
+        return out;
+      };
+      const startDetailBuild = (j) => {
+        allCitiesState = "building";
+        const jobs = [];
+        const addPathJobs = (d, cls, baseEl) => {
+          const chunks = splitPathChunks(d || "");
+          chunks.forEach((chunk, idx) => {
+            jobs.push(() => {
+              if (idx === 0 && baseEl) { baseEl.setAttribute("d", chunk); return; }
+              const p = document.createElementNS(SVG_NS, "path");
+              p.setAttribute("class", cls);
+              p.setAttribute("d", chunk);
+              allCitiesLayer.appendChild(p);
+            });
+          });
+        };
+        addPathJobs(j.d, "all-city-paths", allCityPath);
+        addPathJobs(j.special, "all-city-special", allCitySpecial);
+        const skip = (name) => tripNames.some((t) => name.startsWith(t));
+        const centers = (j.centers || []).filter((c) => !skip(c.name));
+        for (let i = 0; i < centers.length; i += 32) {
+          const batch = centers.slice(i, i + 32);
+          jobs.push(() => {
             const frag = document.createDocumentFragment();
-            const skip = (name) => tripNames.some((t) => name.startsWith(t));
-            for (const c of j.centers || []) {
-              if (skip(c.name)) continue;
-              const tx = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            for (const c of batch) {
+              const tx = document.createElementNS(SVG_NS, "text");
               tx.setAttribute("class", "map-label other-label");
               tx.setAttribute("text-anchor", "middle");
               tx.setAttribute("data-cx", c.x);
@@ -275,10 +315,50 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
               otherLabels.push(tx);
             }
             allCityLabels.appendChild(frag);
-            allCitiesState = "ready";
-            if (!map.hidden) apply();
+          });
+        }
+        jobs.push(() => {
+          allCitiesState = "ready";
+          if (map.hidden || cityOpen || k < 2.2) return;
+          if (isMapBusy()) { detailApplyPending = true; return; }
+          apply();
+        });
+        let i = 0;
+        const next = () => {
+          if (allCitiesState !== "building" || i >= jobs.length) return;
+          detailIdle(() => {
+            if (allCitiesState !== "building") return;
+            jobs[i++]();
+            if (i < jobs.length) next();
+          });
+        };
+        next();
+      };
+      const loadAllCities = () => {
+        if (allCitiesData) return Promise.resolve(allCitiesData);
+        if (allCitiesLoad) return allCitiesLoad;
+        allCitiesState = "loading";
+        allCitiesLoad = fetch("/city-bounds-all.json")
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error("city bounds " + r.status))))
+          .then((j) => {
+            allCitiesData = j;
+            startDetailBuild(j);
+            return j;
           })
-          .catch(() => { allCitiesState = "idle"; });
+          .catch(() => { allCitiesState = "idle"; allCitiesLoad = null; });
+        return allCitiesLoad;
+      };
+      const ensureAllCities = () => {
+        if (!allCitiesLayer || !allCityLabels || map.hidden) return;
+        if (allCitiesState === "loading" || allCitiesState === "building" || allCitiesState === "ready") return;
+        loadAllCities();
+      };
+      const scheduleDetailPrefetch = () => {
+        if (allCitiesState !== "idle" || allCitiesLoad) return;
+        if (map.hidden || !allCitiesLayer || !allCityLabels) return;
+        detailIdle(() => {
+          if (!map.hidden && allCitiesState === "idle" && !allCitiesLoad) ensureAllCities();
+        });
       };
       const mapShell = document.getElementById("map-shell");
       const cityView = document.getElementById("city-view");
@@ -497,9 +577,13 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       };
       svg.addEventListener("wheel", (e) => {
         e.preventDefault();
+        ensureAllCities();
         zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.003));
       }, { passive: false });
-      svg.addEventListener("dblclick", (e) => zoomAt(e.clientX, e.clientY, 1.6));
+      svg.addEventListener("dblclick", (e) => {
+        ensureAllCities();
+        zoomAt(e.clientX, e.clientY, 1.6);
+      });
 
       const TAP_SLOP = 5;
       let cityGhostClickUntil = 0;
@@ -513,6 +597,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const pts = new Map();
       svg.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
+        ensureAllCities();
         const touch = e.pointerType === "touch";
         cancelAnimationFrame(raf);
         moved = 0;
@@ -625,10 +710,13 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             }
             if (fastRaf) { cancelAnimationFrame(fastRaf); fastRaf = 0; }
             canvas.classList.remove("zooming");
-            if (gestureChanged) apply();
+            const needApply = gestureChanged || detailApplyPending;
+            detailApplyPending = false;
+            if (needApply) apply();
           } else {
             const dot = downDot;
             if (e.type === "pointerup" && moved < 5 && dot) onDotTap(dot);
+            if (detailApplyPending) { detailApplyPending = false; apply(); }
           }
           drag = null;
           downDot = null;
@@ -2125,6 +2213,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       for (const detail of uploadGlobal.recent) applyUploadedPhoto(detail);
       for (const c of data) for (const t of c.items) if (localTripPhotos[t.id] && localTripPhotos[t.id].length) updateTimelineCard(t);
       apply();
+      scheduleDetailPrefetch();
     })();
   </script>
 </Editorial>
