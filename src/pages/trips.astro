@@ -132,6 +132,11 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
                 <circle cx={c.x} cy={c.y} r={c.visited ? "0.32" : "0.2"} data-r={c.visited ? "0.32" : "0.2"} class={c.visited ? "dot visited" : "dot plan"} data-city={c.city} tabindex="0" role="button" aria-label={c.city} />
               ))}
             </g>
+            <g class="map-hits" aria-hidden="true">
+              {mapPoints.map((c) => (
+                <circle class="dot-hit" cx={c.x} cy={c.y} r="0.8" data-city={c.city} />
+              ))}
+            </g>
             <g class="prov-labels" aria-hidden="true">
               {provinces.map((pr) => <text class="prov-label" x={pr.x} y={pr.y} data-cx={pr.x} data-cy={pr.y} text-anchor="middle">{pr.short}</text>)}
             </g>
@@ -232,6 +237,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const svg = document.getElementById("trip-svg");
       const canvas = document.getElementById("map-canvas");
       const dots = [...document.querySelectorAll(".map-dots .dot")];
+      const hitDots = [...document.querySelectorAll(".map-hits .dot-hit")];
       const thumb = document.getElementById("map-thumb");
       const thumbImg = document.getElementById("map-thumb-img");
       const thumbName = document.getElementById("map-thumb-name");
@@ -317,6 +323,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const ctm = svg.getScreenCTM();
         const ppu = srect.width && vb[2] ? (ctm ? ctm.a : srect.width / vb[2]) : 16;
         updateScale();
+        if (hitDots.length) {
+          const hitR = 12 / (ctm ? ctm.a : ppu || 16);
+          hitDots.forEach((h) => h.setAttribute("r", hitR.toFixed(3)));
+        }
         if (avatarsEl) {
           for (const a of avail) {
             if (k < 2.2 || !ctm) { a.el.style.display = "none"; continue; }
@@ -470,13 +480,23 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       }, { passive: false });
       svg.addEventListener("dblclick", (e) => zoomAt(e.clientX, e.clientY, 1.6));
 
+      const TAP_SLOP = 5;
+      let cityGhostClickUntil = 0;
+      document.addEventListener("click", (e) => {
+        if (performance.now() < cityGhostClickUntil && e.target.closest && e.target.closest(".city-view")) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
       let drag = null, moved = 0, pinch0 = 0, downDot = null;
       const pts = new Map();
       svg.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
         cancelAnimationFrame(raf);
         moved = 0;
-        downDot = e.target && e.target.closest ? e.target.closest(".dot") : null;
+        downDot = e.target && e.target.closest
+          ? e.target.closest(".dot, .dot-hit, .map-label")
+          : null;
         pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         drag = { x: e.clientX, y: e.clientY, vb: vb.slice() };
         if (pts.size === 2) {
@@ -505,7 +525,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         const ctm = svg.getScreenCTM();
         if (!ctm) return;
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (Math.abs(dx) + Math.abs(dy) > 5) moved = 1;
+        if (Math.abs(dx) + Math.abs(dy) > TAP_SLOP) moved = 1;
         vb[0] = clamp(drag.vb[0] - dx / ctm.a, 0, base[2] - vb[2]);
         vb[1] = clamp(drag.vb[1] - dy / ctm.a, 0, base[3] - vb[3]);
         apply();
@@ -514,8 +534,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         pts.delete(e.pointerId);
         if (pts.size < 2) pinch0 = 0;
         if (!pts.size) {
-          const dot = downDot;
-          if (e.type === "pointerup" && moved < 5 && dot) onDotTap(dot);
+          if (e.type === "pointerup" && moved === 0 && downDot) {
+            cityGhostClickUntil = performance.now() + 450;
+            onDotTap(downDot);
+          }
           drag = null;
           downDot = null;
           canvas.classList.remove("dragging");
@@ -660,6 +682,12 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       document.addEventListener("mousedown", (ev) => {
         if (capEdit && !capEdit.contains(ev.target)) capCommit(capEdit);
       }, true);
+      const bindAvatarTap = (el) => {
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (el.dataset.city) openCity(el.dataset.city);
+        });
+      };
       if (avatarsEl && data.length) {
         const dist = (a, b) => Math.hypot(parseFloat(a.x) - parseFloat(b.x), parseFloat(a.y) - parseFloat(b.y));
         for (const c of data) {
@@ -668,6 +696,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           for (const o of data) if (o.city !== c.city) near = Math.min(near, dist(c, o));
           const el = document.createElement("div");
           el.className = "map-avatar"; el.dataset.city = c.city;
+          bindAvatarTap(el);
           const img = document.createElement("img");
           img.src = c.cover; img.alt = "";
           el.appendChild(img);
@@ -733,6 +762,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         for (const o of data) if (o.city !== c.city) near = Math.min(near, dist(c, o));
         const el = document.createElement("div");
         el.className = "map-avatar"; el.dataset.city = c.city;
+        bindAvatarTap(el);
         const img = document.createElement("img");
         img.src = c.cover; img.alt = "";
         el.appendChild(img);
@@ -2071,6 +2101,13 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .map-inset { position: absolute; right: 10px; bottom: 10px; width: 92px; background: rgba(250, 248, 242, 0.92); border: 1px solid var(--rule); border-radius: 3px; padding: 4px 4px 2px; text-align: center; }
   .map-inset svg { display: block; width: 100%; height: auto; }
   .map-inset span { display: block; font-size: 0.62rem; color: var(--muted); margin-top: 2px; letter-spacing: 0.06em; }
+  .map-hits { pointer-events: none; }
+  .map-hits .dot-hit { fill: transparent; stroke: none; pointer-events: all; }
+  .map-label { pointer-events: none; }
+  .map-wrap svg.labels-on .map-label[data-city] { pointer-events: auto; cursor: pointer; }
+  .map-avatar { pointer-events: auto; cursor: pointer; }
+  .map-inset,
+  .map-scale { pointer-events: none; }
   .map-thumb { position: absolute; z-index: 5; width: 132px; background: #fff; border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 6px 18px rgba(30, 27, 22, 0.16); padding: 4px; pointer-events: none; }
   .map-thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; }
   .map-thumb span { display: block; font-size: 0.72rem; color: var(--ink); text-align: center; padding: 3px 0 1px; }
