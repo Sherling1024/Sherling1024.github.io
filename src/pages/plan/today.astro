@@ -1,0 +1,369 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import data from "../../data/today.json";
+
+interface WorkImage { id?: string; name?: string; tags?: string[] }
+interface WorkItem { id?: string; ts?: string; date?: string; text?: string; images?: WorkImage[] }
+
+const ORIGINAL_BASE = "https://sherling-images.pages.dev";
+const fmt = (value?: string) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
+};
+const ms = (t: WorkItem) => {
+  const d = Date.parse(t.ts || t.date || "");
+  return Number.isNaN(d) ? 0 : d;
+};
+const rawItems = ((data.items || []) as WorkItem[]).map((t) => ({ ...t, images: Array.isArray(t.images) ? t.images : [] }));
+const items = rawItems
+  .filter((t) => t && ((t.text && t.text.trim()) || (t.images || []).length))
+  .sort((a, b) => ms(b) - ms(a));
+const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items }).replace(/</g, "\\u003c");
+---
+
+<Editorial
+  title="今天所做的工作"
+  description="计划 06：记录今天所做的工作。"
+  kind="custom"
+  heading="今天所做的工作"
+  wide
+  active="plan"
+>
+  <div slot="head-tools" class="td-tools">
+    <button type="button" class="td-icon" id="td-toggle" aria-label="写一条" title="写一条">
+      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5v15"/><path d="M4.5 12h15"/></svg>
+    </button>
+    <button type="button" class="td-icon" id="td-del" aria-label="删除" title="删除">
+      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14"/><path d="M9.2 7.5V5.3c0-.5.4-.9.9-.9h3.8c.5 0 .9.4.9.9v2.2"/><path d="M7 7.5l.8 10.9c.05.75.65 1.35 1.4 1.35h5.6c.75 0 1.35-.6 1.4-1.35L17 7.5"/><path d="M10.3 11.2v5.4M13.7 11.2v5.4"/></svg>
+    </button>
+  </div>
+
+  <div class="td">
+    <p class="td-kicker">计划 06 · 日志</p>
+    <div class="td-form" id="td-form" hidden>
+      <textarea id="td-text" rows="3" maxlength="2000" placeholder="记录今天所做的工作……"></textarea>
+      <div class="td-form-pick">
+        <label class="td-pick-btn">
+          <input type="file" id="td-file" accept="image/jpeg,image/png,image/webp" multiple hidden />
+          <span>+ 图片</span>
+        </label>
+        <span class="td-hint">图片可选填标签</span>
+      </div>
+      <div class="td-form-imgs" id="td-form-imgs"></div>
+      <div class="td-actions">
+        <button type="button" class="td-pub" id="td-pub">发布</button>
+        <button type="button" class="td-cancel" id="td-cancel">取消</button>
+        <span class="td-status" id="td-status" role="status"></span>
+      </div>
+    </div>
+    <div class="td-meta">
+      <p class="muted small td-count" id="td-count">共 {items.length} 条</p>
+      <span class="td-status" id="td-msg" role="status"></span>
+    </div>
+
+    <div class="td-list" id="td-list">
+      {items.map((t) => (
+        <article class="td-item" data-id={t.id || ""}>
+          <p class="td-line"><time class="td-time">[{t.ts ? fmt(t.ts) : (t.date || "")}]</time><span class="td-text">{t.text || ""}</span></p>
+          {(t.images || []).length > 0 && (
+            <div class="td-item-imgs">
+              {(t.images || []).map((img) => (
+                <figure class="td-fig">
+                  <img src={`${ORIGINAL_BASE}/img/${encodeURIComponent(img.name || "")}`} alt={t.text || "今天所做的工作图片"} loading="lazy" decoding="async" />
+                  {(img.tags || []).length > 0 && (
+                    <figcaption>{(img.tags || []).map((tag) => <span class="td-tag">#{tag}</span>)}</figcaption>
+                  )}
+                </figure>
+              ))}
+            </div>
+          )}
+          <button type="button" class="td-x" aria-label="删除这一条" title="删除这一条">×</button>
+        </article>
+      ))}
+    </div>
+    <p class="muted small td-empty" id="td-empty" hidden={items.length > 0}>还没有内容。点 + 记录今天所做的工作。</p>
+  </div>
+</Editorial>
+
+<script type="application/json" id="td-seed" set:html={seed} />
+
+<style is:global>
+  .td-tools { display: flex; align-items: center; gap: 2px; }
+  .td-icon { appearance: none; border: 0; background: none; padding: 0; width: 39px; height: 39px; color: var(--muted); cursor: pointer; font: inherit; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 4px; transition: color 0.15s ease; }
+  .td-icon:hover { color: var(--ink); }
+  .td-icon.on { color: var(--accent); }
+  .td-icon svg { display: block; width: 27px; height: 27px; }
+  .td { max-width: 48em; }
+  .td-kicker { margin: 0 0 18px; font-size: 0.74rem; letter-spacing: 0.12em; color: var(--muted); }
+  .td-form { margin: 0 0 12px; }
+  .td-form[hidden] { display: none; }
+  .td-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 4px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; resize: vertical; min-height: 96px; }
+  .td-form textarea:focus { outline: none; border-bottom-color: var(--accent); }
+  .td-actions { display: flex; align-items: center; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
+  .td-pub, .td-cancel { appearance: none; font: inherit; font-size: 0.84rem; padding: 2px 0; cursor: pointer; border: 0; background: none; color: var(--muted); }
+  .td-pub { color: var(--accent); }
+  .td-pub:hover, .td-cancel:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .td-pub:disabled { opacity: 0.5; cursor: default; }
+  .td-meta { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 6px; }
+  .td-count { margin: 0; }
+  .td-list { margin: 12px 0 8px; }
+  .td-item { position: relative; border-left: 1px solid var(--rule); padding: 14px 40px 14px 16px; transition: border-color 0.2s; }
+  .td-item:hover { border-left-color: #c08a70; }
+  .td-line { margin: 0; font-size: 1rem; line-height: 1.9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+  .td-time { color: var(--muted); font-size: 0.84rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .td-text { color: var(--ink); }
+  .td-x { display: none; position: absolute; right: 0; top: 8px; width: 36px; height: 36px; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 1.45rem; line-height: 1; cursor: pointer; border-radius: 50%; }
+  .td-list.mode-del .td-x { display: inline-flex; }
+  .td-list.mode-del .td-line { padding-right: 36px; }
+  .td-x:hover, .td-x:focus-visible { color: var(--accent); background: rgba(156, 59, 43, 0.08); outline: none; }
+  .td-empty { margin: 14px 0; }
+  .td-status { font-size: 0.78rem; color: var(--muted); }
+  .td-status.ok { color: #2f7d5c; }
+  .td-status.err { color: var(--accent); }
+  .td-hint { font-size: 0.74rem; color: var(--muted); }
+  .td-pick-btn { display: inline-flex; align-items: center; font-size: 0.82rem; color: var(--accent); cursor: pointer; }
+  .td-pick-btn input { display: none; }
+  .td-form-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+  .td-form-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; margin-top: 10px; }
+  .td-form-img { border: 1px solid var(--rule); padding: 8px; background: rgba(0, 0, 0, 0.012); }
+  .td-form-img img { display: block; width: 100%; height: 116px; object-fit: cover; background: #f6f3ee; }
+  .td-form-img .td-field { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: 0.72rem; color: var(--muted); }
+  .td-form-img .td-field input { flex: 1; min-width: 0; font: inherit; font-size: 0.75rem; color: var(--ink); border: 0; border-bottom: 1px solid var(--rule); background: transparent; padding: 2px 0; }
+  .td-form-img .td-field input:focus { outline: none; border-bottom-color: var(--accent); }
+  .td-form-img .td-fig-actions { margin-top: 6px; }
+  .td-item-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 9px; margin-top: 10px; }
+  .td-fig { margin: 0; min-width: 0; }
+  .td-fig img { display: block; width: 100%; height: auto; background: #f6f3ee; border: 1px solid var(--rule); }
+  .td-fig figcaption { display: flex; flex-wrap: wrap; gap: 3px 8px; margin-top: 5px; font-size: 0.74rem; color: var(--muted); }
+  .td-tag { color: var(--muted); overflow-wrap: anywhere; }
+  .td-fig-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 0.74rem; }
+  .td-link-btn { appearance: none; border: 0; background: none; padding: 0; font: inherit; font-size: 0.76rem; color: var(--muted); cursor: pointer; }
+  .td-link-btn:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  @media (max-width: 640px) {
+    .td-kicker { margin-bottom: 14px; }
+    .td-item { padding: 12px 38px 12px 13px; }
+    .td-icon { padding: 10px; min-width: 40px; min-height: 40px; }
+    .td-icon svg { width: 32px; height: 32px; }
+    .td-item-imgs { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+  }
+</style>
+
+<script is:inline data-astro-rerun>
+  (() => {
+    const API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/today.json";
+    const KEY = "sherling_gh_token";
+    const tok = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
+    const needToken = () => { if (!tok() && window.SherlingAuth) window.SherlingAuth.needToken(); return !!tok(); };
+    const b64e = (s) => btoa(unescape(encodeURIComponent(s)));
+    const b64d = (s) => decodeURIComponent(escape(atob(s.replace(/\s/g, ""))));
+    const fmt = (d) => { if (Number.isNaN(d.getTime())) return ""; return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " "); };
+    const seedEl = document.getElementById("td-seed");
+    const seed = JSON.parse((seedEl && seedEl.textContent) || "{}");
+    const ORIGINAL_BASE = String(seed.originalBase || "https://sherling-images.pages.dev").replace(/\/$/, "");
+    const normTags = (tags) => (Array.isArray(tags) ? tags : String(tags || "").split(/[,，、\s]+/))
+      .map((s) => String(s).replace(/^#/, "").trim()).filter(Boolean)
+      .filter((s, i, a) => a.indexOf(s) === i);
+    const normImg = (img) => ({ id: img.id || img.name || ("img-" + Math.random().toString(36).slice(2, 8)), name: img.name || "", tags: normTags(img.tags) });
+    const state = { items: [] };
+    const syncState = (obj) => {
+      state.items = (Array.isArray(obj && obj.items) ? obj.items : []).map((it) => ({
+        ...it, text: it.text || "", images: Array.isArray(it.images) ? it.images.filter((x) => x && x.name).map(normImg) : [],
+      }));
+    };
+    syncState(seed);
+
+    const list = document.getElementById("td-list");
+    const countEl = document.getElementById("td-count");
+    const empty = document.getElementById("td-empty");
+    const toggle = document.getElementById("td-toggle");
+    const btnDel = document.getElementById("td-del");
+    const form = document.getElementById("td-form");
+    const text = document.getElementById("td-text");
+    const pub = document.getElementById("td-pub");
+    const cancel = document.getElementById("td-cancel");
+    const status = document.getElementById("td-status");
+    const msgEl = document.getElementById("td-msg");
+    const fileEl = document.getElementById("td-file");
+    const formImgs = document.getElementById("td-form-imgs");
+    if (!list || !seedEl) return;
+
+    let editingId = null;
+    let formImages = [];
+    let imgSeq = 0;
+    const say = (m, cls) => { if (!status) return; status.textContent = m; status.className = "td-status " + (cls || ""); };
+    const msg = (m, cls) => { if (!msgEl) return; msgEl.textContent = m; msgEl.className = "td-status " + (cls || ""); };
+    const newId = (prefix) => (prefix || "img") + Date.now().toString(36) + (imgSeq++).toString(36) + Math.random().toString(36).slice(2, 6);
+    const imgUrl = (name) => ORIGINAL_BASE + "/img/" + encodeURIComponent(name || "");
+
+    const renderList = () => {
+      const rows = state.items.slice().sort((a, b) => (Date.parse(b.ts || b.date || "") || 0) - (Date.parse(a.ts || a.date || "") || 0));
+      list.replaceChildren();
+      for (const t of rows) {
+        const art = document.createElement("article"); art.className = "td-item"; art.dataset.id = t.id || "";
+        const line = document.createElement("p"); line.className = "td-line";
+        const time = document.createElement("time"); time.className = "td-time";
+        time.textContent = "[" + (t.ts ? fmt(new Date(t.ts)) : (t.date || "")) + "]";
+        const span = document.createElement("span"); span.className = "td-text"; span.textContent = t.text || "";
+        line.append(time, span); art.appendChild(line);
+        if (t.images.length) {
+          const wrap = document.createElement("div"); wrap.className = "td-item-imgs";
+          for (const img of t.images) {
+            const fig = document.createElement("figure"); fig.className = "td-fig";
+            const im = document.createElement("img"); im.src = imgUrl(img.name); im.alt = t.text || "今天所做的工作图片"; im.loading = "lazy"; im.decoding = "async";
+            fig.appendChild(im);
+            if (img.tags.length) {
+              const cap = document.createElement("figcaption");
+              for (const tg of img.tags) { const s = document.createElement("span"); s.className = "td-tag"; s.textContent = "#" + tg; cap.appendChild(s); }
+              fig.appendChild(cap);
+            }
+            wrap.appendChild(fig);
+          }
+          art.appendChild(wrap);
+        }
+        const x = document.createElement("button"); x.type = "button"; x.className = "td-x"; x.textContent = "×"; x.setAttribute("aria-label", "删除这一条"); x.title = "删除这一条";
+        art.appendChild(x);
+        list.appendChild(art);
+      }
+      if (countEl) countEl.textContent = "共 " + rows.length + " 条";
+      if (empty) empty.hidden = rows.length > 0;
+    };
+
+    const readFile = async (token) => {
+      const g = await fetch(API + "?ref=main&t=" + Date.now(), { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token }, cache: "no-store" });
+      if (g.status === 401 || g.status === 403) throw new Error("token 无效或无权限");
+      if (g.status === 200) { const j = await g.json(); return { sha: j.sha, obj: JSON.parse(b64d(j.content) || '{"items":[]}') }; }
+      if (g.status === 404) return { sha: "", obj: { items: [] } };
+      throw new Error("读取失败 " + g.status);
+    };
+    const writeFile = async (token, obj, message, sha) => {
+      const body = { message, content: b64e(JSON.stringify(obj, null, 2) + "\n"), branch: "main" };
+      if (sha) body.sha = sha;
+      const p = await fetch(API, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (p.status === 409 || p.status === 422) return false;
+      if (!p.ok) throw new Error("保存失败 " + p.status);
+      return true;
+    };
+    const mutate = async (fn, message) => {
+      if (!needToken()) throw new Error("请先设置 GitHub token");
+      const token = tok();
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { sha, obj } = await readFile(token);
+        obj.items = Array.isArray(obj.items) ? obj.items : [];
+        fn(obj);
+        if (await writeFile(token, obj, message, sha)) return obj;
+      }
+      throw new Error("保存冲突，请再试一次。");
+    };
+    const uploadToImages = async (file, token) => {
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "")) throw new Error("只支持 jpg/png/webp 图片");
+      if (file.size > 50 * 1024 * 1024) throw new Error("图片超过 50MB");
+      const ext = /webp/i.test(file.type) ? "webp" : /png/i.test(file.type) ? "png" : "jpg";
+      const name = "td-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
+      const res = await fetch(ORIGINAL_BASE + "/upload", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "X-File-Name": name, "Content-Type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      if (res.status === 401 || res.status === 403) throw new Error("图片上传鉴权失败，请检查 token");
+      if (!res.ok) throw new Error("图片上传失败 " + res.status);
+      const j = await res.json().catch(() => ({}));
+      if (!j.ok || !j.name) throw new Error("图片上传未返回文件名");
+      return j.name;
+    };
+
+    const renderFormImages = () => {
+      if (!formImgs) return;
+      formImgs.replaceChildren();
+      formImages.forEach((entry, idx) => {
+        const card = document.createElement("div"); card.className = "td-form-img";
+        const im = document.createElement("img"); im.src = entry.url || imgUrl(entry.name); im.alt = "待上传图片"; card.appendChild(im);
+        const label = document.createElement("label"); label.className = "td-field"; label.textContent = "标签";
+        const input = document.createElement("input"); input.type = "text"; input.value = entry.tags.join(", "); input.placeholder = "可选";
+        input.addEventListener("input", () => { entry.tags = normTags(input.value); });
+        label.appendChild(input); card.appendChild(label);
+        const acts = document.createElement("div"); acts.className = "td-fig-actions";
+        const rm = document.createElement("button"); rm.type = "button"; rm.className = "td-link-btn"; rm.textContent = "移除";
+        rm.addEventListener("click", () => { formImages.splice(idx, 1); renderFormImages(); });
+        acts.appendChild(rm); card.appendChild(acts);
+        formImgs.appendChild(card);
+      });
+    };
+    const closeForm = () => {
+      form.hidden = true; toggle.classList.remove("on"); editingId = null; formImages = [];
+      text.value = ""; formImgs.replaceChildren(); say("");
+    };
+    const openNew = () => {
+      editingId = null; formImages = []; text.value = ""; form.hidden = false; toggle.classList.add("on");
+      renderFormImages(); say(""); text.focus();
+    };
+    const openEdit = (id) => {
+      const it = state.items.find((x) => x.id === id);
+      if (!it) return;
+      editingId = id;
+      formImages = it.images.map((img) => ({ id: img.id, name: img.name, tags: [...img.tags], url: imgUrl(img.name) }));
+      text.value = it.text || ""; form.hidden = false; toggle.classList.add("on");
+      renderFormImages(); say(""); form.scrollIntoView({ behavior: "smooth", block: "nearest" }); text.focus();
+    };
+
+    list.addEventListener("click", (e) => {
+      const itemEl = e.target.closest(".td-item");
+      if (!itemEl) return;
+      if (e.target.closest(".td-x")) {
+        if (!list.classList.contains("mode-del")) return;
+        const id = itemEl.dataset.id; if (!id) return;
+        msg("正在删除…");
+        mutate((o) => { o.items = o.items.filter((x) => x.id !== id); }, "today: delete item").then((obj) => {
+          syncState(obj); renderList(); msg("已删除", "ok");
+        }).catch((err) => msg(err.message || "删除失败", "err"));
+        return;
+      }
+      if (e.target.closest("button")) return;
+      openEdit(itemEl.dataset.id);
+    });
+    fileEl.addEventListener("change", () => {
+      const files = Array.from(fileEl.files || []); fileEl.value = "";
+      for (const f of files) {
+        if (!/^image\/(jpeg|png|webp)$/i.test(f.type || "")) { say("只支持 jpg/png/webp 图片", "err"); continue; }
+        if (f.size > 50 * 1024 * 1024) { say("图片超过 50MB", "err"); continue; }
+        formImages.push({ tags: [], file: f, url: URL.createObjectURL(f) });
+      }
+      renderFormImages();
+      if (form.hidden) { form.hidden = false; toggle.classList.add("on"); }
+    });
+    pub.addEventListener("click", async () => {
+      if (!needToken()) return;
+      const txt = (text.value || "").trim();
+      if (!txt && formImages.length === 0) { say("写点内容或放一张图片", "err"); return; }
+      pub.disabled = true; say("正在上传并保存…");
+      try {
+        const token = tok();
+        const finalImgs = [];
+        for (const entry of formImages) {
+          if (entry.file) {
+            const name = await uploadToImages(entry.file, token);
+            finalImgs.push({ id: entry.id || newId(), name, tags: entry.tags.slice() });
+          } else if (entry.name) {
+            finalImgs.push({ id: entry.id || newId(), name: entry.name, tags: entry.tags.slice() });
+          }
+        }
+        const obj = await mutate((o) => {
+          if (editingId) {
+            const it = o.items.find((x) => x.id === editingId);
+            if (it) { it.text = txt; it.images = finalImgs; }
+          } else {
+            o.items.push({ id: newId("d"), ts: new Date().toISOString(), text: txt, images: finalImgs });
+          }
+        }, editingId ? "today: edit item" : "today: add item");
+        syncState(obj); closeForm(); renderList(); msg("已保存，等待 GitHub Pages 发布", "ok");
+      } catch (e) { say(e.message || "保存失败", "err"); }
+      finally { pub.disabled = false; }
+    });
+    cancel.addEventListener("click", closeForm);
+    toggle.addEventListener("click", () => { if (!form.hidden) closeForm(); else openNew(); });
+    btnDel.addEventListener("click", () => { list.classList.toggle("mode-del"); btnDel.classList.toggle("on", list.classList.contains("mode-del")); });
+
+    renderList();
+  })();
+</script>
