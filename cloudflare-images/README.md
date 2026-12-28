@@ -14,7 +14,7 @@
 ## 访问统计（v3.20 起）
 
 - D1 数据库 `sherling-analytics`（binding `ANALYTICS`，schema 见 `schema.sql`）。
-- `POST /api/hit`：主站页面打开上报（`{ path }`，text/plain JSON；自然日 Asia/Shanghai；只存每日哈希访客标识，不存原始 IP/UA；`/stats`、`/settings`、`/write` 不计入）。
+- `POST /api/hit`：主站页面打开上报（`{ path }`，text/plain JSON；自然日 Asia/Shanghai；只存每日哈希访客标识，不存原始 IP/UA；`/stats`、`/settings`、`/write` 不计入）。仅接受线上主站 Origin（`https://sherling1024.github.io`）；本地预览、局域网/Tailscale 与脚本测试不计入。
 - `GET /api/stats?days=7`：需要 `Authorization: Bearer <GitHub token>`（主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面。
 - 首次部署 D1：`npx wrangler d1 execute sherling-analytics --remote --file=schema.sql`；设置哈希盐：`wrangler pages secret put HIT_SALT --project-name sherling-images`。
 - 图片站部署会同时发布 Functions，改了 `/api/*` 后也需要 `npm run deploy`。

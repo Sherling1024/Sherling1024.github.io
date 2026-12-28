@@ -15,6 +15,11 @@
 
 ## 历史
 
+### v3.21.bug-fixed.1 — 2026-12-28 · 访问统计剔除测试访问
+
+- `SiteAnalytics.astro` 只在线上主站 `sherling1024.github.io` 且非自动化浏览器（`navigator.webdriver` 为假）时上报；`/api/hit` 服务端只接受 `Origin: https://sherling1024.github.io`，避免本地预览、局域网/Tailscale 测试与无头浏览器污染访客数。
+- 已清理 D1 中 2026-12-27 本地自动化测试的 22 条 PV 与 1 个访客指纹、2026-12-28 的 2 条测试 PV 与 1 个访客指纹。
+
 ### v3.21.bug-fixed — 2026-12-28 · 签名标签隐藏、强调色与数据清理
 
 - 首页签名去掉「签名」二字标签；签名正文改用强调色 `var(--accent)`，日期与「往期」仍为灰字。

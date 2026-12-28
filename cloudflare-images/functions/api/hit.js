@@ -12,7 +12,8 @@ export async function onRequestOptions({ request }) {
 
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin") || "";
-  if (origin && !ORIGIN_RE.test(origin)) return json({ error: "origin not allowed" }, 403, request);
+  // 只统计线上主站；本地预览/局域网/Tailscale 与脚本测试（无 Origin）不计入
+  if (origin !== "https://sherling1024.github.io") return empty(request);
 
   let data;
   try {
