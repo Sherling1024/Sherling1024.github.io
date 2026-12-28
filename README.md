@@ -3,7 +3,7 @@
 线上地址：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 Astro 静态站，当前用 A 风格（纸感 Editorial）。文章在 `src/data/posts.json`，轨迹（旅行）在 `src/data/trips.json`，站点信息在 `src/data/content.ts`。
-版本记录见 [VERSIONS.md](VERSIONS.md)（当前 v3.23）。
+版本记录见 [VERSIONS.md](VERSIONS.md)（当前 v3.24）。
 
 ## 在网站上写文章（推荐）
 

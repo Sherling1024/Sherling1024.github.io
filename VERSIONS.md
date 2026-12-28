@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v3.24 — 2026-12-28 · 计划 05「临时加班」日志页
+
+- 计划总览新增 05「临时加班」，进入独立二级页 `/plan/temp-overtime/`。
+- 页面以日志形式按时间倒序展示条目（`[YYYY-MM-DD HH:MM]正文`）；点击正文可就地编辑，右上角 + 写新日志（自动记录当前时间）、垃圾桶进入删除模式。
+- 日志数据存 `src/data/temp-overtime.json`，通过浏览器 GitHub token 读写仓库并自动触发部署；首条日志为 2026-12-28 17:15 的研究安排。
+- 与全站 ClientRouter 软导航兼容：脚本为经典内联并带 `data-astro-rerun`。
+
 ### v3.23 — 2026-12-28 · 全站持久上传进度条（软导航）
 
 - 启用 Astro `ClientRouter` 软导航；`Editorial.astro` 在 `body` 顶部渲染全站唯一的上传进度条 `#upload-progress`，用 `transition:persist="upload-progress"` 跨页面保留同一个 DOM 节点，不再依赖旅行页局部进度条。
