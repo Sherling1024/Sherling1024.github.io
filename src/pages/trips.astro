@@ -327,8 +327,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (ctm) {
           screenScaleX = ctm.a;
           screenScaleY = ctm.d;
-          screenOriginX = ctm.e + vb[0] * ctm.a;
-          screenOriginY = ctm.f + vb[1] * ctm.d;
+          screenOriginX = ctm.e;
+          screenOriginY = ctm.f;
         }
         updateScale();
         if (hitDots.length) {
@@ -546,6 +546,13 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         gestureChanged = false;
         if (touch) {
           if (fastRaf) { cancelAnimationFrame(fastRaf); fastRaf = 0; }
+          const ctm0 = svg.getScreenCTM();
+          if (ctm0) {
+            screenScaleX = ctm0.a;
+            screenScaleY = ctm0.d;
+            screenOriginX = ctm0.e;
+            screenOriginY = ctm0.f;
+          }
           fastVb0 = vb[0];
           fastVb1 = vb[1];
           downDot = e.target && e.target.closest
@@ -2195,7 +2202,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
     .map-hits .dot-hit { pointer-events: all; }
     .map-wrap .map-label { pointer-events: none; }
     .map-wrap svg.labels-on .map-label[data-city] { pointer-events: auto; cursor: pointer; }
-    .map-avatar { pointer-events: auto; cursor: pointer; }
+    .map-avatar { pointer-events: none; }
     .map-inset { pointer-events: none; }
   }
   .map-thumb { position: absolute; z-index: 5; width: 132px; background: #fff; border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 6px 18px rgba(30, 27, 22, 0.16); padding: 4px; pointer-events: none; }
