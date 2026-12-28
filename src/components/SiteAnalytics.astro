@@ -12,9 +12,19 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
       if (navigator.doNotTrack === "1") return;
       const path = location.pathname;
       if (!path || path.startsWith("/stats")) return;
+      let vid = "";
+      try {
+        vid = localStorage.getItem("sherling_vid") || "";
+        if (!/^[a-f0-9]{16,32}$/.test(vid)) {
+          const bytes = new Uint8Array(12);
+          crypto.getRandomValues(bytes);
+          vid = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+          localStorage.setItem("sherling_vid", vid);
+        }
+      } catch { vid = ""; }
       fetch(BASE + "/api/hit", {
         method: "POST",
-        body: JSON.stringify({ path }),
+        body: JSON.stringify(vid ? { path, vid } : { path }),
         headers: { "Content-Type": "text/plain;charset=UTF-8" },
         keepalive: true,
         mode: "cors",

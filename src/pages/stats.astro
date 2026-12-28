@@ -49,6 +49,11 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
       </div>
 
       <section class="stats-panel">
+        <h2>最近访客</h2>
+        <div id="stats-visitors" class="visitor-list"></div>
+      </section>
+
+      <section class="stats-panel">
         <h2>每日访问</h2>
         <div class="stats-table-wrap">
           <table class="stats-table">
@@ -65,6 +70,7 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
 
       <p class="stats-note">
         口径：PV = 页面打开次数；UV = 当天按 IP + 浏览器 UA 哈希后的独立访客数（每天重新哈希，不保存原始 IP/UA）。
+        最近访客是匿名画像：用浏览器 localStorage 的随机 ID 区分访客，只记录地区、设备归类、访问时间与页面，不保存原始 IP/UA；清除浏览器数据或换设备会变成新访客。
         广告拦截、无 JS、请求失败时会漏计。数据存于 Cloudflare D1，仅站主凭 GitHub Token 查看。
       </p>
     </div>
@@ -85,6 +91,170 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
 
       const $ = (id) => document.getElementById(id);
       const fmtDate = (d) => d.slice(5);
+      const fmtTs = (ts) => new Date(Number(ts) + 8 * 3600 * 1000).toISOString().slice(5, 16).replace("T", " ");
+      const shortVid = (vid) => String(vid || "").slice(0, 4).toLowerCase();
+      const hue = (vid) => {
+        let h = 0;
+        for (const ch of String(vid || "")) h = (h * 31 + ch.charCodeAt(0)) % 360;
+        return h;
+      };
+      const PLACE_ZH = {
+        Beijing: "北京", Tianjin: "天津", Shanghai: "上海", Chongqing: "重庆",
+        Hebei: "河北", Shanxi: "山西", Liaoning: "辽宁", Jilin: "吉林", Heilongjiang: "黑龙江",
+        Jiangsu: "江苏", Zhejiang: "浙江", Anhui: "安徽", Fujian: "福建", Jiangxi: "江西",
+        Shandong: "山东", Henan: "河南", Hubei: "湖北", Hunan: "湖南", Guangdong: "广东",
+        Hainan: "海南", Sichuan: "四川", Guizhou: "贵州", Yunnan: "云南", Shaanxi: "陕西",
+        Gansu: "甘肃", Qinghai: "青海", Taiwan: "台湾", "Inner Mongolia": "内蒙古", Guangxi: "广西",
+        Tibet: "西藏", Ningxia: "宁夏", Xinjiang: "新疆", "Hong Kong": "香港", Macau: "澳门",
+        Guangzhou: "广州", Shenzhen: "深圳", Dongguan: "东莞", Foshan: "佛山", Zhuhai: "珠海",
+        Zhongshan: "中山", Huizhou: "惠州", Jiangmen: "江门", Zhaoqing: "肇庆", Shantou: "汕头",
+        Hangzhou: "杭州", Ningbo: "宁波", Wenzhou: "温州", Nanjing: "南京", Suzhou: "苏州", Wuxi: "无锡",
+        Chengdu: "成都", Wuhan: "武汉", Changsha: "长沙", Xiamen: "厦门", Fuzhou: "福州",
+        Jinan: "济南", Qingdao: "青岛", Zhengzhou: "郑州", Hefei: "合肥", Kunming: "昆明",
+        Nanning: "南宁", Haikou: "海口", Guiyang: "贵阳", Nanchang: "南昌", Taiyuan: "太原",
+        Shijiazhuang: "石家庄", Shenyang: "沈阳", Dalian: "大连", Changchun: "长春", Harbin: "哈尔滨",
+        "Xi'an": "西安", Lanzhou: "兰州", Yinchuan: "银川", Urumqi: "乌鲁木齐", Hohhot: "呼和浩特",
+        Singapore: "新加坡", Tokyo: "东京", Seoul: "首尔", Bangkok: "曼谷", "Kuala Lumpur": "吉隆坡",
+        "New York": "纽约", "San Francisco": "旧金山", "Los Angeles": "洛杉矶", London: "伦敦", Paris: "巴黎",
+        Sydney: "悉尼", Toronto: "多伦多", Vancouver: "温哥华",
+      };
+      function locText(p) {
+        const parts = [];
+        if (p.country) {
+          let c = p.country;
+          if (c === "CN") c = "中国";
+          else { try { c = new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(c) || c; } catch {} }
+          parts.push(c);
+        }
+        for (const raw of [p.region, p.city]) {
+          if (!raw) continue;
+          const v = PLACE_ZH[raw] || raw;
+          if (parts[parts.length - 1] !== v) parts.push(v);
+        }
+        return parts.join(" · ") || "未知地区";
+      }
+      function deviceText(p) {
+        return [p.browser, p.os, p.device].filter(Boolean).join(" / ") || "未知设备";
+      }
+
+      function renderVisitors(data) {
+        const box = $("stats-visitors");
+        box.textContent = "";
+        const list = data.visitors || [];
+        if (!list.length) {
+          const p = document.createElement("p");
+          p.className = "stats-empty";
+          p.textContent = "还没有匿名访客记录。";
+          box.appendChild(p);
+          return;
+        }
+        const total = document.createElement("div");
+        total.className = "visitor-total";
+        total.textContent = `共 ${data.total != null ? data.total : list.length} 位匿名访客 · 按最近访问排序`;
+        box.appendChild(total);
+        for (const v of list) {
+          const wrap = document.createElement("div");
+          wrap.className = "visitor-item";
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "visitor-row";
+          row.setAttribute("aria-expanded", "false");
+          const ava = document.createElement("span");
+          ava.className = "visitor-ava";
+          ava.style.background = "hsl(" + hue(v.vid) + " 42% 55%)";
+          ava.textContent = shortVid(v.vid).slice(0, 2).toUpperCase();
+          const main = document.createElement("span");
+          main.className = "visitor-main";
+          const name = document.createElement("span");
+          name.className = "visitor-name";
+          name.textContent = "访客 " + shortVid(v.vid);
+          const info = document.createElement("span");
+          info.className = "visitor-info";
+          info.textContent = locText(v) + " · " + deviceText(v);
+          main.append(name, info);
+          const side = document.createElement("span");
+          side.className = "visitor-side";
+          const last = document.createElement("span");
+          last.className = "visitor-time";
+          last.textContent = fmtTs(v.last_seen);
+          const cnt = document.createElement("span");
+          cnt.className = "visitor-count";
+          cnt.textContent = `共 ${Number(v.visits) || 0} 次`;
+          side.append(last, cnt);
+          row.append(ava, main, side);
+          const detail = document.createElement("div");
+          detail.className = "visitor-detail";
+          detail.hidden = true;
+          wrap.append(row, detail);
+          row.addEventListener("click", async () => {
+            const open = !detail.hidden;
+            detail.hidden = open;
+            row.setAttribute("aria-expanded", String(!open));
+            if (open || detail.dataset.loaded === "1") return;
+            detail.textContent = "加载中…";
+            try {
+              const res = await fetch(BASE + "/api/visitors?vid=" + encodeURIComponent(v.vid), {
+                headers: { Authorization: "Bearer " + token },
+                cache: "no-store",
+              });
+              const d = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(d.error || "读取失败（" + res.status + "）");
+              detail.textContent = "";
+              const head = document.createElement("p");
+              head.className = "visitor-detail-meta";
+              head.textContent = `首次 ${fmtTs(v.first_seen)} · 最近 ${fmtTs(v.last_seen)} · 最近页面 ${v.last_path || "—"}`;
+              detail.appendChild(head);
+              const hits = (d.hits || []).slice(0, 30);
+              if (!hits.length) {
+                const p = document.createElement("p");
+                p.className = "visitor-hit";
+                p.textContent = "暂无访问明细";
+                detail.appendChild(p);
+              } else {
+                for (const h of hits) {
+                  const line = document.createElement("p");
+                  line.className = "visitor-hit";
+                  const t = document.createElement("span");
+                  t.textContent = fmtTs(h.ts);
+                  const path = document.createElement("span");
+                  path.className = "visitor-hit-path";
+                  path.textContent = h.path;
+                  line.append(t, path);
+                  detail.appendChild(line);
+                }
+              }
+              detail.dataset.loaded = "1";
+            } catch (err) {
+              detail.textContent = "读取失败：" + (err && err.message ? err.message : "网络错误");
+            }
+          });
+          box.appendChild(wrap);
+        }
+      }
+
+      async function loadVisitors() {
+        const box = $("stats-visitors");
+        if (!box) return;
+        box.textContent = "加载中…";
+        try {
+          const res = await fetch(BASE + "/api/visitors?limit=100", {
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store",
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (res.status === 401) {
+              gate.hidden = false;
+              body.hidden = true;
+            }
+            box.textContent = data.error || "读取失败（" + res.status + "）";
+            return;
+          }
+          renderVisitors(data);
+        } catch (err) {
+          box.textContent = "读取失败：" + (err && err.message ? err.message : "网络错误");
+        }
+      }
 
       function render(data) {
         $("stat-today-pv").textContent = data.today.pv;
@@ -134,6 +304,7 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
       async function load(days) {
         currentDays = days;
         $("stats-updated").textContent = "加载中…";
+        loadVisitors();
         try {
           const res = await fetch(BASE + "/api/stats?days=" + days, {
             headers: { Authorization: "Bearer " + token },
@@ -195,11 +366,29 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
     .stats-path { overflow-wrap: anywhere; }
     .stats-num { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .stats-empty { color: var(--muted); font-size: .88rem; padding: 10px 0; }
+    .visitor-list { border-top: 1px solid var(--rule); }
+    .visitor-total { color: var(--muted); font-size: .78rem; padding: 7px 2px; border-bottom: 1px solid var(--line); }
+    .visitor-item { border-bottom: 1px solid var(--line); }
+    .visitor-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 2px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .visitor-row:hover .visitor-name { color: var(--accent); }
+    .visitor-ava { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 500; letter-spacing: .02em; color: #fff; background: hsl(20 42% 55%); }
+    .visitor-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .visitor-name { font-size: .9rem; }
+    .visitor-info { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+    .visitor-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+    .visitor-time { font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .visitor-count { color: var(--muted); font-size: .72rem; }
+    .visitor-detail { padding: 0 2px 10px 46px; font-size: .78rem; color: var(--muted); line-height: 1.7; }
+    .visitor-detail-meta { margin: 0 0 4px; overflow-wrap: anywhere; }
+    .visitor-hit { display: flex; gap: 10px; margin: 0; }
+    .visitor-hit > span:first-child { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+    .visitor-hit-path { overflow-wrap: anywhere; }
     .stats-note { color: var(--muted); font-size: .78rem; line-height: 1.75; margin-top: 26px; }
     @media (max-width: 720px) {
       .stats-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stat-card strong { font-size: 1.55rem; }
       .stats-updated { width: 100%; margin-left: 0; }
+      .visitor-detail { padding-left: 0; }
     }
   </style>
 </Editorial>

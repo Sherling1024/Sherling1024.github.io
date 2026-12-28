@@ -14,7 +14,9 @@
 ## 访问统计（v3.20 起）
 
 - D1 数据库 `sherling-analytics`（binding `ANALYTICS`，schema 见 `schema.sql`）。
-- `POST /api/hit`：主站页面打开上报（`{ path }`，text/plain JSON；自然日 Asia/Shanghai；只存每日哈希访客标识，不存原始 IP/UA；`/stats`、`/settings`、`/write` 不计入）。仅接受线上主站 Origin（`https://sherling1024.github.io`）；本地预览、局域网/Tailscale 与脚本测试不计入。
+- `POST /api/hit`：主站页面打开上报（`{ path, vid }`，text/plain JSON；自然日 Asia/Shanghai；不存原始 IP/UA；`/stats`、`/settings`、`/write` 不计入）。仅接受线上主站 Origin（`https://sherling1024.github.io`）；本地预览、局域网/Tailscale 与脚本测试不计入。`vid` 是主站浏览器 localStorage 的随机访客 ID，用于聚合成匿名访客档案；无 `vid` 时回退为当日哈希访客标识。
+- `GET /api/visitors?limit=100`：需要 `Authorization: Bearer <GitHub token>`，返回最近访客匿名档案（地区、设备归类、访问次数、最近时间/页面）；`/api/visitors?vid=<id>` 返回单个访客档案与最近访问明细。
+- 匿名画像存于 D1 表 `visitor_profiles` / `visitor_hits`（schema 见 `schema.sql`）；一直保留，不自动清理。
 - `GET /api/stats?days=7`：需要 `Authorization: Bearer <GitHub token>`（主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面。
 - 首次部署 D1：`npx wrangler d1 execute sherling-analytics --remote --file=schema.sql`；设置哈希盐：`wrangler pages secret put HIT_SALT --project-name sherling-images`。
 - 图片站部署会同时发布 Functions，改了 `/api/*` 后也需要 `npm run deploy`。

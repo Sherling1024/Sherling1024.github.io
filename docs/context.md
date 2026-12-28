@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-28。站点当前版本：**v3.21.bug-fixed.1**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-28。站点当前版本：**v3.22**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -139,7 +139,7 @@
   - 站内链接 hover/focus/touch 预取（最多 12 个、跳过媒体/JSON/XML、`save-data` 不预取）。
   - Service Worker `public/sw.js`（缓存 `sherling-site-v2`；导航网络优先、`/_astro/` 缓存优先、城市 JSON 缓存并后台刷新）+ 注册。**注意 SW/浏览器缓存会让线上更改需要刷新（或第二次访问）才生效。**
 - Cloudflare 图片站已实现（v3.2）：独立 Pages 项目 `sherling-images`（`https://sherling-images.pages.dev`，工程 `cloudflare-images/`）把 23 张旅行原图存到私有 R2 桶 `sherling-website`，通过 Pages Function `/img/<文件名>` 输出；主站 `trips.astro` 的沉浸式预览优先用该站原图，`?download=1` 下载，`PUBLIC_ORIGINAL_BASE` 可覆盖基址，加载失败回退本地 WebP。上传：`cd cloudflare-images && npm run upload`；部署：`npm run deploy`。主站线上「上传图片」上传新照片时也会自动把原图保存到 R2（`POST /upload`，复用 GitHub token 鉴权），并把映射登记进 `trip-originals.json`；本地/局域网测试上传仍只写本地缓存。WebP 缩略图与 `trips.json` 仍在 GitHub Pages。主站 HTML 仍托管 GitHub Pages（文章方案：主站不变、Cloudflare 专存高清图片）；若以后要让文字/HTML 也走 Cloudflare CDN，再按 Cloudflare Pages 完整迁移评估。
-- 访问统计（v3.20）：主站走 Cloudflare Pages 图片站 Functions + D1（库 `sherling-analytics`，绑定 `ANALYTICS`）。`POST https://sherling-images.pages.dev/api/hit`（CORS 仅主站/本地来源）按自然日（Asia/Shanghai）记录 PV，并用 `day|IP|UA|HIT_SALT` 的 SHA-256 前 16 字节作为每日访客标识算 UV，不保存原始 IP/UA；`/stats`、`/settings`、`/write` 服务端也不计入；`SiteAnalytics.astro` 在 `Editorial.astro` 的 `<head>` 上报，浏览器 `localStorage` 已设置 `sherling_gh_token` 时不上报（站主排除）；v3.21.bug-fixed.1 起只在线上主站 `sherling1024.github.io` 且 `navigator.webdriver` 为假时上报，`/api/hit` 也只接受生产主站 Origin（本地/局域网/Tailscale 预览与自动化测试不计入）。`GET /api/stats?days=7` 需 GitHub Token（校验主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面 PV；后台页 `/stats/` 不设公开入口（仅直链访问，加 `noindex,nofollow`；无 Token 自动跳设置页）。Cloudflare Pages 独立部署：`cd cloudflare-images && npm run deploy`，修改 Functions 后需重新部署；D1 schema 在 `cloudflare-images/schema.sql`，密钥 `HIT_SALT` 用 `wrangler pages secret put HIT_SALT --project-name sherling-images`。
+- 访问统计（v3.20）：主站走 Cloudflare Pages 图片站 Functions + D1（库 `sherling-analytics`，绑定 `ANALYTICS`）。`POST https://sherling-images.pages.dev/api/hit`（CORS 仅主站/本地来源）按自然日（Asia/Shanghai）记录 PV，并用 `day|IP|UA|HIT_SALT` 的 SHA-256 前 16 字节作为每日访客标识算 UV，不保存原始 IP/UA；`/stats`、`/settings`、`/write` 服务端也不计入；`SiteAnalytics.astro` 在 `Editorial.astro` 的 `<head>` 上报，浏览器 `localStorage` 已设置 `sherling_gh_token` 时不上报（站主排除）；v3.21.bug-fixed.1 起只在线上主站 `sherling1024.github.io` 且 `navigator.webdriver` 为假时上报，`/api/hit` 也只接受生产主站 Origin（本地/局域网/Tailscale 预览与自动化测试不计入）。v3.22 起新增匿名访客画像：`SiteAnalytics.astro` 在 `localStorage.sherling_vid` 生成 24 位十六进制随机 ID 并随 `/api/hit` 上报；`/api/hit` 用 `request.cf` 记录国家/省/市、用 UA 归类浏览器/系统/设备，写入 `visitor_profiles` 与 `visitor_hits`（不存原始 IP/UA），`GET /api/visitors`（站长 GitHub Token）供 `/stats/` 的「最近访客」展示，匿名画像一直保留；清除浏览器数据/换设备会变成新访客，旧访客无法补全。`GET /api/stats?days=7` 需 GitHub Token（校验主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面 PV；后台页 `/stats/` 不设公开入口（仅直链访问，加 `noindex,nofollow`；无 Token 自动跳设置页）。Cloudflare Pages 独立部署：`cd cloudflare-images && npm run deploy`，修改 Functions 后需重新部署；D1 schema 在 `cloudflare-images/schema.sql`，密钥 `HIT_SALT` 用 `wrangler pages secret put HIT_SALT --project-name sherling-images`。
 - 未实现的可选方案（用户尚未选）：分页（时间线/文章「加载更多」）、静态壳+JSON 渐进渲染、Cloudflare CDN 代理/自定义域名、Netlify。做前先测 TTFB（`curl -w` 看 DNS/连接/TLS/首字节，文本页仅 4–20KB gzip，5–6 秒多半是连接/首包而非体积）。
 
 ## 9. 发布/同步流程（务必照做）
@@ -192,7 +192,8 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.21.bug-fixed.1（本次发布）：访问统计防误计——`SiteAnalytics.astro` 只在线上主站 `sherling1024.github.io` 且非自动化浏览器时上报；`cloudflare-images/functions/api/hit.js` 只接受生产主站 Origin（本地预览/局域网/Tailscale 与无头测试不计入）；清理 D1 中 2026-12-27 的 22 条测试 PV/1 个测试访客指纹与 2026-12-28 的 2 条测试 PV/1 个测试访客指纹。
+- v3.22（本次发布）：新增「最近访客」匿名画像——`visitor_profiles`/`visitor_hits` 表、`localStorage.sherling_vid` 持久匿名 ID、`/api/hit` 记录地区与设备归类、`GET /api/visitors`（站长鉴权）、`/stats/` 最近访客列表与展开明细；不存原始 IP/UA，不登录、不能识别真实身份，数据一直保留。
+- v3.21.bug-fixed.1（已发布）：访问统计防误计——`SiteAnalytics.astro` 只在线上主站 `sherling1024.github.io` 且非自动化浏览器时上报；`cloudflare-images/functions/api/hit.js` 只接受生产主站 Origin（本地预览/局域网/Tailscale 与无头测试不计入）；清理 D1 中 2026-12-27 的 22 条测试 PV/1 个测试访客指纹与 2026-12-28 的 2 条测试 PV/1 个测试访客指纹。
 - v3.21.bug-fixed（已发布）：首页签名隐藏「签名」标签、正文改强调色 `var(--accent)`；补回「知我者」后的逗号，清理误入往期的记录，仅保留 2026-12-27 一条。
 - v3.21（已发布）：首页「现在」下新增「签名」行与往期展开；站主点击签名就地编辑（Enter/失焦保存、Esc 取消），保存时经 GitHub Contents API 写 `src/data/signatures.json`（新签名前插，旧签名入往期）；访客点击签名或日期/「往期」展开，往期左侧 1px 普通纵线；本地预览编辑存 `localStorage`；初始仅一条 2026-12-27「知我者谓我心忧；不知我者，谓我何求。」，示例签名已清。
 - v3.20.bug-fixed（已发布）：移除全站页脚「统计」入口（普通访客无法从页面发现统计后台，`/stats/` 仍可直链访问）；`/stats/` 加 `noindex,nofollow`。

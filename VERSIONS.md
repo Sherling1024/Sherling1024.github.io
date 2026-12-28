@@ -15,6 +15,11 @@
 
 ## 历史
 
+### v3.22 — 2026-12-28 · 最近访客匿名画像
+
+- 新增 `visitor_profiles`、`visitor_hits` 表；`SiteAnalytics.astro` 生成并持久化 `localStorage.sherling_vid`，`/api/hit` 写入访客档案与访问明细；只存 Cloudflare 边缘提供的地区与 UA 归类（浏览器/系统/设备），不存原始 IP/UA。
+- 新增 `GET /api/visitors`（站长 GitHub Token 鉴权，支持 `limit` 列表与 `vid` 明细）；`/stats/` 新增「最近访客」列表，可展开查看最近访问时间与页面；匿名画像永久保留，清除浏览器数据/换设备会变成新访客，旧匿名访客无法补全。
+
 ### v3.21.bug-fixed.1 — 2026-12-28 · 访问统计剔除测试访问
 
 - `SiteAnalytics.astro` 只在线上主站 `sherling1024.github.io` 且非自动化浏览器（`navigator.webdriver` 为假）时上报；`/api/hit` 服务端只接受 `Origin: https://sherling1024.github.io`，避免本地预览、局域网/Tailscale 测试与无头浏览器污染访客数。
