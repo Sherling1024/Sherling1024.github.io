@@ -10,6 +10,7 @@
 - 路由：`/img/<文件名>`（inline）；`/img/<文件名>?download=1`（attachment）；`POST /upload`（主站上传新照片的原图）
 - Function 支持 GET/HEAD，文件名白名单校验，返回 Content-Length、ETag、Cache-Control（1 小时）
 - `POST /upload`：`Authorization: Bearer <GitHub token>` + `X-File-Name: <安全文件名>`，token 需对主站仓库有 push 权限；文件 ≤50MB，写入 R2 `originals/<安全文件名>`，返回 `{ok,name,size}`。CORS 只允许 GitHub Pages 主站与本地/局域网预览来源。
+- `GET/PUT /api/today`：计划 06「今天所做的工作」的 GitHub Contents API 代理回退。需 `Authorization: Bearer <GitHub token>`（主站仓库 push 权限），只读写 `src/data/today.json`；来源校验与 `/upload` 相同。主站直连 `api.github.com` 失败或超时（8 秒）时自动改用本接口。
 
 ## 访问统计（v3.20 起）
 

@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v3.29.bug-fixed — 2026-12-28 · 计划 06 保存兼容 GitHub API 不可达
+
+- 修复计划 06「今天所做的工作」在部分网络下直接请求 `api.github.com` 失败并只显示 `Failed to fetch` 的问题：浏览器先直连 GitHub Contents API（8 秒超时），网络失败/超时后自动改走 Cloudflare 图片站代理 `https://sherling-images.pages.dev/api/today`。
+- 新增 `cloudflare-images/functions/api/today.js`：仅允许主站与本地/局域网来源，要求 GitHub token 对主站仓库有 push 权限，只转发 `src/data/today.json` 的 GET/PUT，透传 GitHub 状态码；仍用同一 token 写回 GitHub。
+- `src/pages/plan/today.astro` 的读/写请求统一走 `ghFetch`；两条路都失败时提示「网络请求失败，请检查网络后重试」，不再显示浏览器原始错误。
+- 验证：`npm run build` 42 pages；Cloudflare Pages Functions 已部署；本地 Edge headless 阻断 `api.github.com` 后点击发布，确认改走代理并正常显示 `token 无效或无权限`（使用假 token），控制台无报错。
+
 ### v3.29 — 2026-12-28 · 计划 05 图片自由排版与计划 06 骨架
 
 - 计划 05「临时加班」新增图片入口：日志表单可挂多张图片并填写可选标签与宽度；页面新增独立图片区（`+ 图片` 直接上传多张到图片站 R2，前缀 `ot-`），图片可选标签。

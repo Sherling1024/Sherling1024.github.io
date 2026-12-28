@@ -153,6 +153,17 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items }).replace(/</g
 <script is:inline data-astro-rerun>
   (() => {
     const API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/today.json";
+    const PROXY = "https://sherling-images.pages.dev/api/today";
+    const ghFetch = async (suffix, opts) => {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 8000);
+      try {
+        return await fetch(API + suffix, { ...(opts || {}), signal: ctl.signal });
+      } catch (e) {
+        try { return await fetch(PROXY + suffix, opts); }
+        catch (e2) { throw new Error("网络请求失败，请检查网络后重试"); }
+      } finally { clearTimeout(timer); }
+    };
     const KEY = "sherling_gh_token";
     const tok = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
     const needToken = () => { if (!tok() && window.SherlingAuth) window.SherlingAuth.needToken(); return !!tok(); };
@@ -231,7 +242,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items }).replace(/</g
     };
 
     const readFile = async (token) => {
-      const g = await fetch(API + "?ref=main&t=" + Date.now(), { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token }, cache: "no-store" });
+      const g = await ghFetch("?ref=main&t=" + Date.now(), { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token }, cache: "no-store" });
       if (g.status === 401 || g.status === 403) throw new Error("token 无效或无权限");
       if (g.status === 200) { const j = await g.json(); return { sha: j.sha, obj: JSON.parse(b64d(j.content) || '{"items":[]}') }; }
       if (g.status === 404) return { sha: "", obj: { items: [] } };
@@ -240,7 +251,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items }).replace(/</g
     const writeFile = async (token, obj, message, sha) => {
       const body = { message, content: b64e(JSON.stringify(obj, null, 2) + "\n"), branch: "main" };
       if (sha) body.sha = sha;
-      const p = await fetch(API, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const p = await ghFetch("", { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (p.status === 409 || p.status === 422) return false;
       if (!p.ok) throw new Error("保存失败 " + p.status);
       return true;
