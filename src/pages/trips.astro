@@ -292,7 +292,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       let vb = base.slice();
       let k = 1;
       let raf = 0, thumbCity = "", selCity = "", hoverCity = "", cityOpen = false;
-      let fastRaf = 0, fastMode = 0, fastVb0 = 0, fastVb1 = 0;
+      let fastRaf = 0;
       let screenScaleX = 0, screenScaleY = 0, screenOriginX = 0, screenOriginY = 0;
       const hoverable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -444,26 +444,16 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         thumb.hidden = true;
         thumbCity = "";
       };
-      const applyTouchFast = (mode) => {
-        fastMode = mode;
+      const applyTouchFast = () => {
         if (fastRaf) return;
         fastRaf = requestAnimationFrame(() => {
           fastRaf = 0;
           svg.setAttribute("viewBox", vb.map((n) => n.toFixed(3)).join(" "));
-          const dx = (fastVb0 - vb[0]) * screenScaleX;
-          const dy = (fastVb1 - vb[1]) * screenScaleY;
-          fastVb0 = vb[0];
-          fastVb1 = vb[1];
-          if (fastMode === 1 && (dx || dy)) {
-            for (const a of avail) {
-              if (a.el.style.display !== "block") continue;
-              a.px += dx;
-              a.py += dy;
-              a.el.style.left = a.px.toFixed(1) + "px";
-              a.el.style.top = a.py.toFixed(1) + "px";
-            }
-          }
         });
+      };
+      const flushTouchView = () => {
+        if (fastRaf) { cancelAnimationFrame(fastRaf); fastRaf = 0; }
+        svg.setAttribute("viewBox", vb.map((n) => n.toFixed(3)).join(" "));
       };
       const zoomAt = (px, py, factor) => {
         const ctm = svg.getScreenCTM();
@@ -484,23 +474,6 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         vb[3] = nh;
         k = nk;
         apply();
-      };
-      const zoomAtTouch = (px, py, factor) => {
-        if (!(screenScaleX > 0 && screenScaleY > 0)) { zoomAt(px, py, factor); return; }
-        const q = { x: (px - screenOriginX) / screenScaleX, y: (py - screenOriginY) / screenScaleY };
-        if (q.x < 0 || q.x > base[2] || q.y < 0 || q.y > base[3]) return;
-        const nk = clamp(k * factor, 1, 12);
-        if (Math.abs(nk - k) < 0.001) return;
-        const fx = (q.x - vb[0]) / vb[2];
-        const fy = (q.y - vb[1]) / vb[3];
-        const nw = base[2] / nk;
-        const nh = base[3] / nk;
-        vb[0] = clamp(q.x - fx * nw, 0, base[2] - nw);
-        vb[1] = clamp(q.y - fy * nh, 0, base[3] - nh);
-        vb[2] = nw;
-        vb[3] = nh;
-        k = nk;
-        applyTouchFast(2);
       };
       const panTo = (tx, ty, nk) => {
         const nw = base[2] / nk;
@@ -536,7 +509,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           e.stopPropagation();
         }
       }, true);
-      let drag = null, moved = 0, pinch0 = 0, downDot = null, gestureChanged = false;
+      let drag = null, moved = 0, pinch = null, downDot = null, gestureChanged = false;
       const pts = new Map();
       svg.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -545,7 +518,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         moved = 0;
         gestureChanged = false;
         if (touch) {
-          if (fastRaf) { cancelAnimationFrame(fastRaf); fastRaf = 0; }
+          flushTouchView();
           const ctm0 = svg.getScreenCTM();
           if (ctm0) {
             screenScaleX = ctm0.a;
@@ -553,8 +526,6 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             screenOriginX = ctm0.e;
             screenOriginY = ctm0.f;
           }
-          fastVb0 = vb[0];
-          fastVb1 = vb[1];
           downDot = e.target && e.target.closest
             ? e.target.closest(".dot, .dot-hit, .map-label")
             : null;
@@ -565,9 +536,24 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         drag = { x: e.clientX, y: e.clientY, vb: vb.slice() };
         if (pts.size === 2) {
           const [a, b] = [...pts.values()];
-          pinch0 = Math.hypot(a.x - b.x, a.y - b.y);
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (touch && dist > 10) {
+            const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+            pinch = {
+              dist,
+              startDist: dist,
+              startK: base[2] / vb[2],
+              startVb2: vb[2],
+              scaleX: screenScaleX,
+              scaleY: screenScaleY,
+              left: screenOriginX + vb[0] * screenScaleX,
+              top: screenOriginY + vb[1] * screenScaleY,
+              worldX: (midX - screenOriginX) / screenScaleX,
+              worldY: (midY - screenOriginY) / screenScaleY,
+            };
+            canvas.classList.add("zooming");
+          }
           drag = null;
-          if (touch) canvas.classList.add("zooming");
         }
         svg.setPointerCapture(e.pointerId);
         canvas.classList.add("dragging");
@@ -576,18 +562,31 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (!pts.has(e.pointerId)) return;
         const touch = e.pointerType === "touch";
         pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (pts.size === 2 && pinch0 > 0) {
+        if (pts.size === 2 && pinch) {
           const [a, b] = [...pts.values()];
           const dist = Math.hypot(a.x - b.x, a.y - b.y);
           if (dist > 10) {
-            const f = dist / pinch0;
-            pinch0 = dist;
             moved = 5;
+            const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
             if (touch) {
               gestureChanged = true;
-              zoomAtTouch((a.x + b.x) / 2, (a.y + b.y) / 2, f);
+              const nk = clamp(pinch.startK * (dist / pinch.startDist), 1, 12);
+              const nw = base[2] / nk, nh = base[3] / nk;
+              const ratio = pinch.startVb2 / nw;
+              const nsx = pinch.scaleX * ratio, nsy = pinch.scaleY * ratio;
+              vb[0] = clamp(pinch.worldX - (midX - pinch.left) / nsx, 0, base[2] - nw);
+              vb[1] = clamp(pinch.worldY - (midY - pinch.top) / nsy, 0, base[3] - nh);
+              vb[2] = nw;
+              vb[3] = nh;
+              k = nk;
+              screenScaleX = nsx;
+              screenScaleY = nsy;
+              screenOriginX = pinch.left - vb[0] * nsx;
+              screenOriginY = pinch.top - vb[1] * nsy;
+              applyTouchFast();
             } else {
-              zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, f);
+              zoomAt(midX, midY, dist / pinch.dist);
+              pinch.dist = dist;
             }
           }
           return;
@@ -597,11 +596,14 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (touch) {
           const sc = screenScaleX || (svg.getScreenCTM()?.a || 0);
           if (!sc) return;
-          if (Math.abs(dx) + Math.abs(dy) > TAP_SLOP) moved = 1;
+          if (Math.abs(dx) + Math.abs(dy) > TAP_SLOP) {
+            moved = 1;
+            canvas.classList.add("zooming");
+          }
           vb[0] = clamp(drag.vb[0] - dx / sc, 0, base[2] - vb[2]);
           vb[1] = clamp(drag.vb[1] - dy / sc, 0, base[3] - vb[3]);
           gestureChanged = true;
-          applyTouchFast(1);
+          applyTouchFast();
           return;
         }
         const ctm = svg.getScreenCTM();
@@ -614,7 +616,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const end = (e) => {
         const touch = e.pointerType === "touch";
         pts.delete(e.pointerId);
-        if (pts.size < 2) pinch0 = 0;
+        if (pts.size < 2) pinch = null;
         if (!pts.size) {
           if (touch) {
             if (e.type === "pointerup" && moved === 0 && downDot) {
@@ -632,6 +634,20 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           downDot = null;
           gestureChanged = false;
           canvas.classList.remove("dragging");
+        } else if (touch && pts.size === 1) {
+          const p = [...pts.values()][0];
+          flushTouchView();
+          const ctm = svg.getScreenCTM();
+          if (ctm) {
+            screenScaleX = ctm.a;
+            screenScaleY = ctm.d;
+            screenOriginX = ctm.e;
+            screenOriginY = ctm.f;
+          }
+          drag = { x: p.x, y: p.y, vb: vb.slice() };
+          moved = 1;
+          downDot = null;
+          canvas.classList.add("zooming");
         }
       };
       svg.addEventListener("pointerup", end);
