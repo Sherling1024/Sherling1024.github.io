@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-28。站点当前版本：**v3.21**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-28。站点当前版本：**v3.21.bug-fixed**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -16,7 +16,7 @@
 
 | 路由 | 文件 | 用途 |
 |---|---|---|
-| `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在 + 签名（当前签名、日期、往期展开；点击签名编辑/查看）；右计划、最近写的（第一层粗纵线，栏内条目第二层普通纵线） |
+| `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在 + 签名（无标签、正文强调色；当前签名、日期、往期展开；点击签名编辑/查看）；右计划、最近写的（第一层粗纵线，栏内条目第二层普通纵线） |
 | `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+四项列表：Linux、佛山家教、组会、网站优化与更新；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；纵线统一长度由 `src/lib/plan-rail.js` 按当前最长计划自适应（反水桶：更高新计划抬高标准，更矮保持原样）；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`） |
@@ -40,7 +40,7 @@
 - `src/data/posts.json` — 文章；`content.ts` 读取、渲染、站点信息。
 - `src/data/content.ts` — 站点信息 `site`（站名/联系/关于/页脚等）。
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
-- `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅站主 2026-12-27 一条）。
+- `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
 - `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。
 - `src/data/projects.json` — 项目；`src/pages/list/index.astro` 里的清单数据在该页内。
@@ -192,7 +192,8 @@ npm run build      # 当前 36 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.21（本次发布）：首页「现在」下新增「签名」行与往期展开；站主点击签名就地编辑（Enter/失焦保存、Esc 取消），保存时经 GitHub Contents API 写 `src/data/signatures.json`（新签名前插，旧签名入往期）；访客点击签名或日期/「往期」展开，往期左侧 1px 普通纵线；本地预览编辑存 `localStorage`；初始仅一条 2026-12-27「知我者谓我心忧；不知我者，谓我何求。」，示例签名已清。
+- v3.21.bug-fixed（本次发布）：首页签名隐藏「签名」标签、正文改强调色 `var(--accent)`；补回「知我者」后的逗号，清理误入往期的记录，仅保留 2026-12-27 一条。
+- v3.21（已发布）：首页「现在」下新增「签名」行与往期展开；站主点击签名就地编辑（Enter/失焦保存、Esc 取消），保存时经 GitHub Contents API 写 `src/data/signatures.json`（新签名前插，旧签名入往期）；访客点击签名或日期/「往期」展开，往期左侧 1px 普通纵线；本地预览编辑存 `localStorage`；初始仅一条 2026-12-27「知我者谓我心忧；不知我者，谓我何求。」，示例签名已清。
 - v3.20.bug-fixed（已发布）：移除全站页脚「统计」入口（普通访客无法从页面发现统计后台，`/stats/` 仍可直链访问）；`/stats/` 加 `noindex,nofollow`。
 - v3.20（已发布）：新增网站访问统计（UV/PV）：`cloudflare-images` 新增 `/api/hit`、`/api/stats`（D1 `sherling-analytics`，`ANALYTICS` 绑定，`HIT_SALT` 密钥），主站新增 `SiteAnalytics.astro` 在全局布局上报（有 GitHub Token 的站主本机跳过）、`/stats/` 后台页（GitHub Token 鉴权，今日 PV/UV、近 7/14/30 天 PV、日均 UV、每日明细、热门页面），页脚曾加「统计」入口（v3.20.bug-fixed 已移除）。
 - v3.19（已发布）：新增 2026-12-26 家教作业讲评教案 `/plan/foshan-tutoring/lesson-1226/`（5 题：P63·1–2、P64·1–2、典中点 P18·9），含 120 分钟时间表、每题建系法/传统几何法教程、方法对照、板书提问、易错点、当堂检测、课后作业、家长反馈；`DynFigure` 新增 P63 动点演示，P64 与典中点配辅助线分步；交互预览与 `TutoringBody` 课次列表同步加入 12-26。

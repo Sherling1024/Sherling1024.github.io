@@ -111,7 +111,6 @@ const pageTitle =
               )}
               <div class="sign-block" id="sign-block" hidden={!currentSign}>
                 <p class="sign-line" id="sign-line">
-                  <span class="now-k">签名</span>
                   <span class="sign-text" id="sign-text" tabindex="0" spellcheck="false" data-before={currentSign ? currentSign.text : ""} data-at={currentSign ? currentSign.at : ""}>{currentSign ? currentSign.text : ""}</span>
                   <button type="button" class="sign-meta" id="sign-toggle" aria-expanded="false" aria-controls="sign-history" disabled={signHistory.length === 0}>
                     <span class="sign-date" id="sign-date" title={currentSign ? currentSign.at : ""}>{currentSign ? signDate(currentSign.at) : ""}</span>
@@ -725,7 +724,7 @@ const pageTitle =
   .sign-block { margin: 10px 0 0; }
   .sign-line { margin: 0; font-size: 0.84rem; color: var(--muted); letter-spacing: 0.02em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; }
   .sign-line .now-k { flex: none; }
-  .sign-text { color: var(--ink); cursor: text; border-bottom: 1px dotted transparent; border-radius: 2px; padding: 0 1px; transition: background-color 120ms ease, border-color 120ms ease; outline: none; }
+  .sign-text { color: var(--accent); cursor: text; border-bottom: 1px dotted transparent; border-radius: 2px; padding: 0 1px; transition: background-color 120ms ease, border-color 120ms ease; outline: none; }
   .sign-text:hover { border-bottom-color: var(--rule); }
   .sign-text:focus-visible { border-bottom-color: var(--rule); }
   .sign-text.editing { background: #f3ece0; border-bottom-color: var(--accent); }
