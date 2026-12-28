@@ -3,6 +3,7 @@ import { site, posts, now, type Post } from "../data/content";
 import ContactLinks from "../components/ContactLinks.astro";
 import TokenGate from "../components/TokenGate.astro";
 import SiteAnalytics from "../components/SiteAnalytics.astro";
+import signaturesData from "../data/signatures.json";
 
 interface Props {
   kind: "home" | "about" | "list" | "post" | "custom";
@@ -14,6 +15,19 @@ interface Props {
 
 const { kind, post, base = "", heading, wide = false, compact = false, flush = false, bodyClass = "", proseClass = "", noindex = false } = Astro.props;
 const sorted = [...posts].sort((a, b) => (a.date < b.date ? 1 : -1));
+const signatures = (Array.isArray(signaturesData.items) ? signaturesData.items : [])
+  .filter((it) => it && typeof it.text === "string" && it.text.trim() && it.at)
+  .map((it) => ({ text: it.text.trim(), at: String(it.at) }))
+  .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+const currentSign = signatures[0] || null;
+const signHistory = signatures.slice(1);
+const signDate = (iso) => {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+  const pick = (type) => (parts.find((p) => p.type === type) || {}).value || "";
+  return pick("year") + "-" + pick("month") + "-" + pick("day");
+};
 const navItems = [
   { href: `${base}/`, label: "首页" },
   { href: `${base}/plan/`, label: "计划" },
@@ -95,6 +109,27 @@ const pageTitle =
                   <span class="now-hint" id="now-hint" role="status"></span>
                 </p>
               )}
+              <div class="sign-block" id="sign-block" hidden={!currentSign}>
+                <p class="sign-line" id="sign-line">
+                  <span class="now-k">签名</span>
+                  <span class="sign-text" id="sign-text" tabindex="0" spellcheck="false" data-before={currentSign ? currentSign.text : ""} data-at={currentSign ? currentSign.at : ""}>{currentSign ? currentSign.text : ""}</span>
+                  <button type="button" class="sign-meta" id="sign-toggle" aria-expanded="false" aria-controls="sign-history" disabled={signHistory.length === 0}>
+                    <span class="sign-date" id="sign-date" title={currentSign ? currentSign.at : ""}>{currentSign ? signDate(currentSign.at) : ""}</span>
+                    <span class="sign-more" id="sign-more" hidden={signHistory.length === 0}> · 往期 <span id="sign-count">{signHistory.length}</span></span>
+                  </button>
+                  <span class="now-hint" id="sign-hint" role="status"></span>
+                </p>
+                <div class="sign-history" id="sign-history" hidden>
+                  <ol class="sign-hist-list" id="sign-hist-list">
+                    {signHistory.map((s) => (
+                      <li class="sign-hist-item">
+                        <time datetime={s.at} title={s.at}>{signDate(s.at)}</time>
+                        <p>{s.text}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
             </section>
 
             <div class="home-side">
@@ -311,6 +346,186 @@ const pageTitle =
   </script>
   <script is:inline>
   (() => {
+    const block = document.getElementById("sign-block");
+    if (!block) return;
+    const textEl = document.getElementById("sign-text");
+    const dateEl = document.getElementById("sign-date");
+    const toggle = document.getElementById("sign-toggle");
+    const more = document.getElementById("sign-more");
+    const countEl = document.getElementById("sign-count");
+    const hist = document.getElementById("sign-history");
+    const list = document.getElementById("sign-hist-list");
+    const hint = document.getElementById("sign-hint");
+    const TOKEN_KEY = "sherling_gh_token";
+    const api = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/signatures.json";
+    const PREVIEW_KEY = "sherling_sign_preview_v1";
+    const isPreview = /^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.)/.test(location.hostname);
+    let editing = false;
+    let saving = false;
+    const token = () => { try { return (localStorage.getItem(TOKEN_KEY) || "").trim(); } catch { return ""; } };
+    const b64 = (s) => { const bytes = new TextEncoder().encode(s); let bin = ""; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin); };
+    const fmtDate = (iso) => {
+      const d = new Date(iso);
+      if (isNaN(d)) return "";
+      const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+      const pick = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+      return pick("year") + "-" + pick("month") + "-" + pick("day");
+    };
+    const fmtFull = (iso) => {
+      const d = new Date(iso);
+      if (isNaN(d)) return "";
+      const p = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+      const pick = (t) => (p.find((x) => x.type === t) || {}).value || "";
+      return pick("year") + "-" + pick("month") + "-" + pick("day") + " " + pick("hour") + ":" + pick("minute");
+    };
+    const say = (t, bad) => {
+      if (!hint) return;
+      hint.textContent = t || "";
+      hint.className = "now-hint" + (bad ? " err" : "");
+      if (t && !bad) setTimeout(() => { if (hint.textContent === t) hint.textContent = ""; }, 1600);
+    };
+    const setExpanded = (open) => { hist.hidden = !open; toggle.setAttribute("aria-expanded", open ? "true" : "false"); };
+    const toggleHistory = () => { if (!toggle || toggle.disabled) return; setExpanded(hist.hidden); };
+    function renderHistory(all) {
+      const old = all.slice(1);
+      list.textContent = "";
+      old.forEach((it) => {
+        const li = document.createElement("li"); li.className = "sign-hist-item";
+        const time = document.createElement("time"); time.dateTime = it.at; time.title = fmtFull(it.at); time.textContent = fmtDate(it.at);
+        const p = document.createElement("p"); p.textContent = it.text;
+        li.append(time, p); list.append(li);
+      });
+      const n = old.length;
+      countEl.textContent = String(n);
+      more.hidden = n === 0;
+      toggle.disabled = n === 0;
+      if (n === 0) setExpanded(false);
+    }
+    const setPlaceholder = () => { textEl.textContent = "写一句签名…"; textEl.classList.add("placeholder"); block.hidden = false; };
+    let items = [];
+    const paint = (all) => {
+      if (!all.length) {
+        renderHistory([]);
+        if (isPreview || token()) setPlaceholder(); else block.hidden = true;
+        return;
+      }
+      const cur = all[0];
+      textEl.dataset.before = cur.text; textEl.dataset.at = cur.at;
+      textEl.textContent = cur.text; textEl.classList.remove("placeholder");
+      dateEl.textContent = fmtDate(cur.at); dateEl.title = fmtFull(cur.at);
+      block.hidden = false;
+      renderHistory(all);
+    };
+    const curText = textEl.dataset.before || "";
+    const curAt = textEl.dataset.at || "";
+    if (curText) items.push({ text: curText, at: curAt });
+    list.querySelectorAll(".sign-hist-item").forEach((li) => {
+      items.push({ text: li.querySelector("p").textContent, at: li.querySelector("time").getAttribute("datetime") || "" });
+    });
+    if (isPreview) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PREVIEW_KEY) || "null");
+        if (Array.isArray(saved) && saved.length && saved.every((it) => it && typeof it.text === "string" && it.at)) items = saved;
+      } catch {}
+    }
+    if (items.length) paint(items);
+    else if (isPreview || token()) setPlaceholder();
+    else block.hidden = true;
+    const stopEdit = () => { editing = false; textEl.contentEditable = "false"; textEl.classList.remove("editing"); };
+    const startEdit = () => {
+      if (editing) return;
+      editing = true;
+      const isPlaceholder = textEl.classList.contains("placeholder");
+      textEl.classList.remove("placeholder");
+      textEl.contentEditable = "true";
+      textEl.classList.add("editing");
+      if (isPlaceholder) textEl.textContent = "";
+      textEl.focus({ preventScroll: true });
+      const range = document.createRange(); range.selectNodeContents(textEl);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    };
+    const cancelEdit = () => {
+      if (!editing) return;
+      stopEdit();
+      const before = textEl.dataset.before || "";
+      if (before) { textEl.textContent = before; textEl.classList.remove("placeholder"); }
+      else if (isPreview || token()) setPlaceholder(); else block.hidden = true;
+    };
+    async function commit() {
+      if (!editing) return;
+      const before = textEl.dataset.before || "";
+      const text = textEl.textContent.replace(/\s+/g, " ").trim();
+      stopEdit();
+      if (!text) {
+        if (before) { textEl.textContent = before; say("不能为空", true); }
+        else if (isPreview || token()) setPlaceholder(); else block.hidden = true;
+        return;
+      }
+      if (text === before) { textEl.textContent = before; return; }
+      if (isPreview) {
+        const at = new Date().toISOString();
+        const next = [{ text: text, at: at }].concat(items);
+        try { localStorage.setItem(PREVIEW_KEY, JSON.stringify(next)); } catch {}
+        items = next; paint(next); say("已保存（本地预览）");
+        return;
+      }
+      if (saving) { textEl.textContent = before; say("上一次还没保存完", true); return; }
+      const t = token();
+      if (!t) { textEl.textContent = before || "写一句签名…"; if (window.SherlingAuth) window.SherlingAuth.needToken(); else say("先到「设置」里连接一次", true); return; }
+      saving = true; textEl.classList.add("saving"); say("保存中…");
+      try {
+        const headers = { Authorization: "Bearer " + t, Accept: "application/vnd.github+json" };
+        const getRes = await fetch(api + "?ref=main&t=" + Date.now(), { headers, cache: "no-store" });
+        if (!getRes.ok) throw new Error(getRes.status === 401 ? "token 无效或已过期" : "读取失败 " + getRes.status);
+        const cur = await getRes.json();
+        const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))));
+        const old = Array.isArray(json.items) ? json.items : [];
+        const at = new Date().toISOString();
+        const next = [{ text: text, at: at }].concat(old);
+        const body = { items: next };
+        const put = await fetch(api, {
+          method: "PUT",
+          headers: Object.assign({}, headers, { "Content-Type": "application/json" }),
+          body: JSON.stringify({ message: "sign: " + text.slice(0, 30), content: b64(JSON.stringify(body, null, 2) + "\n"), sha: cur.sha, branch: "main" }),
+        });
+        if (!put.ok) throw new Error(put.status === 409 ? "有冲突，刷新再试" : "写入失败 " + put.status);
+        textEl.dataset.before = text; textEl.dataset.at = at; textEl.textContent = text;
+        items = next; paint(next);
+        say("已保存");
+      } catch (err) {
+        textEl.textContent = before || "写一句签名…";
+        if (!before) textEl.classList.add("placeholder");
+        say(String((err && err.message) || err), true);
+      } finally {
+        saving = false; textEl.classList.remove("saving");
+      }
+    }
+    textEl.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      if (editing) return;
+      if (isPreview || token()) startEdit(); else toggleHistory();
+    });
+    textEl.addEventListener("keydown", (ev) => {
+      if (!editing) {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); if (isPreview || token()) startEdit(); else toggleHistory(); }
+        return;
+      }
+      if (ev.key === "Enter") { ev.preventDefault(); textEl.blur(); }
+      else if (ev.key === "Escape") { ev.preventDefault(); cancelEdit(); }
+    });
+    textEl.addEventListener("paste", (ev) => {
+      if (!editing) return;
+      ev.preventDefault();
+      const plain = (ev.clipboardData && ev.clipboardData.getData("text/plain")) || "";
+      document.execCommand("insertText", false, plain.replace(/\s+/g, " "));
+    });
+    textEl.addEventListener("blur", () => { if (editing) commit(); });
+    if (toggle) toggle.addEventListener("click", toggleHistory);
+    document.addEventListener("mousedown", (ev) => { if (editing && !textEl.contains(ev.target)) commit(); }, true);
+  })();
+  </script>
+  <script is:inline>
+  (() => {
     const aside = document.getElementById("post-toc");
     if (!aside) return;
     const root = document.querySelector(".prose .body");
@@ -506,6 +721,41 @@ const pageTitle =
   }
   @media (min-width: 980px) {
     .home-grid .hero h1 { font-size: clamp(2rem, 2.9vw, 3.2rem); line-height: 1.24; }
+  }
+  .sign-block { margin: 10px 0 0; }
+  .sign-line { margin: 0; font-size: 0.84rem; color: var(--muted); letter-spacing: 0.02em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; }
+  .sign-line .now-k { flex: none; }
+  .sign-text { color: var(--ink); cursor: text; border-bottom: 1px dotted transparent; border-radius: 2px; padding: 0 1px; transition: background-color 120ms ease, border-color 120ms ease; outline: none; }
+  .sign-text:hover { border-bottom-color: var(--rule); }
+  .sign-text:focus-visible { border-bottom-color: var(--rule); }
+  .sign-text.editing { background: #f3ece0; border-bottom-color: var(--accent); }
+  .sign-text.saving { opacity: 0.55; }
+  .sign-text.placeholder { color: var(--muted); }
+  .sign-meta { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; margin-left: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.76rem; color: var(--muted); letter-spacing: 0.02em; cursor: pointer; }
+  .sign-meta:disabled { cursor: default; }
+  .sign-meta:focus { outline: none; }
+  .sign-date { border-bottom: 1px dotted transparent; }
+  .sign-meta:not(:disabled):hover .sign-date, .sign-meta:not(:disabled):focus-visible .sign-date { border-bottom-color: var(--rule); }
+  .sign-more { color: var(--muted); }
+  .sign-meta:not(:disabled):hover .sign-more, .sign-meta:not(:disabled):focus-visible .sign-more { color: var(--accent); }
+  .sign-history { margin: 4px 0 0; }
+  .sign-history:not([hidden]) { animation: signFade 180ms ease; }
+  @keyframes signFade { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+  .sign-hist-list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .sign-hist-item { position: relative; display: grid; grid-template-columns: 6.4em minmax(0, 1fr); column-gap: 12px; padding: 7px 0 7px 14px; }
+  .sign-hist-item::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 1px; background: var(--rule); }
+  .sign-hist-item time { padding-top: 1px; font-size: 0.74rem; color: var(--muted); letter-spacing: 0.02em; white-space: nowrap; }
+  .sign-hist-item p { margin: 0; color: var(--ink); font-size: 0.84rem; line-height: 1.7; overflow-wrap: anywhere; }
+  @media (max-width: 640px) {
+    .sign-block { margin-top: 8px; }
+    .sign-line { display: flex; }
+    .sign-text { flex: 1 1 auto; }
+    .sign-line .sign-meta { flex-basis: 100%; margin-left: 0; }
+    .sign-hist-item { grid-template-columns: 5.6em minmax(0, 1fr); column-gap: 10px; padding-left: 12px; }
+    .sign-hist-item p { font-size: 0.82rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sign-history:not([hidden]) { animation: none; }
   }
   .now-line { margin: 14px 0 0; font-size: 0.84rem; color: var(--muted); letter-spacing: 0.02em; }
   .now-sep { white-space: pre; }
