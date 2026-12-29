@@ -1,0 +1,524 @@
+---
+import Editorial from "../../themes/Editorial.astro";
+import data from "../../data/nearlink-study.json";
+
+interface StudyReview { date?: string; outcome?: string }
+interface StudyItem {
+  id?: string;
+  title?: string;
+  path?: string;
+  question?: string;
+  stage?: number;
+  lastReview?: string;
+  nextReview?: string;
+  createdAt?: string;
+  reviews?: StudyReview[];
+}
+
+const INTERVALS = [1, 3, 7, 14, 30, 60];
+const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const clampStage = (n: unknown) => Math.min(5, Math.max(0, Math.round(Number(n) || 0)));
+const clean = (v: unknown) => String(v == null ? "" : v);
+const items = ((data.items || []) as StudyItem[])
+  .map((it) => ({
+    id: clean(it.id),
+    title: clean(it.title).trim(),
+    path: clean(it.path).trim(),
+    question: clean(it.question).trim(),
+    stage: clampStage(it.stage),
+    lastReview: clean(it.lastReview),
+    nextReview: clean(it.nextReview),
+    createdAt: clean(it.createdAt),
+    reviews: Array.isArray(it.reviews) ? it.reviews : [],
+  }))
+  .filter((it) => it.title);
+const isDue = (it: { nextReview: string }) => !it.nextReview || it.nextReview <= today;
+const dueItems = items
+  .filter(isDue)
+  .sort((a, b) => (a.nextReview || today).localeCompare(b.nextReview || today) || a.createdAt.localeCompare(b.createdAt));
+const groupMap = new Map<string, typeof items>();
+for (const it of items) {
+  const key = it.path || "未分类";
+  if (!groupMap.has(key)) groupMap.set(key, []);
+  groupMap.get(key)!.push(it);
+}
+const groups = Array.from(groupMap.entries())
+  .map(([path, list]) => [path, list.slice().sort((a, b) => a.title.localeCompare(b.title, "zh-Hans-CN"))] as const)
+  .sort((a, b) => {
+    if (a[0] === "未分类") return 1;
+    if (b[0] === "未分类") return -1;
+    return a[0].localeCompare(b[0], "zh-Hans-CN");
+  });
+const seed = JSON.stringify({ items }).replace(/</g, "\\u003c");
+---
+
+<Editorial
+  title="星闪学习"
+  description="计划 07：星闪学习系统。按天重复，今天要复习的主题和全部学习地图。"
+  kind="custom"
+  heading="星闪学习"
+  wide
+  active="plan"
+>
+  <div slot="head-tools" class="ns-tools">
+    <button type="button" class="ns-icon" id="ns-toggle" aria-label="添加主题" title="添加主题">
+      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5v15"/><path d="M4.5 12h15"/></svg>
+    </button>
+    <button type="button" class="ns-icon" id="ns-del" aria-label="删除主题" title="删除">
+      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14"/><path d="M9.2 7.5V5.3c0-.5.4-.9.9-.9h3.8c.5 0 .9.4.9.9v2.2"/><path d="M7 7.5l.8 10.9c.05.75.65 1.35 1.4 1.35h5.6c.75 0 1.35-.6 1.4-1.35L17 7.5"/><path d="M10.3 11.2v5.4M13.7 11.2v5.4"/></svg>
+    </button>
+  </div>
+
+  <div class="ns" id="ns-root">
+    <p class="ns-kicker">计划 07 · 每日重复</p>
+
+    <div class="ns-form" id="ns-form" hidden>
+      <input class="ns-input ns-input-title" id="ns-title" type="text" maxlength="120" placeholder="主题" aria-label="主题" />
+      <input class="ns-input" id="ns-path" type="text" maxlength="80" placeholder="路径 / 模块（可选）" aria-label="路径或模块" />
+      <textarea class="ns-input" id="ns-question" rows="2" maxlength="500" placeholder="自测问题（可选）：每天看到它，先试着回答" aria-label="自测问题"></textarea>
+      <div class="ns-actions">
+        <button type="button" class="ns-pub" id="ns-save">保存</button>
+        <button type="button" class="ns-cancel" id="ns-cancel">取消</button>
+        <span class="ns-status" id="ns-status" role="status"></span>
+      </div>
+    </div>
+
+    <div class="ns-meta">
+      <p class="muted small ns-count" id="ns-count">今天要复习 {dueItems.length} 项 · 全部 {items.length} 个主题</p>
+      <span class="ns-status" id="ns-msg" role="status"></span>
+    </div>
+
+    <section class="ns-sec" aria-labelledby="ns-today-title">
+      <div class="ns-sec-head">
+        <h2 id="ns-today-title">今天复习</h2>
+        <span class="ns-mini" id="ns-due-count">{dueItems.length ? `${dueItems.length} 项` : ""}</span>
+      </div>
+      <div class="ns-list" id="ns-due">
+        {dueItems.map((it) => (
+          <article class="ns-item ns-due-item" data-id={it.id}>
+            <div class="ns-body">
+              <p class="ns-title">{it.title}</p>
+              {it.path && <p class="ns-path">{it.path}</p>}
+              {it.question && <p class="ns-question">{it.question}</p>}
+            </div>
+            <div class="ns-item-meta">
+              <span>第 {it.stage + 1} 轮</span>
+              <span class="ns-meta-due">今天复习</span>
+              {it.lastReview && <span>上次 {it.lastReview}</span>}
+            </div>
+            <div class="ns-outcomes">
+              <button type="button" class="ns-outcome" data-outcome="remember">记得</button>
+              <button type="button" class="ns-outcome" data-outcome="fuzzy">模糊</button>
+              <button type="button" class="ns-outcome" data-outcome="forgot">忘了</button>
+            </div>
+            <button type="button" class="ns-x" aria-label="删除这个主题" title="删除这个主题">×</button>
+          </article>
+        ))}
+      </div>
+      <p class="muted small ns-empty" id="ns-due-empty" hidden={dueItems.length > 0}>今天没有要复习的主题。</p>
+    </section>
+
+    <section class="ns-sec" aria-labelledby="ns-all-title">
+      <div class="ns-sec-head">
+        <h2 id="ns-all-title">学习地图</h2>
+        <span class="ns-mini" id="ns-all-count">{items.length ? `${items.length} 个主题` : ""}</span>
+      </div>
+      <div id="ns-groups">
+        {groups.map(([path, list]) => (
+          <div class="ns-group">
+            <h3 class="ns-group-title">{path}</h3>
+            <div class="ns-list">
+              {list.map((it) => (
+                <article class="ns-item" data-id={it.id}>
+                  <div class="ns-body">
+                    <p class="ns-title">{it.title}</p>
+                    {it.path && <p class="ns-path">{it.path}</p>}
+                    {it.question && <p class="ns-question">{it.question}</p>}
+                  </div>
+                  <div class="ns-item-meta">
+                    <span>第 {it.stage + 1} 轮</span>
+                    <span class={isDue(it) ? "ns-meta-due" : ""}>{isDue(it) ? "今天复习" : `下次 ${it.nextReview || "待定"}`}</span>
+                    {it.lastReview && <span>上次 {it.lastReview}</span>}
+                  </div>
+                  <button type="button" class="ns-x" aria-label="删除这个主题" title="删除这个主题">×</button>
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p class="muted small ns-empty" id="ns-all-empty" hidden={items.length > 0}>还没有学习主题。点右上角 + 添加第一个。</p>
+    </section>
+
+    <p class="ns-rhythm">重复间隔：1 / 3 / 7 / 14 / 30 / 60 天</p>
+  </div>
+</Editorial>
+
+<script type="application/json" id="ns-seed" set:html={seed} />
+
+<style is:global>
+  .ns-tools { display: flex; align-items: center; gap: 2px; }
+  .ns-icon { appearance: none; border: 0; background: none; padding: 0; width: 39px; height: 39px; color: var(--muted); cursor: pointer; font: inherit; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 4px; transition: color 0.15s ease; }
+  .ns-icon:hover { color: var(--ink); }
+  .ns-icon.on { color: var(--accent); }
+  .ns-icon svg { display: block; width: 27px; height: 27px; }
+  .ns { max-width: 52em; }
+  .ns-kicker { margin: 0 0 18px; font-size: 0.74rem; letter-spacing: 0.12em; color: var(--muted); }
+  .ns-form { margin: 0 0 26px; }
+  .ns-form[hidden] { display: none; }
+  .ns-input { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.75; padding: 4px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--ink); resize: vertical; }
+  .ns-input::placeholder { color: #a39d92; }
+  .ns-input:focus { outline: none; border-bottom-color: var(--accent); }
+  .ns-input-title { font-family: var(--serif); font-size: 1.12rem; }
+  #ns-question { min-height: 68px; margin-top: 4px; }
+  .ns-actions { display: flex; align-items: center; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
+  .ns-pub, .ns-cancel { appearance: none; font: inherit; font-size: 0.84rem; padding: 2px 0; cursor: pointer; border: 0; background: none; color: var(--muted); }
+  .ns-pub { color: var(--accent); }
+  .ns-pub:hover, .ns-cancel:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .ns-pub:disabled { opacity: 0.5; cursor: default; }
+  .ns-meta { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 8px; }
+  .ns-count { margin: 0; }
+  .ns-sec { margin-top: 26px; }
+  .ns-sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .ns-sec-head h2 { font-family: var(--serif); font-size: 1.15rem; font-weight: 500; letter-spacing: 0.04em; margin: 0; color: var(--ink); }
+  .ns-mini { font-size: 0.74rem; letter-spacing: 0.08em; color: var(--muted); }
+  .ns-group + .ns-group { margin-top: 18px; }
+  .ns-group-title { font-family: var(--serif); font-size: 0.94rem; font-weight: 500; letter-spacing: 0.04em; color: #4a463f; margin: 0 0 4px; }
+  .ns-list { display: flex; flex-direction: column; }
+  .ns-item { position: relative; border-left: 1px solid var(--rule); padding: 12px 40px 12px 16px; transition: border-color 0.2s; }
+  .ns-item:hover { border-left-color: #c08a70; }
+  .ns-item:focus-within { border-left-color: var(--accent); }
+  .ns-due-item { border-left-color: var(--accent); }
+  .ns-title { margin: 0; font-family: var(--serif); font-size: 1.06rem; line-height: 1.65; color: var(--ink); overflow-wrap: anywhere; }
+  .ns-groups .ns-title, #ns-groups .ns-title { cursor: pointer; }
+  .ns-groups .ns-title:hover, #ns-groups .ns-title:hover { color: var(--accent); }
+  .ns-path { margin: 2px 0 0; font-size: 0.76rem; letter-spacing: 0.04em; color: var(--muted); overflow-wrap: anywhere; }
+  .ns-question { margin: 6px 0 0; font-size: 0.94rem; line-height: 1.75; color: #4a463f; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ns-item-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ns-meta-due { color: var(--accent); }
+  .ns-outcomes { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 8px; }
+  .ns-outcome { appearance: none; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+  .ns-outcome:hover, .ns-outcome:focus-visible { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; outline: none; }
+  .ns-x { display: none; position: absolute; right: 0; top: 8px; width: 36px; height: 36px; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 1.45rem; line-height: 1; cursor: pointer; border-radius: 50%; }
+  .ns.mode-del .ns-x { display: inline-flex; }
+  .ns.mode-del .ns-outcome { opacity: 0.4; pointer-events: none; }
+  .ns-x:hover, .ns-x:focus-visible { color: var(--accent); background: rgba(156, 59, 43, 0.08); outline: none; }
+  .ns-empty { margin: 12px 0; }
+  .ns-status { font-size: 0.78rem; color: var(--muted); }
+  .ns-status.ok { color: #2f7d5c; }
+  .ns-status.err { color: var(--accent); }
+  .ns-rhythm { margin: 30px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.74rem; letter-spacing: 0.04em; color: var(--muted); }
+  @media (max-width: 640px) {
+    .ns-kicker { margin-bottom: 14px; }
+    .ns-item { padding: 11px 38px 11px 13px; }
+    .ns-icon { padding: 10px; min-width: 40px; min-height: 40px; }
+    .ns-icon svg { width: 32px; height: 32px; }
+    .ns-sec-head h2 { font-size: 1.08rem; }
+    .ns-title { font-size: 1.02rem; }
+  }
+</style>
+
+<script is:inline data-astro-rerun>
+  (() => {
+    const API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/nearlink-study.json";
+    const PROXY = "https://sherling-images.pages.dev/api/study";
+    const INTERVALS = [1, 3, 7, 14, 30, 60];
+    const KEY = "sherling_gh_token";
+
+    const ghFetch = async (suffix, opts) => {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 8000);
+      try {
+        return await fetch(API + suffix, { ...(opts || {}), signal: ctl.signal });
+      } catch (e) {
+        try { return await fetch(PROXY + suffix, opts); }
+        catch (e2) { throw new Error("网络请求失败，请检查网络后重试"); }
+      } finally { clearTimeout(timer); }
+    };
+    const tok = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
+    const needToken = () => { if (!tok() && window.SherlingAuth) window.SherlingAuth.needToken(); return !!tok(); };
+    const b64e = (s) => btoa(unescape(encodeURIComponent(s)));
+    const b64d = (s) => decodeURIComponent(escape(atob(s.replace(/\s/g, ""))));
+    const todayCST = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const addDays = (dateStr, n) => {
+      const d = new Date(dateStr + "T00:00:00Z");
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    const clean = (v) => String(v == null ? "" : v);
+    const clampStage = (n) => Math.min(5, Math.max(0, Math.round(Number(n) || 0)));
+    const seedEl = document.getElementById("ns-seed");
+    const seed = JSON.parse((seedEl && seedEl.textContent) || '{"items":[]}');
+    const root = document.getElementById("ns-root");
+    if (!seedEl || !root) return;
+
+    const state = { items: [] };
+    const syncState = (obj) => {
+      state.items = (Array.isArray(obj && obj.items) ? obj.items : []).map((it, idx) => ({
+        id: clean(it.id) || ("s" + idx),
+        title: clean(it.title).trim(),
+        path: clean(it.path).trim(),
+        question: clean(it.question).trim(),
+        stage: clampStage(it.stage),
+        lastReview: clean(it.lastReview),
+        nextReview: clean(it.nextReview),
+        createdAt: clean(it.createdAt),
+        reviews: Array.isArray(it.reviews) ? it.reviews.slice() : [],
+      })).filter((it) => it.title);
+    };
+    syncState(seed);
+
+    const el = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+    const dueEl = document.getElementById("ns-due");
+    const groupsEl = document.getElementById("ns-groups");
+    const countEl = document.getElementById("ns-count");
+    const dueCountEl = document.getElementById("ns-due-count");
+    const allCountEl = document.getElementById("ns-all-count");
+    const dueEmpty = document.getElementById("ns-due-empty");
+    const allEmpty = document.getElementById("ns-all-empty");
+    const toggle = document.getElementById("ns-toggle");
+    const btnDel = document.getElementById("ns-del");
+    const form = document.getElementById("ns-form");
+    const titleEl = document.getElementById("ns-title");
+    const pathEl = document.getElementById("ns-path");
+    const questionEl = document.getElementById("ns-question");
+    const saveBtn = document.getElementById("ns-save");
+    const cancelBtn = document.getElementById("ns-cancel");
+    const statusEl = document.getElementById("ns-status");
+    const msgEl = document.getElementById("ns-msg");
+    if (!dueEl || !groupsEl) return;
+
+    let editingId = null;
+    let busy = false;
+    const say = (m, cls) => { if (statusEl) { statusEl.textContent = m; statusEl.className = "ns-status " + (cls || ""); } };
+    const msg = (m, cls) => { if (msgEl) { msgEl.textContent = m; msgEl.className = "ns-status " + (cls || ""); } };
+    const isDue = (it) => !it.nextReview || it.nextReview <= todayCST();
+    const newId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+    const buildItem = (it, due) => {
+      const art = el("article", "ns-item" + (due ? " ns-due-item" : ""));
+      art.dataset.id = it.id;
+      const body = el("div", "ns-body");
+      body.appendChild(el("p", "ns-title", it.title));
+      if (it.path) body.appendChild(el("p", "ns-path", it.path));
+      if (it.question) body.appendChild(el("p", "ns-question", it.question));
+      art.appendChild(body);
+      const meta = el("div", "ns-item-meta");
+      meta.appendChild(el("span", "", "第 " + (it.stage + 1) + " 轮"));
+      meta.appendChild(el("span", due || isDue(it) ? "ns-meta-due" : "", due || isDue(it) ? "今天复习" : ("下次 " + (it.nextReview || "待定"))));
+      if (it.lastReview) meta.appendChild(el("span", "", "上次 " + it.lastReview));
+      art.appendChild(meta);
+      if (due) {
+        const out = el("div", "ns-outcomes");
+        for (const [key, label] of [["remember", "记得"], ["fuzzy", "模糊"], ["forgot", "忘了"]]) {
+          const b = el("button", "ns-outcome", label);
+          b.type = "button";
+          b.dataset.outcome = key;
+          out.appendChild(b);
+        }
+        art.appendChild(out);
+      }
+      const x = el("button", "ns-x", "×");
+      x.type = "button";
+      x.setAttribute("aria-label", "删除这个主题");
+      x.title = "删除这个主题";
+      art.appendChild(x);
+      return art;
+    };
+
+    const render = () => {
+      const today = todayCST();
+      const due = state.items.filter(isDue).sort((a, b) => {
+        const da = a.nextReview || today, db = b.nextReview || today;
+        return da.localeCompare(db) || a.createdAt.localeCompare(b.createdAt);
+      });
+      const map = new Map();
+      for (const it of state.items) {
+        const key = it.path || "未分类";
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(it);
+      }
+      const groups = Array.from(map.entries()).map(([path, list]) => [path, list.slice().sort((a, b) => a.title.localeCompare(b.title, "zh-Hans-CN"))]).sort((a, b) => {
+        if (a[0] === "未分类") return 1;
+        if (b[0] === "未分类") return -1;
+        return a[0].localeCompare(b[0], "zh-Hans-CN");
+      });
+
+      dueEl.replaceChildren();
+      for (const it of due) dueEl.appendChild(buildItem(it, true));
+      dueEmpty.hidden = due.length > 0;
+      if (dueCountEl) dueCountEl.textContent = due.length ? due.length + " 项" : "";
+
+      groupsEl.replaceChildren();
+      for (const [path, list] of groups) {
+        const group = el("div", "ns-group");
+        group.appendChild(el("h3", "ns-group-title", path));
+        const listEl = el("div", "ns-list");
+        for (const it of list) listEl.appendChild(buildItem(it, false));
+        group.appendChild(listEl);
+        groupsEl.appendChild(group);
+      }
+      allEmpty.hidden = state.items.length > 0;
+      if (allCountEl) allCountEl.textContent = state.items.length ? state.items.length + " 个主题" : "";
+      if (countEl) countEl.textContent = "今天要复习 " + due.length + " 项 · 全部 " + state.items.length + " 个主题";
+    };
+
+    const readFile = async (token) => {
+      const g = await ghFetch("?ref=main&t=" + Date.now(), { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token }, cache: "no-store" });
+      if (g.status === 401 || g.status === 403) throw new Error("token 无效或无权限");
+      if (g.status === 200) { const j = await g.json(); return { sha: j.sha, obj: JSON.parse(b64d(j.content) || '{"items":[]}') }; }
+      if (g.status === 404) return { sha: "", obj: { items: [] } };
+      throw new Error("读取失败 " + g.status);
+    };
+    const writeFile = async (token, obj, message, sha) => {
+      const body = { message, content: b64e(JSON.stringify(obj, null, 2) + "\n"), branch: "main" };
+      if (sha) body.sha = sha;
+      const p = await ghFetch("", { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (p.status === 409 || p.status === 422) return false;
+      if (!p.ok) throw new Error("保存失败 " + p.status);
+      return true;
+    };
+    const mutate = async (fn, message) => {
+      if (!needToken()) throw new Error("请先设置 GitHub token");
+      const token = tok();
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { sha, obj } = await readFile(token);
+        obj.items = Array.isArray(obj.items) ? obj.items : [];
+        fn(obj);
+        if (await writeFile(token, obj, message, sha)) return obj;
+      }
+      throw new Error("保存冲突，请再试一次。");
+    };
+    const applyOutcome = (it, outcome, date) => {
+      const stage = clampStage(it.stage);
+      it.reviews = Array.isArray(it.reviews) ? it.reviews : [];
+      it.reviews.push({ date, outcome });
+      it.lastReview = date;
+      if (outcome === "remember") {
+        it.stage = Math.min(5, stage + 1);
+        it.nextReview = addDays(date, INTERVALS[it.stage]);
+      } else if (outcome === "fuzzy") {
+        it.stage = Math.max(0, stage - 1);
+        it.nextReview = addDays(date, 1);
+      } else {
+        it.stage = 0;
+        it.nextReview = addDays(date, 1);
+      }
+    };
+
+    const closeForm = () => {
+      form.hidden = true;
+      toggle.classList.remove("on");
+      editingId = null;
+      titleEl.value = "";
+      pathEl.value = "";
+      questionEl.value = "";
+      say("");
+    };
+    const openForm = (item) => {
+      editingId = item ? item.id : null;
+      titleEl.value = item ? item.title : "";
+      pathEl.value = item ? item.path : "";
+      questionEl.value = item ? item.question : "";
+      form.hidden = false;
+      toggle.classList.add("on");
+      say("");
+      if (item) form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      titleEl.focus();
+    };
+    const removeItem = async (id) => {
+      if (!id || busy) return;
+      busy = true;
+      msg("正在删除…");
+      try {
+        const obj = await mutate((o) => { o.items = o.items.filter((x) => x.id !== id); }, "nearlink-study: delete item");
+        syncState(obj); render(); msg("已删除，等待 GitHub Pages 发布", "ok");
+      } catch (e) { msg(e.message || "删除失败", "err"); }
+      finally { busy = false; }
+    };
+    const review = async (id, outcome) => {
+      if (!id || busy) return;
+      busy = true;
+      say("正在记录…");
+      try {
+        const date = todayCST();
+        const obj = await mutate((o) => {
+          const it = o.items.find((x) => x.id === id);
+          if (it) applyOutcome(it, outcome, date);
+        }, "nearlink-study: review " + outcome);
+        syncState(obj); render(); msg("已记录，等待 GitHub Pages 发布", "ok"); say("");
+      } catch (e) { say(e.message || "记录失败", "err"); }
+      finally { busy = false; }
+    };
+
+    dueEl.addEventListener("click", (e) => {
+      const x = e.target.closest(".ns-x");
+      if (x) {
+        if (!root.classList.contains("mode-del")) return;
+        const art = x.closest(".ns-item");
+        removeItem(art && art.dataset.id);
+        return;
+      }
+      const outcome = e.target.closest(".ns-outcome");
+      if (outcome) {
+        const art = outcome.closest(".ns-item");
+        if (art) review(art.dataset.id, outcome.dataset.outcome);
+      }
+    });
+    groupsEl.addEventListener("click", (e) => {
+      const x = e.target.closest(".ns-x");
+      if (x) {
+        if (!root.classList.contains("mode-del")) return;
+        const art = x.closest(".ns-item");
+        removeItem(art && art.dataset.id);
+        return;
+      }
+      const art = e.target.closest(".ns-item");
+      if (!art || e.target.closest("button")) return;
+      const it = state.items.find((v) => v.id === art.dataset.id);
+      if (it) openForm(it);
+    });
+    toggle.addEventListener("click", () => {
+      if (!form.hidden) closeForm(); else openForm(null);
+    });
+    btnDel.addEventListener("click", () => {
+      root.classList.toggle("mode-del");
+      btnDel.classList.toggle("on", root.classList.contains("mode-del"));
+    });
+    cancelBtn.addEventListener("click", closeForm);
+    saveBtn.addEventListener("click", async () => {
+      if (busy) return;
+      const title = (titleEl.value || "").trim();
+      if (!title) { say("先写一个主题", "err"); titleEl.focus(); return; }
+      busy = true;
+      saveBtn.disabled = true;
+      say("正在保存…");
+      try {
+        const path = (pathEl.value || "").trim();
+        const question = (questionEl.value || "").trim();
+        const obj = await mutate((o) => {
+          if (editingId) {
+            const it = o.items.find((x) => x.id === editingId);
+            if (it) { it.title = title; it.path = path; it.question = question; }
+          } else {
+            const now = new Date();
+            const date = todayCST();
+            o.items.push({
+              id: newId(), title, path, question,
+              stage: 0, lastReview: "", nextReview: addDays(date, 1),
+              createdAt: now.toISOString(), reviews: [],
+            });
+          }
+        }, editingId ? "nearlink-study: edit item" : "nearlink-study: add item");
+        syncState(obj); closeForm(); render(); msg("已保存，等待 GitHub Pages 发布", "ok");
+      } catch (e) { say(e.message || "保存失败", "err"); }
+      finally { busy = false; saveBtn.disabled = false; }
+    });
+    render();
+  })();
+</script>

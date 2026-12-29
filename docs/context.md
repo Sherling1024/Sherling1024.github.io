@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-28。站点当前版本：**v3.25.bug-fixed.3**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-29。站点当前版本：**v3.30**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -17,11 +17,12 @@
 | 路由 | 文件 | 用途 |
 |---|---|---|
 | `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在 + 签名（无标签、正文强调色；当前签名、日期、往期展开；点击签名编辑/查看）；右计划、最近写的（第一层粗纵线，栏内条目第二层普通纵线） |
-| `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+六项列表：Linux、佛山家教、组会、网站优化与更新、临时加班、今天所做的工作；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；纵线统一长度由 `src/lib/plan-rail.js` 按当前最长计划自适应（反水桶：更高新计划抬高标准，更矮保持原样）；组会进入 `/plan/nearlink-weekly/`） |
+| `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+七项列表：Linux、佛山家教、组会、网站优化与更新、临时加班、今天所做的工作、星闪学习；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；纵线统一长度由 `src/lib/plan-rail.js` 按当前最长计划自适应（反水桶：更高新计划抬高标准，更矮保持原样）；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/todo/` | `src/pages/todo.astro` | 待办：独立待办列表页（沿用网站优化记录页的增/改/删/存档/恢复与 GitHub token 写回）；页脚「笔记」入口已替换为「待办」；数据存 `src/data/todos.json`；当前含 13 条视频推送待办（2026-11-10～12-28） |
 | `/plan/temp-overtime/` | `src/pages/plan/temp-overtime.astro` | 计划 05「临时加班」：日志式二级页；条目按时间倒序，格式 `[YYYY-MM-DD HH:MM]正文`；点击正文就地编辑，标题右侧 + 写新日志（自动记录当前时间）、垃圾桶删除；日志可挂多图（jpg/png/webp，≤50MB，上传图片站 R2，前缀 `ot-`），每图可选标签与宽度（1/4、1/3、1/2、2/3、整宽 = 12 栏 span 3/4/6/8/12）；页面含独立图片区（`+ 图片` 上传多张），12 栏网格自由排版，`调整排版` 支持拖拽/← → 重排一次保存；图片不删除，可存档并在「图片存档」区查看来源/恢复，删除日志时其图片自动转入存档；数据通过 GitHub token 读写 `src/data/temp-overtime.json` |
 | `/plan/today/` | `src/pages/plan/today.astro` | 计划 06「今天所做的工作」骨架：空态、写一条（文本可空时用图片）、可选多图与标签（图片站 R2，前缀 `td-`）、点击条目就地编辑、垃圾桶删除；数据 `src/data/today.json`（当前空）；尚无独立图片区/自由排版/存档 |
+| `/plan/nearlink-study/` | `src/pages/plan/nearlink-study.astro` | 计划 07「星闪学习」：公开阅读的每日重复学习系统（当前空框架）；「今天复习」列出到期主题（记得/模糊/忘了，按天记入 `reviews`）、「学习地图」按路径分组并可点击编辑；新主题间隔 1/3/7/14/30/60 天，模糊/忘记次日再复习；GitHub token 读写 `src/data/nearlink-study.json`，网络失败回退 `https://sherling-images.pages.dev/api/study` |
 | `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`） |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
 | `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12、12-19、12-26 三课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互；12-26 新增 5 题作业讲评、动点演示与辅助线分步图） |
@@ -49,6 +50,7 @@
 - `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
 - `src/data/temp-overtime.json` — 计划 05「临时加班」日志与图片（`items` 数组：`id`、`ts` 完整 ISO 时间、`text` 正文、`images` 数组；顶层 `images` 为页面独立图片；图片项 `{id,name,tags,span,archivedAt}`，`name` 为图片站 `img/<name>`；页面按时间倒序显示，可在线上通过 GitHub token 增改删、上传图片、存档/恢复；无 R2 删除逻辑）。
 - `src/data/today.json` — 计划 06「今天所做的工作」日志（`items` 数组：`id`、`ts`、`text`、`images`；当前 `items: []`；页面 `/plan/today/` 通过 GitHub token 读写）。
+- `src/data/nearlink-study.json` — 计划 07「星闪学习」主题（`items` 数组：`id`、`title`、`path`、`question`、`stage`、`lastReview`、`nextReview`、`createdAt`、`reviews`；当前 `items: []`；页面 `/plan/nearlink-study/` 通过 GitHub token 或 `/api/study` 代理读写）。
 - `src/data/projects.json` — 项目；`src/pages/list/index.astro` 里的清单数据在该页内。
 - `src/data/trips.json` — 旅行（城市、日期、状态 `plan/booked/visited`、cover、photos）。上传新照片只更新未访问行程的 `cover`；已访问行程保留原封面，照片仍追加进 `photos`。
 - `src/data/trip-labels.json` — 旅行城市 gallery 里每张照片的日期与标签（键 `tripId:index`；新格式对象 `{date,label}`，兼容旧字符串标签；缺省标签显示「添加标签」淡色占位）。日期显示优先级：`date` 字段 > WebP 文件名末尾的拍摄时间戳（`YYYYMMDDHHmmss`）> 行程 `date`；例如南京 `t20251005-11:0` 的 10.8 编辑、实拍 10.7 那张由 `date` 覆盖为 2025-10-07，上海自己的 `20251008-20251008182628.webp` 显示 10.8。
@@ -205,7 +207,8 @@ npm run build      # 当前 42 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.29.bug-fixed.1（本次发布）：修复组会周报 PPTX 下载失败——浏览器直连 `raw.githubusercontent.com` 时附件响应无 `Access-Control-Allow-Origin`，被 CORS 拦截；`attachmentBytes` 改为先走 GitHub Contents API raw（带 token），失败回退 jsDelivr，不再用 raw.githubusercontent.com；下载失败显示具体原因。上传/下载/回退回归测试与 42 页构建通过。
+- v3.30（本次发布）：新增计划 07「星闪学习」每日重复学习系统（公开阅读；今天复习 + 学习地图；记得/模糊/忘了按天记录，间隔 1/3/7/14/30/60 天；新主题与模糊/忘记次日再复习；空框架数据 `src/data/nearlink-study.json`）；新增 Cloudflare 代理 `cloudflare-images/functions/api/study.js` 并在 GitHub 网络失败时回退；计划总览共 7 项；`npm run build` 43 页通过，Edge headless 空态/复习/增改删/移动端/计划列表测试通过。
+- v3.29.bug-fixed.1（已发布）：修复组会周报 PPTX 下载失败——浏览器直连 `raw.githubusercontent.com` 时附件响应无 `Access-Control-Allow-Origin`，被 CORS 拦截；`attachmentBytes` 改为先走 GitHub Contents API raw（带 token），失败回退 jsDelivr，不再用 raw.githubusercontent.com；下载失败显示具体原因。上传/下载/回退回归测试与 42 页构建通过。
 - v3.29.bug-fixed（已发布）：计划 06「今天所做的工作」的 GitHub 请求增加 Cloudflare 代理回退——`src/pages/plan/today.astro` 的 `ghFetch` 先直连 `api.github.com`（8 秒超时），网络失败或超时后改走 `https://sherling-images.pages.dev/api/today`；新增 `cloudflare-images/functions/api/today.js`，校验来源与 token 的 push 权限，仅代理 `src/data/today.json` 的 GET/PUT；两条路均失败时提示「网络请求失败，请检查网络后重试」。
 - v3.29（已发布）：计划 05「临时加班」新增图片上传入口（日志挂图 + 页面独立图片区），图片支持可选标签与 12 栏网格自由排版（拖拽/← → 重排、一次保存）；图片以存档代替删除，删除日志时其图片自动转入页面图片存档，可查看来源并恢复；新增计划 06「今天所做的工作」空页面骨架（文本+多图/标签、写一条、编辑/删除），数据 `src/data/today.json` 当前为空，计划总览共 6 项。
 - v3.28（已发布）：桌面端非广东城市红点转头像的触发阈值在 v3.27 的 2.75 基础上再提高 25% 至 3.4375（`2.2 × 1.25 × 1.25`）；广东六市保持 2.75，移动端保持 2.2；阈值逻辑统一为 `avatarKFor(city)`。

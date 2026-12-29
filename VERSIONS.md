@@ -15,6 +15,14 @@
 
 ## 历史
 
+### v3.30 — 2026-12-29 · 计划 07「星闪学习」每日重复系统
+
+- 计划总览新增第 07 项「星闪学习」，路由 `/plan/nearlink-study/`；页面公开阅读，内容先建空框架（`src/data/nearlink-study.json` 当前 `items: []`）。
+- 学习系统以「今天复习」+「学习地图」组织：到期主题显示记得/模糊/忘了，按天把 `{date,outcome}` 记入 `reviews`；记得升一级并按 1/3/7/14/30/60 天排下次，模糊降一级、忘了归零，两者均次日再复习；新主题同样次日首复。
+- 学习地图按路径/模块分组，点击主题可编辑；支持添加与删除，全部通过 GitHub token 写回仓库 JSON。
+- GitHub 请求先直连 Contents API（8 秒超时），失败回退新增的 Cloudflare 代理 `https://sherling-images.pages.dev/api/study`（`cloudflare-images/functions/api/study.js`，校验来源与 token push 权限，仅代理该 JSON 的 GET/PUT）。
+- 验证：`npm run build` 43 pages；Edge headless 测试覆盖空态、今天复习、记得升级与下次日期、添加、编辑、删除、移动端无横向溢出、计划列表 7 项，控制台无报错；`api/study` 已部署到 Cloudflare Pages。
+
 ### v3.29.bug-fixed.1 — 2026-12-29 · 修复组会周报 PPTX 下载失败（raw 无 CORS）
 
 - `raw.githubusercontent.com` 的附件响应没有 `Access-Control-Allow-Origin`，浏览器 `fetch` 被 CORS 拦截，导致 PPTX 下载在前端直接失败。
