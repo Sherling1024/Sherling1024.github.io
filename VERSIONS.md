@@ -15,6 +15,12 @@
 
 ## 历史
 
+### v4.1 — 2026-12-29 · 计划 07「星闪学习」资料库与起始主题
+
+- 计划 07 采用「资料库 + 主题卡片」：新增只读学习资料区块（`src/data/nearlink-materials.json`），收录 3 篇官方资料（星闪联盟技术概述、海思科普、OpenHarmony 星闪服务仓库）与 3 篇实战资料（两篇 CSDN 开发教程、NearLink-Mesh-ePaper 组网项目），展示来源、阶段与一句话简介。
+- 写入 3 个起始复习主题（SLB/SLE/SLP 定位、SLE 低时延高吞吐设计、OpenHarmony 星闪服务分层与 SSAP/通用数据传输）；主题支持可选 `sources` 资料 ID，卡片显示对应资料链接，复习与编辑不会丢失关联；资料库只读，主题仍通过 GitHub token / `/api/study` 读写。
+- 验证：`npm run build` 28 pages；Edge headless 验证 6 篇资料、3 个主题、资料链接不触发编辑、记得/编辑后关联保留、移动端无横向溢出、无控制台报错。
+
 ### v4 — 2026-12-29 · 网站大幅精简
 
 - 文章/写文章/清单页全部移除：删除 `src/content/posts/` 全部文章（含 Cloudflare Pages 迁移计划）、`src/pages/writings/`、`src/pages/write.astro`、`src/pages/list/index.astro`；顶部导航统一为 首页/计划/旅行/关于，页脚移除清单/RSS 入口（`/rss.xml` 路由保留为空 feed）。

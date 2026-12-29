@@ -1,3 +1,48 @@
 {
-  "items": []
+  "items": [
+    {
+      "id": "nl-three-access",
+      "title": "星闪三类接入技术：SLB、SLE、SLP 各自的定位",
+      "path": "基础 / 技术分支",
+      "question": "不看资料，分别说出 SLB、SLE、SLP 的定位和一个典型场景。",
+      "sources": [
+        "isla-overview",
+        "hisilicon-nearlink"
+      ],
+      "stage": 0,
+      "lastReview": "",
+      "nextReview": "2026-12-29",
+      "createdAt": "2026-12-29T04:00:00.000Z",
+      "reviews": []
+    },
+    {
+      "id": "nl-sle-latency",
+      "title": "SLE 的低时延和高吞吐来自哪些设计？",
+      "path": "协议 / SLE",
+      "question": "从帧结构、信道带宽、调制编码、C 帧调度里任选两点解释。",
+      "sources": [
+        "hisilicon-nearlink",
+        "isla-overview"
+      ],
+      "stage": 0,
+      "lastReview": "",
+      "nextReview": "2026-12-29",
+      "createdAt": "2026-12-29T04:00:00.000Z",
+      "reviews": []
+    },
+    {
+      "id": "nl-openharmony-layers",
+      "title": "OpenHarmony 星闪服务怎么分层？SSAP 和通用数据传输各管什么？",
+      "path": "实现 / OpenHarmony",
+      "question": "说出星闪服务四层中至少三层的职责，并区分 SSAP 与通用数据传输。",
+      "sources": [
+        "openharmony-nearlink"
+      ],
+      "stage": 0,
+      "lastReview": "",
+      "nextReview": "2026-12-29",
+      "createdAt": "2026-12-29T04:00:00.000Z",
+      "reviews": []
+    }
+  ]
 }

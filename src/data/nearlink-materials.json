@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "id": "isla-overview",
+      "title": "星闪技术概述",
+      "url": "https://www.isla.org.cn/star",
+      "kind": "官方",
+      "stage": "入门",
+      "source": "国际星闪联盟",
+      "summary": "从网络架构到 SLB、SLE、SLP 三类接入技术，建立星闪整体技术地图。"
+    },
+    {
+      "id": "hisilicon-nearlink",
+      "title": "星闪技术 | 点亮万物互联",
+      "url": "https://www.hisilicon.com/cn/techtalk/nearlink/introduction",
+      "kind": "官方",
+      "stage": "入门",
+      "source": "海思",
+      "summary": "用 SLE 与 BLE 的对比解释星闪的低时延、高吞吐和抗干扰设计。"
+    },
+    {
+      "id": "openharmony-nearlink",
+      "title": "OpenHarmony 星闪服务仓库",
+      "url": "https://github.com/openharmony/communication_nearlink_service",
+      "kind": "官方",
+      "stage": "协议栈",
+      "source": "OpenHarmony",
+      "summary": "看星闪服务在开源系统中的分层、设备发现、SSAP 与通用数据传输。"
+    },
+    {
+      "id": "csdn-build",
+      "title": "星闪开发入门级教程之安装编译器与小项目烧录",
+      "url": "https://hispark.csdn.net/6ab4eeacad85947e68cc0111.html",
+      "kind": "实战",
+      "stage": "动手",
+      "source": "计蒙不吃鱼 · CSDN",
+      "summary": "从 HiSpark Studio、WS63 到 LED 例程，带你把第一块星闪板跑起来。"
+    },
+    {
+      "id": "csdn-env",
+      "title": "Hi2821&Hi3863 开发环境搭建、SDK 编译及例程烧录",
+      "url": "https://hispark.csdn.net/6ab4eebc05257b085712cd71.html",
+      "kind": "实战",
+      "stage": "动手",
+      "source": "马浩同学 · CSDN",
+      "summary": "整理 SDK 仓库、板型差异、串口驱动与烧录步骤，适合搭建环境时对照。"
+    },
+    {
+      "id": "mesh-epaper",
+      "title": "NearLink-Mesh-ePaper：SLE Mesh 自组网图传",
+      "url": "https://github.com/NearLink-ePaper/NearLink-Mesh-ePaper",
+      "kind": "实战",
+      "stage": "组网",
+      "source": "GitHub · NearLink-ePaper",
+      "summary": "基于 H3863 的星闪多跳组网实践，含 AODV 路由、AIMD 流控和组播。"
+    }
+  ]
+}
