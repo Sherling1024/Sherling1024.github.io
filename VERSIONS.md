@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v4.2 — 2026-12-29 · 计划 07 交互式作答与 AI 批改
+
+- 计划 07「星闪学习」新增交互式作答：每个主题可展开答题框、提交答案、查看参考要点；作答记录存 Cloudflare D1 `study_attempts`（`/api/study-attempts`，站长 token 鉴权，最多返回 200 条）。
+- 新增 AI 批改 `/api/study-grade`：使用 Workers AI binding `AI`（默认 `@cf/deepseek-ai/deepseek-v4.1-flash-1214`，支持 `AI_API_KEY` 回退）返回分数/等级/总评/缺失点/建议；AI 失败保留作答并提示重试。
+- 页面新增复习进度：已复习 X/Y、累计作答次数、平均分与待复习数；3 个起始主题补充 `keyPoints` 参考要点。
+- 验证：`npm run build` 28 页；Edge headless 交互/进度/移动端测试通过；Node mock D1/AI 函数测试通过；D1 远程迁移、Cloudflare Pages 部署完成。
+
 ### v4.1 — 2026-12-29 · 计划 07「星闪学习」资料库与起始主题
 
 - 计划 07 采用「资料库 + 主题卡片」：新增只读学习资料区块（`src/data/nearlink-materials.json`），收录 3 篇官方资料（星闪联盟技术概述、海思科普、OpenHarmony 星闪服务仓库）与 3 篇实战资料（两篇 CSDN 开发教程、NearLink-Mesh-ePaper 组网项目），展示来源、阶段与一句话简介。

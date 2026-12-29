@@ -9,6 +9,7 @@ interface StudyItem {
   title?: string;
   path?: string;
   question?: string;
+  keyPoints?: string[];
   sources?: string[];
   stage?: number;
   lastReview?: string;
@@ -50,6 +51,7 @@ const items = ((data.items || []) as StudyItem[])
     title: clean(it.title).trim(),
     path: clean(it.path).trim(),
     question: clean(it.question).trim(),
+    keyPoints: Array.isArray(it.keyPoints) ? it.keyPoints.map(clean).filter(Boolean) : [],
     sources: Array.isArray(it.sources) ? it.sources.map(clean).filter((id) => materialMap.has(id)) : [],
     stage: clampStage(it.stage),
     lastReview: clean(it.lastReview),
@@ -62,6 +64,8 @@ const isDue = (it: { nextReview: string }) => !it.nextReview || it.nextReview <=
 const dueItems = items
   .filter(isDue)
   .sort((a, b) => (a.nextReview || today).localeCompare(b.nextReview || today) || a.createdAt.localeCompare(b.createdAt));
+const reviewedCount = items.filter((it) => it.lastReview).length;
+const progressPct = items.length ? Math.round((reviewedCount / items.length) * 100) : 0;
 const groupMap = new Map<string, typeof items>();
 for (const it of items) {
   const key = it.path || "未分类";
@@ -114,6 +118,15 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
       <p class="muted small ns-count" id="ns-count">今天要复习 {dueItems.length} 项 · 全部 {items.length} 个主题</p>
       <span class="ns-status" id="ns-msg" role="status"></span>
     </div>
+
+    <section class="ns-progress" id="ns-progress" aria-label="学习进度">
+      <div class="ns-progress-top">
+        <span class="ns-progress-title">学习进度</span>
+        <span class="ns-mini" id="ns-progress-text">已复习 {reviewedCount} / {items.length} · 累计作答 0 次</span>
+      </div>
+      <div class="ns-progress-bar" aria-hidden="true"><span id="ns-progress-fill" style={`width:${progressPct}%`}></span></div>
+      <p class="ns-progress-meta" id="ns-progress-meta">今天待复习 {dueItems.length} 项 · 设置 GitHub token 后可查看作答与 AI 批改</p>
+    </section>
 
     <section class="ns-sec" aria-labelledby="ns-today-title">
       <div class="ns-sec-head">
@@ -288,6 +301,38 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
   .ns-material-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 4px 0 0; font-size: 0.74rem; letter-spacing: 0.04em; color: var(--muted); }
   .ns-kind { color: var(--accent); }
   .ns-material-sum { margin: 6px 0 0; font-size: 0.92rem; line-height: 1.75; color: #4a463f; overflow-wrap: anywhere; }
+  .ns-progress { margin: 12px 0 24px; padding: 12px 0 14px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .ns-progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .ns-progress-title { font-family: var(--serif); font-size: 1rem; letter-spacing: 0.04em; color: var(--ink); }
+  .ns-progress-bar { height: 4px; margin: 9px 0 7px; background: rgba(156, 59, 43, 0.1); overflow: hidden; }
+  #ns-progress-fill { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s ease; }
+  .ns-progress-meta { margin: 0; font-size: 0.76rem; line-height: 1.6; color: var(--muted); }
+  .ns-answer-toggle, .ns-answer-submit, .ns-answer-link { appearance: none; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+  .ns-answer-toggle { margin-top: 8px; color: var(--accent); }
+  .ns-answer-toggle:hover, .ns-answer-submit:hover, .ns-answer-link:hover,
+  .ns-answer-toggle:focus-visible, .ns-answer-submit:focus-visible, .ns-answer-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
+  .ns-answer-submit { color: var(--accent); }
+  .ns-answer-submit:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
+  .ns-answer-panel { margin-top: 10px; padding-left: 12px; border-left: 1px solid var(--rule); }
+  .ns-answer-input { display: block; width: 100%; box-sizing: border-box; min-height: 80px; resize: vertical; padding: 6px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-size: 0.94rem; line-height: 1.75; }
+  .ns-answer-input::placeholder { color: #a39d92; }
+  .ns-answer-input:focus { outline: none; border-bottom-color: var(--accent); }
+  .ns-answer-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 7px; }
+  .ns-answer-status { font-size: 0.78rem; line-height: 1.5; color: var(--muted); }
+  .ns-answer-status.ok { color: #2f7d5c; }
+  .ns-answer-status.err { color: var(--accent); }
+  .ns-keypoints { margin: 9px 0 0; padding: 8px 0 0 20px; border-top: 1px dashed var(--rule); color: #4a463f; font-size: 0.9rem; line-height: 1.75; }
+  .ns-keypoints li { margin: 3px 0; }
+  .ns-grade { margin: 10px 0 0; padding: 8px 12px; border-left: 2px solid var(--accent); background: rgba(156, 59, 43, 0.04); }
+  .ns-grade-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .ns-grade-score { font-family: var(--serif); font-size: 1.25rem; color: var(--accent); }
+  .ns-grade-level { font-size: 0.78rem; color: var(--muted); }
+  .ns-grade-summary { margin: 5px 0 0; font-size: 0.9rem; line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
+  .ns-grade-list { margin: 5px 0 0; padding-left: 18px; color: #4a463f; font-size: 0.84rem; line-height: 1.65; }
+  .ns-attempts { margin-top: 10px; }
+  .ns-attempt { border-top: 1px solid var(--rule); padding: 6px 0; font-size: 0.82rem; }
+  .ns-attempt summary { cursor: pointer; color: var(--muted); line-height: 1.6; }
+  .ns-attempt p { margin: 5px 0 0; color: #4a463f; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
   .ns-rhythm { margin: 30px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.74rem; letter-spacing: 0.04em; color: var(--muted); }
   @media (max-width: 640px) {
     .ns-kicker { margin-bottom: 14px; }
@@ -305,6 +350,8 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
   (() => {
     const API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/nearlink-study.json";
     const PROXY = "https://sherling-images.pages.dev/api/study";
+    const ATTEMPTS_API = "https://sherling-images.pages.dev/api/study-attempts";
+    const GRADE_API = "https://sherling-images.pages.dev/api/study-grade";
     const INTERVALS = [1, 3, 7, 14, 30, 60];
     const KEY = "sherling_gh_token";
 
@@ -316,6 +363,19 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
       } catch (e) {
         try { return await fetch(PROXY + suffix, opts); }
         catch (e2) { throw new Error("网络请求失败，请检查网络后重试"); }
+      } finally { clearTimeout(timer); }
+    };
+    const apiFetch = async (url, opts) => {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 20000);
+      try {
+        const res = await fetch(url, { ...(opts || {}), signal: ctl.signal });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ("请求失败 " + res.status));
+        return data;
+      } catch (e) {
+        if (e && e.name === "AbortError") throw new Error("请求超时，请稍后重试");
+        throw e;
       } finally { clearTimeout(timer); }
     };
     const tok = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
@@ -339,12 +399,19 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
     const materialSeed = JSON.parse((materialEl && materialEl.textContent) || '{"items":[]}');
     const materialMap = new Map((Array.isArray(materialSeed.items) ? materialSeed.items : []).map((m) => [m.id, m]));
     const state = { items: [] };
+    const answerDraft = new Map();
+    const answerOpen = { id: null };
+    const answerBusy = new Map();
+    const answerMsg = new Map();
+    let attempts = [];
+    let attemptsLoaded = false;
     const syncState = (obj) => {
       state.items = (Array.isArray(obj && obj.items) ? obj.items : []).map((it, idx) => ({
         id: clean(it.id) || ("s" + idx),
         title: clean(it.title).trim(),
         path: clean(it.path).trim(),
         question: clean(it.question).trim(),
+        keyPoints: Array.isArray(it.keyPoints) ? it.keyPoints.map(clean).filter(Boolean) : [],
         sources: Array.isArray(it.sources) ? it.sources.filter((id) => typeof id === "string" && materialMap.has(id)) : [],
         stage: clampStage(it.stage),
         lastReview: clean(it.lastReview),
@@ -368,6 +435,9 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
     const allCountEl = document.getElementById("ns-all-count");
     const dueEmpty = document.getElementById("ns-due-empty");
     const allEmpty = document.getElementById("ns-all-empty");
+    const progressText = document.getElementById("ns-progress-text");
+    const progressFill = document.getElementById("ns-progress-fill");
+    const progressMeta = document.getElementById("ns-progress-meta");
     const toggle = document.getElementById("ns-toggle");
     const btnDel = document.getElementById("ns-del");
     const form = document.getElementById("ns-form");
@@ -386,6 +456,144 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
     const msg = (m, cls) => { if (msgEl) { msgEl.textContent = m; msgEl.className = "ns-status " + (cls || ""); } };
     const isDue = (it) => !it.nextReview || it.nextReview <= todayCST();
     const newId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    const attemptsFor = (id) => attempts.filter((a) => a && a.itemId === id);
+    const attemptTime = (ts) => {
+      if (!ts) return "";
+      try {
+        return new Date(ts).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+      } catch { return ""; }
+    };
+    const gradeBlock = (attempt) => {
+      const g = attempt && attempt.grade;
+      if (!g) return null;
+      const box = el("div", "ns-grade");
+      const head = el("div", "ns-grade-head");
+      if (g.score != null) head.appendChild(el("span", "ns-grade-score", String(g.score) + " 分"));
+      if (g.level) head.appendChild(el("span", "ns-grade-level", String(g.level)));
+      head.appendChild(el("span", "ns-grade-level", "AI 批改" + (attemptTime(attempt.gradedAt || attempt.createdAt) ? " · " + attemptTime(attempt.gradedAt || attempt.createdAt) : "")));
+      box.appendChild(head);
+      if (g.summary) box.appendChild(el("p", "ns-grade-summary", String(g.summary)));
+      const addList = (title, arr) => {
+        if (!Array.isArray(arr) || !arr.length) return;
+        box.appendChild(el("p", "ns-grade-level", title));
+        const ul = el("ul", "ns-grade-list");
+        for (const item of arr) ul.appendChild(el("li", "", String(item)));
+        box.appendChild(ul);
+      };
+      addList("可以补充", g.missing);
+      addList("建议", g.suggestions);
+      return box;
+    };
+    const historyBlock = (list) => {
+      if (!list || !list.length) return null;
+      const wrap = el("div", "ns-attempts");
+      for (const a of list.slice(0, 5)) {
+        const details = el("details", "ns-attempt");
+        const label = attemptTime(a.createdAt) + (a.grade ? " · " + (a.grade.score != null ? a.grade.score + " 分" : "已批改") + (a.grade.level ? " · " + a.grade.level : "") : " · 待批改");
+        details.appendChild(el("summary", "", label));
+        details.appendChild(el("p", "", "我的答案：" + clean(a.answer)));
+        if (a.grade && a.grade.summary) details.appendChild(el("p", "", "AI 总评：" + a.grade.summary));
+        wrap.appendChild(details);
+      }
+      return wrap;
+    };
+    const focusAnswer = (id) => {
+      requestAnimationFrame(() => {
+        for (const art of root.querySelectorAll(".ns-item")) {
+          if (art.dataset.id !== id) continue;
+          const ta = art.querySelector(".ns-answer-input");
+          if (ta) { ta.focus(); ta.scrollIntoView({ block: "nearest" }); }
+          break;
+        }
+      });
+    };
+    const loadAttempts = async () => {
+      if (!tok()) { attempts = []; attemptsLoaded = false; render(); return; }
+      try {
+        const data = await apiFetch(ATTEMPTS_API + "?limit=200", { headers: { Authorization: "Bearer " + tok() } });
+        attempts = Array.isArray(data.attempts) ? data.attempts : [];
+        attemptsLoaded = true;
+        render();
+      } catch (e) {
+        attempts = [];
+        attemptsLoaded = false;
+        msg("作答记录读取失败：" + (e.message || "请求失败"), "err");
+      }
+    };
+    const submitAnswer = async (it) => {
+      if (answerBusy.get(it.id)) return;
+      const text = (answerDraft.get(it.id) || "").trim();
+      if (!text) {
+        answerMsg.set(it.id, { text: "先写一点答案再提交。", cls: "err" });
+        render(); focusAnswer(it.id); return;
+      }
+      if (!needToken()) {
+        answerMsg.set(it.id, { text: "请先在右上角设置 GitHub token。", cls: "err" });
+        render(); focusAnswer(it.id); return;
+      }
+      answerBusy.set(it.id, true);
+      answerMsg.set(it.id, { text: "正在保存答案并请求 AI 批改…", cls: "" });
+      render();
+      try {
+        const saved = await apiFetch(ATTEMPTS_API, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + tok(), "Content-Type": "application/json" },
+          body: JSON.stringify({ itemId: it.id, answer: text }),
+        });
+        const attempt = saved && saved.attempt;
+        if (attempt) {
+          attempts = [attempt, ...attempts.filter((a) => a.id !== attempt.id)];
+          attemptsLoaded = true;
+          answerDraft.delete(it.id);
+          answerOpen.id = it.id;
+        }
+        if (!attempt || !attempt.id) throw new Error("没有拿到作答记录");
+        answerMsg.set(it.id, { text: "答案已保存，正在请 AI 批改…", cls: "" });
+        render();
+        try {
+          const graded = await apiFetch(GRADE_API, {
+            method: "POST",
+            headers: { Authorization: "Bearer " + tok(), "Content-Type": "application/json" },
+            body: JSON.stringify({ attemptId: attempt.id }),
+          });
+          const updated = graded && graded.attempt;
+          if (updated) attempts = [updated, ...attempts.filter((a) => a.id !== updated.id)];
+          answerMsg.set(it.id, { text: "AI 批改完成。", cls: "ok" });
+        } catch (e) {
+          answerMsg.set(it.id, { text: "答案已保存，但 AI 批改失败：" + (e.message || "请求失败") + "。可点「重试 AI 批改」。", cls: "err" });
+        }
+      } catch (e) {
+        answerMsg.set(it.id, { text: e.message || "提交失败", cls: "err" });
+      } finally {
+        answerBusy.delete(it.id);
+        render();
+      }
+    };
+    const gradeAttempt = async (it, attempt) => {
+      if (answerBusy.get(it.id) || !attempt || !attempt.id) return;
+      if (!needToken()) {
+        answerMsg.set(it.id, { text: "请先在右上角设置 GitHub token。", cls: "err" });
+        render(); return;
+      }
+      answerBusy.set(it.id, true);
+      answerMsg.set(it.id, { text: "正在请 AI 批改…", cls: "" });
+      render();
+      try {
+        const graded = await apiFetch(GRADE_API, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + tok(), "Content-Type": "application/json" },
+          body: JSON.stringify({ attemptId: attempt.id }),
+        });
+        const updated = graded && graded.attempt;
+        if (updated) attempts = [updated, ...attempts.filter((a) => a.id !== updated.id)];
+        answerMsg.set(it.id, { text: "AI 批改完成。", cls: "ok" });
+      } catch (e) {
+        answerMsg.set(it.id, { text: "AI 批改失败：" + (e.message || "请求失败") + "。", cls: "err" });
+      } finally {
+        answerBusy.delete(it.id);
+        render();
+      }
+    };
 
     const buildItem = (it, due) => {
       const art = el("article", "ns-item" + (due ? " ns-due-item" : ""));
@@ -426,6 +634,74 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
         }
         art.appendChild(out);
       }
+      const answerArea = el("div", "ns-answer");
+      const attemptList = attemptsFor(it.id);
+      const toggleAns = el("button", "ns-answer-toggle", answerOpen.id === it.id ? "收起作答" : (attemptList.length ? "写答案 · 已有 " + attemptList.length + " 次作答" : "写答案"));
+      toggleAns.type = "button";
+      toggleAns.addEventListener("click", (e) => {
+        e.stopPropagation();
+        answerOpen.id = answerOpen.id === it.id ? null : it.id;
+        render();
+        if (answerOpen.id === it.id) focusAnswer(it.id);
+      });
+      answerArea.appendChild(toggleAns);
+      if (answerOpen.id === it.id) {
+        const panel = el("div", "ns-answer-panel");
+        const ta = el("textarea", "ns-answer-input");
+        ta.rows = 3;
+        ta.maxLength = 4000;
+        ta.placeholder = "用自己的话回答上面的问题，写要点即可";
+        ta.value = answerDraft.get(it.id) || "";
+        ta.addEventListener("input", () => { answerDraft.set(it.id, ta.value); });
+        panel.appendChild(ta);
+        const actions = el("div", "ns-answer-actions");
+        const isBusy = !!answerBusy.get(it.id);
+        const submit = el("button", "ns-answer-submit", isBusy ? "提交中…" : "提交并 AI 批改");
+        submit.type = "button";
+        submit.disabled = isBusy;
+        submit.addEventListener("click", (e) => { e.stopPropagation(); submitAnswer(it); });
+        actions.appendChild(submit);
+        let pointsBox = null;
+        const kps = Array.isArray(it.keyPoints) ? it.keyPoints : [];
+        if (kps.length) {
+          pointsBox = el("ul", "ns-keypoints");
+          pointsBox.hidden = true;
+          for (const kp of kps) pointsBox.appendChild(el("li", "", String(kp)));
+          const ref = el("button", "ns-answer-link", "看参考要点");
+          ref.type = "button";
+          ref.addEventListener("click", (e) => { e.stopPropagation(); pointsBox.hidden = !pointsBox.hidden; });
+          actions.appendChild(ref);
+        }
+        const close = el("button", "ns-answer-link", "收起");
+        close.type = "button";
+        close.addEventListener("click", (e) => { e.stopPropagation(); answerOpen.id = null; render(); });
+        actions.appendChild(close);
+        panel.appendChild(actions);
+        const st = answerMsg.get(it.id);
+        if (st && st.text) panel.appendChild(el("p", "ns-answer-status " + (st.cls || ""), st.text));
+        if (pointsBox) panel.appendChild(pointsBox);
+        if (attemptList.length) {
+          const latest = attemptList[0];
+          if (latest.grade) {
+            const gb = gradeBlock(latest);
+            if (gb) panel.appendChild(gb);
+          } else {
+            panel.appendChild(el("p", "ns-answer-status", "答案已保存，AI 批改尚未完成。"));
+            const retry = el("button", "ns-answer-link", isBusy ? "批改中…" : "重试 AI 批改");
+            retry.type = "button";
+            retry.disabled = isBusy;
+            retry.addEventListener("click", (e) => { e.stopPropagation(); gradeAttempt(it, latest); });
+            panel.appendChild(retry);
+          }
+          const historySource = latest.grade ? attemptList.slice(1) : attemptList;
+          const hb = historyBlock(historySource);
+          if (hb) panel.appendChild(hb);
+        } else {
+          panel.appendChild(el("p", "ns-answer-status", tok() ? (attemptsLoaded ? "还没有作答记录。" : "正在读取作答记录…") : "提交答案需要先设置 GitHub token。"));
+        }
+        answerArea.appendChild(panel);
+      }
+      art.appendChild(answerArea);
       const x = el("button", "ns-x", "×");
       x.type = "button";
       x.setAttribute("aria-label", "删除这个主题");
@@ -469,6 +745,19 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
       allEmpty.hidden = state.items.length > 0;
       if (allCountEl) allCountEl.textContent = state.items.length ? state.items.length + " 个主题" : "";
       if (countEl) countEl.textContent = "今天要复习 " + due.length + " 项 · 全部 " + state.items.length + " 个主题";
+      const done = state.items.filter((it) => it.lastReview).length;
+      const graded = attempts.filter((a) => a && a.grade);
+      const avg = graded.length ? Math.round(graded.reduce((sum, a) => sum + (Number(a.grade.score) || 0), 0) / graded.length) : 0;
+      if (progressText) progressText.textContent = "已复习 " + done + " / " + state.items.length + " · 累计作答 " + attempts.length + " 次";
+      if (progressFill) progressFill.style.width = (state.items.length ? Math.round((done / state.items.length) * 100) : 0) + "%";
+      if (progressMeta) {
+        let extra = "";
+        if (!tok()) extra = " · 设置 GitHub token 后可作答与 AI 批改";
+        else if (!attemptsLoaded) extra = " · 正在读取作答记录…";
+        else if (!attempts.length) extra = " · 还没有作答记录";
+        else extra = " · AI 批改 " + graded.length + " 次" + (graded.length ? " · 平均 " + avg + " 分" : "");
+        progressMeta.textContent = "今天待复习 " + due.length + " 项" + extra;
+      }
     };
 
     const readFile = async (token) => {
@@ -613,6 +902,7 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
             const date = todayCST();
             o.items.push({
               id: newId(), title, path, question,
+              keyPoints: [],
               stage: 0, lastReview: "", nextReview: addDays(date, 1),
               createdAt: now.toISOString(), reviews: [],
             });
@@ -623,5 +913,6 @@ const materialsSeed = JSON.stringify({ items: materials }).replace(/</g, "\\u003
       finally { busy = false; saveBtn.disabled = false; }
     });
     render();
+    if (tok()) loadAttempts();
   })();
 </script>

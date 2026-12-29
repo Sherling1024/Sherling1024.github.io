@@ -41,3 +41,16 @@ CREATE TABLE IF NOT EXISTS visitor_hits (
 );
 CREATE INDEX IF NOT EXISTS idx_visitor_hits_vid_ts ON visitor_hits(vid, ts DESC);
 CREATE INDEX IF NOT EXISTS idx_visitor_hits_ts ON visitor_hits(ts DESC);
+
+-- 计划 07 学习作答（v4.2）：只存答案与 AI 批改结果，原始 IP/UA 不落库。
+CREATE TABLE IF NOT EXISTS study_attempts (
+  id TEXT PRIMARY KEY,
+  item_id TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  grade TEXT,
+  model TEXT,
+  created_at INTEGER NOT NULL,
+  graded_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_study_attempts_item_created ON study_attempts(item_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_study_attempts_created ON study_attempts(created_at DESC);
