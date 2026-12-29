@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-29。站点当前版本：**v4.2**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-29。站点当前版本：**v4.2.bug-fixed**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -88,7 +88,7 @@
 - `sherling_sign_preview_v1` — 首页签名的本地预览数据（仅本地/局域网预览编辑时使用，不写线上）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.2，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.2.bug-fixed，本次发布）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
@@ -202,7 +202,8 @@ npm run build      # 当前 28 页；可在 .tmp 下用 Edge headless 截图验�
 
 ## 11. 近期状态与待办
 
-- v4.2（本次发布）：计划 07「星闪学习」交互式作答与 AI 批改——每个主题可展开答题框、提交答案并查看参考要点；作答存 D1 `study_attempts`（`/api/study-attempts`），AI 批改走 Cloudflare Workers AI binding `AI`（`/api/study-grade`，默认 `@cf/deepseek-ai/deepseek-v4.1-flash-1214`，支持 `AI_API_KEY` 回退）；页面新增复习进度条、累计作答次数/平均分与待复习数；3 个起始主题补充 `keyPoints`；`npm run build` 28 页通过，Edge headless 与 Node 函数测试通过，D1 远程迁移/Pages 部署完成；`package.json` 4.2.0、`version.json` "4.2"。
+- v4.2.bug-fixed（本次发布）：AI 批改适配 Workers 免费计划——默认模型改为 `@cf/qwen/qwen2.5-7b-instruct`，依次回退 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/meta/llama-3.1-8b-instruct-fast`（解析失败也会试下一个，`AI_MODEL` 仍可覆盖）；线上真实作答 + AI 批改验证通过（命中 llama-3.3-70b，80 分/掌握），测试作答已清理；`package.json` 4.2.bug-fixed、`version.json` "4.2.bug-fixed"。
+- v4.2（已发布）：计划 07「星闪学习」交互式作答与 AI 批改——每个主题可展开答题框、提交答案并查看参考要点；作答存 D1 `study_attempts`（`/api/study-attempts`），AI 批改走 Cloudflare Workers AI binding `AI`（`/api/study-grade`，默认 `@cf/deepseek-ai/deepseek-v4.1-flash-1214`，支持 `AI_API_KEY` 回退）；页面新增复习进度条、累计作答次数/平均分与待复习数；3 个起始主题补充 `keyPoints`；`npm run build` 28 页通过，Edge headless 与 Node 函数测试通过，D1 远程迁移/Pages 部署完成；`package.json` 4.2.0、`version.json` "4.2"。
 - v4.1（已发布）：计划 07「星闪学习」新增只读学习资料库（6 篇：3 官方 + 3 实战）与 3 个起始复习主题；主题通过可选 `sources` 关联资料并在卡片上显示链接；数据文件 `src/data/nearlink-materials.json`、`src/data/nearlink-study.json`；`package.json` 4.1.0、`version.json` "4.1"；`npm run build` 28 页通过，Edge headless 验证通过。
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。

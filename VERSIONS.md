@@ -15,6 +15,11 @@
 
 ## 历史
 
+### v4.2.bug-fixed — 2026-12-29 · AI 批改适配 Workers 免费计划
+
+- Workers AI 默认模型由 `@cf/deepseek-ai/deepseek-v4.1-flash-1214`（免费计划不可用）改为 `@cf/qwen/qwen2.5-7b-instruct`，并依次回退 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/meta/llama-3.1-8b-instruct-fast`；解析失败的模型也会继续尝试下一个；`AI_MODEL` 仍可指定单个模型。
+- 线上真实作答 + AI 批改验证通过（命中 llama-3.3-70b，80 分/掌握）；测试作答已从 D1 清理；`package.json` 4.2.bug-fixed、`version.json` "4.2.bug-fixed"。
+
 ### v4.2 — 2026-12-29 · 计划 07 交互式作答与 AI 批改
 
 - 计划 07「星闪学习」新增交互式作答：每个主题可展开答题框、提交答案、查看参考要点；作答记录存 Cloudflare D1 `study_attempts`（`/api/study-attempts`，站长 token 鉴权，最多返回 200 条）。

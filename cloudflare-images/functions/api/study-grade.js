@@ -7,7 +7,11 @@ const METHODS = "POST, OPTIONS";
 const ATTEMPT_RE = /^[A-Za-z0-9_.-]{1,80}$/;
 const DATA_URL = "https://raw.githubusercontent.com/Sherling1024/Sherling1024.github.io/main/src/data/nearlink-study.json";
 const DATA_CDN_URL = "https://cdn.jsdelivr.net/gh/Sherling1024/Sherling1024.github.io@main/src/data/nearlink-study.json";
-const DEFAULT_WORKERS_MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
+const DEFAULT_WORKERS_MODELS = [
+  "@cf/qwen/qwen2.5-7b-instruct",
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "@cf/meta/llama-3.1-8b-instruct-fast",
+];
 const MAX_ANSWER = 4000;
 const MAX_POINTS = 8;
 
@@ -76,11 +80,28 @@ function parseGrade(text) {
   };
 }
 
-async function runAI(env, messages) {
+async function runAI(env, messages, parse) {
   if (env.AI) {
-    const model = env.AI_MODEL || DEFAULT_WORKERS_MODEL;
-    const result = await env.AI.run(model, { messages, temperature: 0.2, max_tokens: 800 });
-    return { text: extractText(result), model };
+    const models = env.AI_MODEL ? [env.AI_MODEL] : DEFAULT_WORKERS_MODELS;
+    let lastError = null;
+    for (const model of models) {
+      try {
+        const result = await env.AI.run(model, { messages, temperature: 0.2, max_tokens: 800 });
+        const text = extractText(result);
+        if (!text) {
+          lastError = new Error("AI 返回为空");
+          continue;
+        }
+        try {
+          return { grade: parse(text), model };
+        } catch (e) {
+          lastError = e;
+        }
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    throw lastError || new Error("Workers AI 请求失败");
   }
   if (env.AI_API_KEY) {
     const base = (env.AI_BASE_URL || "https://api.deepseek.com").replace(/\/+$/, "");
@@ -92,7 +113,9 @@ async function runAI(env, messages) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error?.message || `AI 请求失败 ${res.status}`);
-    return { text: extractText(data), model };
+    const text = extractText(data);
+    if (!text) throw new Error("AI 返回为空");
+    return { grade: parse(text), model };
   }
   const err = new Error("AI 未配置：请在 Cloudflare 配置 Workers AI 绑定或 AI_API_KEY");
   err.code = "AI_NOT_CONFIGURED";
@@ -153,19 +176,13 @@ export async function onRequest({ request, env }) {
 
   let ai;
   try {
-    ai = await runAI(env, [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: userPrompt }]);
+    ai = await runAI(env, [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: userPrompt }], parseGrade);
   } catch (e) {
     const message = e && e.code === "AI_NOT_CONFIGURED" ? e.message : "AI 批改暂不可用：" + (e && e.message ? String(e.message).slice(0, 160) : "请求失败");
     return json({ error: message }, e && e.code === "AI_NOT_CONFIGURED" ? 503 : 502, request);
   }
 
-  let grade;
-  try {
-    grade = parseGrade(ai.text);
-  } catch (e) {
-    return json({ error: "AI 返回格式异常，请稍后重试或按参考要点自评" }, 502, request);
-  }
-
+  const grade = ai.grade;
   const now = Date.now();
   const stored = JSON.stringify(grade);
   await env.ANALYTICS
