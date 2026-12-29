@@ -1,13 +1,13 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-29。站点当前版本：**v3.30**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-29。站点当前版本：**v4**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
 
 - 个人站（Sherling），Astro 静态站，使用主题 A（纸感 Editorial，`src/themes/Editorial.astro`）。**没有后端、数据库或评论系统**。
-- 站内可写文章、改「现在」、写随想、改清单/项目/旅行/计划/家教、给旅行照片起标签等：全部通过浏览器里的 GitHub token 调 GitHub Contents API 写仓库 JSON，GitHub Actions 自动构建部署（约 1–2 分钟）。
+- 站内可改「现在」、写随想、改项目/旅行/计划/家教、给旅行照片起标签等：全部通过浏览器里的 GitHub token 调 GitHub Contents API 写仓库 JSON，GitHub Actions 自动构建部署（约 1–2 分钟）。
 - 设计基调：纸色 `#faf8f2` 左右、深墨文字、红棕强调色 `#a13a27`；中文字体为衬线风格（Iowan/Georgia/宋体栈）；地图标签用无衬线中文回退（见 §4）。
 - 内部设计语言（不对外展示）：「线栏」= FWM 组会式的横线/竖线栏目设计，替代框式容器、胶囊标签与圆角输入框；「一刻」= 首页「现在」状态区（在学/在读/在看/在）；「横」「纵」分别表示该处用横线/纵线；「三色渐变」= 普通未选中、悬停但未选中、选中三种颜色状态（纵线都要加，承担交互的横线可以加，纯分割横线不用）。层级线：同一层级内容用纵线分割（第一层粗纵线、第二层普通纵线），不同层级用横线分割。
 - 站点语言：中文；英文仅用于代码/标识符/命令。
@@ -16,7 +16,7 @@
 
 | 路由 | 文件 | 用途 |
 |---|---|---|
-| `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在 + 签名（无标签、正文强调色；当前签名、日期、往期展开；点击签名编辑/查看）；右计划、最近写的（第一层粗纵线，栏内条目第二层普通纵线） |
+| `/` | `src/pages/index.astro` | 首页：左「欢迎来到 Sherling 的个人网站！」「这里是Sherling的数字秘密花园。」+ 现在 + 签名（无标签、正文强调色；当前签名、日期、往期展开；点击签名编辑/查看）；右计划（第一层粗纵线，栏内条目第二层普通纵线；v4 起不再有「最近写的」） |
 | `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+七项列表：Linux、佛山家教、组会、网站优化与更新、临时加班、今天所做的工作、星闪学习；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；纵线统一长度由 `src/lib/plan-rail.js` 按当前最长计划自适应（反水桶：更高新计划抬高标准，更矮保持原样）；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/todo/` | `src/pages/todo.astro` | 待办：独立待办列表页（沿用网站优化记录页的增/改/删/存档/恢复与 GitHub token 写回）；页脚「笔记」入口已替换为「待办」；数据存 `src/data/todos.json`；当前含 13 条视频推送待办（2026-11-10～12-28） |
@@ -28,25 +28,22 @@
 | `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12、12-19、12-26 三课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互；12-26 新增 5 题作业讲评、动点演示与辅助线分步图） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
 | `/trips/` | `src/pages/trips.astro` | 旅行：默认地图、时间线两词切换；城市 gallery + 图片上传（返回地图旁）；时间线 2027 上方也有「上传图片」（左侧）；从任一一侧上传后最新图成为封面，并同步时间线卡片、地图城市头像与城市相册；照片大图支持沉浸式全屏预览与隐藏交互；顶部无标题，底部纯文字词切换 |
-| `/writings/` | `src/pages/writings/index.astro`、`[slug].astro` | 文章列表与详情（Markdown 渲染、代码卡、`[[term]]` 词条链接） |
 | `/thoughts/` | `src/pages/thoughts/index.astro` | 随想：列表 + 就地加/改/删/存档（`archivedAt`，在 + 和删除之间的线性 SVG 软盘存档图标、待办/存档视图可切换并恢复）；数量「共 N 条」；直接点击条目编辑；工具图标在标题右侧并统一热区居中对齐，输入表单在其下方；`?new=1` 时自动展开写一条输入框（无 token 走统一设置页引导并返回） |
-| `/list/` | `src/pages/list/index.astro` | 清单（书/影视/音乐），纯文字筛选；无说明段 |
 | `/projects/` | `src/pages/projects/index.astro` | 项目列表（含《大明王朝1566》人物关系图入口） |
 | `/projects/daming-1566/` | `src/pages/projects/daming-1566.astro` | 《大明王朝1566》人物关系图：先导背景卡 + 阵营筛选/搜索/点选人物看关系与说明，左上返回项目列表 |
 | `/notes/` | `src/pages/notes/index.astro` | 计划页笔记总览（v3.25 起页脚入口移除，页面保留） |
 | `/about/` | `src/pages/about.astro` | 关于 + 联系方式（QQ 企鹅+号码可点复制，B 站图标点跳 App/桌面 Web，GitHub 黑图标链仓库） |
-| `/write/` | `src/pages/write.astro` | 写/改/删文章 |
 | `/settings/` | `src/pages/settings.astro` | token、连接状态、版本号、少量灰色小字说明 |
 | `/glossary/`、`/glossary/[term]/` | `src/pages/glossary/*` | 词条页（目前只有 `rm`） |
 
 ## 3. 关键文件
 
-- `src/data/posts.json` — 文章；`content.ts` 读取、渲染、站点信息。
+- 文章已移除（v4）：`src/content/posts/`、文章页与写文章入口均已删除。
 - `src/data/content.ts` — 站点信息 `site`（站名/联系/关于/页脚等）。
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前保留 19 条存档记录。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 33 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条）。
 - `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
 - `src/data/temp-overtime.json` — 计划 05「临时加班」日志与图片（`items` 数组：`id`、`ts` 完整 ISO 时间、`text` 正文、`images` 数组；顶层 `images` 为页面独立图片；图片项 `{id,name,tags,span,archivedAt}`，`name` 为图片站 `img/<name>`；页面按时间倒序显示，可在线上通过 GitHub token 增改删、上传图片、存档/恢复；无 R2 删除逻辑）。
 - `src/data/today.json` — 计划 06「今天所做的工作」日志（`items` 数组：`id`、`ts`、`text`、`images`；当前 `items: []`；页面 `/plan/today/` 通过 GitHub token 读写）。
@@ -83,7 +80,7 @@
 
 **localStorage key（已验证）**
 - `sherling_gh_token` — 全站 GitHub token
-- `sherling_write_draft` — 写文章草稿
+- `sherling_write_draft` — 写文章草稿（v4 起文章页已删除，废弃）
 - `sherling-plan-embedded-linux-7d` — 计划页勾选/笔记等本地状态（另有 `-ts` 时间、笔记 key）
 - `sherling-plan-notes-embedded-linux-7d` — 计划页笔记
 - `sherling_trip_labels_v1` — 旅行照片元数据本地缓存（`tripId:index` → `{date,label}` 或旧标签字符串）
@@ -154,7 +151,7 @@
   - 站内链接 hover/focus/touch 预取（最多 12 个、跳过媒体/JSON/XML、`save-data` 不预取）。
   - Service Worker `public/sw.js`（缓存 `sherling-site-v2`；导航网络优先、`/_astro/` 缓存优先、城市 JSON 缓存并后台刷新）+ 注册。**注意 SW/浏览器缓存会让线上更改需要刷新（或第二次访问）才生效。**
 - Cloudflare 图片站已实现（v3.2）：独立 Pages 项目 `sherling-images`（`https://sherling-images.pages.dev`，工程 `cloudflare-images/`）把 23 张旅行原图存到私有 R2 桶 `sherling-website`，通过 Pages Function `/img/<文件名>` 输出；主站 `trips.astro` 的沉浸式预览优先用该站原图，`?download=1` 下载，`PUBLIC_ORIGINAL_BASE` 可覆盖基址，加载失败回退本地 WebP。上传：`cd cloudflare-images && npm run upload`；部署：`npm run deploy`。主站线上「上传图片」上传新照片时也会自动把原图保存到 R2（`POST /upload`，复用 GitHub token 鉴权），并把映射登记进 `trip-originals.json`；本地/局域网测试上传仍只写本地缓存。WebP 缩略图与 `trips.json` 仍在 GitHub Pages。主站 HTML 仍托管 GitHub Pages（文章方案：主站不变、Cloudflare 专存高清图片）；若以后要让文字/HTML 也走 Cloudflare CDN，再按 Cloudflare Pages 完整迁移评估。
-- 访问统计（v3.20）：主站走 Cloudflare Pages 图片站 Functions + D1（库 `sherling-analytics`，绑定 `ANALYTICS`）。`POST https://sherling-images.pages.dev/api/hit`（CORS 仅主站/本地来源）按自然日（Asia/Shanghai）记录 PV，并用 `day|IP|UA|HIT_SALT` 的 SHA-256 前 16 字节作为每日访客标识算 UV，不保存原始 IP/UA；`/stats`、`/settings`、`/write` 服务端也不计入；`SiteAnalytics.astro` 在 `Editorial.astro` 的 `<head>` 上报，浏览器 `localStorage` 已设置 `sherling_gh_token` 时不上报（站主排除）；v3.21.bug-fixed.1 起只在线上主站 `sherling1024.github.io` 且 `navigator.webdriver` 为假时上报，`/api/hit` 也只接受生产主站 Origin（本地/局域网/Tailscale 预览与自动化测试不计入）。v3.22 起新增匿名访客画像：`SiteAnalytics.astro` 在 `localStorage.sherling_vid` 生成 24 位十六进制随机 ID 并随 `/api/hit` 上报；`/api/hit` 用 `request.cf` 记录国家/省/市、用 UA 归类浏览器/系统/设备，写入 `visitor_profiles` 与 `visitor_hits`（不存原始 IP/UA），`GET /api/visitors`（站长 GitHub Token）供 `/stats/` 的「最近访客」展示，匿名画像一直保留；清除浏览器数据/换设备会变成新访客，旧访客无法补全。`GET /api/stats?days=7` 需 GitHub Token（校验主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面 PV；后台页 `/stats/` 不设公开入口（仅直链访问，加 `noindex,nofollow`；无 Token 自动跳设置页）。Cloudflare Pages 独立部署：`cd cloudflare-images && npm run deploy`，修改 Functions 后需重新部署；D1 schema 在 `cloudflare-images/schema.sql`，密钥 `HIT_SALT` 用 `wrangler pages secret put HIT_SALT --project-name sherling-images`。
+- 访问统计（v3.20）：主站走 Cloudflare Pages 图片站 Functions + D1（库 `sherling-analytics`，绑定 `ANALYTICS`）。`POST https://sherling-images.pages.dev/api/hit`（CORS 仅主站/本地来源）按自然日（Asia/Shanghai）记录 PV，并用 `day|IP|UA|HIT_SALT` 的 SHA-256 前 16 字节作为每日访客标识算 UV，不保存原始 IP/UA；`/stats`、`/settings` 服务端也不计入；`SiteAnalytics.astro` 在 `Editorial.astro` 的 `<head>` 上报，浏览器 `localStorage` 已设置 `sherling_gh_token` 时不上报（站主排除）；v3.21.bug-fixed.1 起只在线上主站 `sherling1024.github.io` 且 `navigator.webdriver` 为假时上报，`/api/hit` 也只接受生产主站 Origin（本地/局域网/Tailscale 预览与自动化测试不计入）。v3.22 起新增匿名访客画像：`SiteAnalytics.astro` 在 `localStorage.sherling_vid` 生成 24 位十六进制随机 ID 并随 `/api/hit` 上报；`/api/hit` 用 `request.cf` 记录国家/省/市、用 UA 归类浏览器/系统/设备，写入 `visitor_profiles` 与 `visitor_hits`（不存原始 IP/UA），`GET /api/visitors`（站长 GitHub Token）供 `/stats/` 的「最近访客」展示，匿名画像一直保留；清除浏览器数据/换设备会变成新访客，旧访客无法补全。`GET /api/stats?days=7` 需 GitHub Token（校验主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面 PV；后台页 `/stats/` 不设公开入口（仅直链访问，加 `noindex,nofollow`；无 Token 自动跳设置页）。Cloudflare Pages 独立部署：`cd cloudflare-images && npm run deploy`，修改 Functions 后需重新部署；D1 schema 在 `cloudflare-images/schema.sql`，密钥 `HIT_SALT` 用 `wrangler pages secret put HIT_SALT --project-name sherling-images`。
 - 未实现的可选方案（用户尚未选）：分页（时间线/文章「加载更多」）、静态壳+JSON 渐进渲染、Cloudflare CDN 代理/自定义域名、Netlify。做前先测 TTFB（`curl -w` 看 DNS/连接/TLS/首字节，文本页仅 4–20KB gzip，5–6 秒多半是连接/首包而非体积）。
 
 ## 9. 发布/同步流程（务必照做）
@@ -163,7 +160,7 @@
 ```bash
 cd D:\\Users\\22856\\Documents\\deepseek-harness\\default-workspace\\sherling-site
 npm run dev -- --host 0.0.0.0 --port 4321   # 本机 http://localhost:4321；手机 http://<局域网IP>:4321
-npm run build      # 当前 42 页；可在 .tmp 下用 Edge headless 截图验证
+npm run build      # 当前 28 页；可在 .tmp 下用 Edge headless 截图验证
 ```
 - 本地测试默认必须监听 `0.0.0.0`（不要只绑 `127.0.0.1`），并确认防火墙放行 4321，手机真机才能通过局域网 IP 访问；Windows 已有入站规则 `DSH Astro Preview 4321`。经验见 `docs/web-creation-experience.md` 第 6 条。
 - 验证脚本常放在 `.tmp/*.mjs`（Edge headless + CDP，截图进 `sherling-site/.shots/`）；截图/大输出不要反复全量读入上下文（省 token）。
@@ -199,7 +196,7 @@ npm run build      # 当前 42 页；可在 .tmp 下用 Edge headless 截图验�
 - `settings.astro` 底部提示独立于卡片，删除「说明」卡片后要保留 `.set-note` 小号灰色样式。
 - `AuxFigure` reset 时曾把「为什么」设成默认提示文本，已改回空。
 - Service Worker 缓存名 `sherling-site-v2`（v3.8 起；导航网络优先）；大改版后可提升该版本号；HTML 为网络优先，第一次访问可能看到旧版，刷新一次即可。
-- 写文章/随想/笔记的输入保存：无 token 时只本地（localStorage）；有 token 才提交 GitHub；不要声称“无 token 也能同步”。
+- 随想/笔记/计划页的输入保存：无 token 时只本地（localStorage）；有 token 才提交 GitHub；不要声称“无 token 也能同步”。
 - 站内 token 别贴到聊天或写进仓库；`settings/` 里 `masked` 只显示尾 6 位。
 
 ## 11. 近期状态与待办
@@ -207,7 +204,8 @@ npm run build      # 当前 42 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.30（本次发布）：新增计划 07「星闪学习」每日重复学习系统（公开阅读；今天复习 + 学习地图；记得/模糊/忘了按天记录，间隔 1/3/7/14/30/60 天；新主题与模糊/忘记次日再复习；空框架数据 `src/data/nearlink-study.json`）；新增 Cloudflare 代理 `cloudflare-images/functions/api/study.js` 并在 GitHub 网络失败时回退；计划总览共 7 项；`npm run build` 43 页通过，Edge headless 空态/复习/增改删/移动端/计划列表测试通过。
+- v4（本次发布）：网站大幅精简——删除全部文章与文章页、写文章入口、清单页；顶部导航统一为 首页/计划/旅行/关于；隐藏 RSS 入口（保留空 `/rss.xml`）；2026-12-17 两篇网站计划文章迁移为计划 04 的 13 条存档记录，v4 需求整理后直接存档到计划 04；首页移除「最近写的」；`package.json` 4.0.0、`version.json` "4"、构建 28 页通过。
+- v3.30（已发布）：新增计划 07「星闪学习」每日重复学习系统（公开阅读；今天复习 + 学习地图；记得/模糊/忘了按天记录，间隔 1/3/7/14/30/60 天；新主题与模糊/忘记次日再复习；空框架数据 `src/data/nearlink-study.json`）；新增 Cloudflare 代理 `cloudflare-images/functions/api/study.js` 并在 GitHub 网络失败时回退；计划总览共 7 项；`npm run build` 43 页通过，Edge headless 空态/复习/增改删/移动端/计划列表测试通过。
 - v3.29.bug-fixed.1（已发布）：修复组会周报 PPTX 下载失败——浏览器直连 `raw.githubusercontent.com` 时附件响应无 `Access-Control-Allow-Origin`，被 CORS 拦截；`attachmentBytes` 改为先走 GitHub Contents API raw（带 token），失败回退 jsDelivr，不再用 raw.githubusercontent.com；下载失败显示具体原因。上传/下载/回退回归测试与 42 页构建通过。
 - v3.29.bug-fixed（已发布）：计划 06「今天所做的工作」的 GitHub 请求增加 Cloudflare 代理回退——`src/pages/plan/today.astro` 的 `ghFetch` 先直连 `api.github.com`（8 秒超时），网络失败或超时后改走 `https://sherling-images.pages.dev/api/today`；新增 `cloudflare-images/functions/api/today.js`，校验来源与 token 的 push 权限，仅代理 `src/data/today.json` 的 GET/PUT；两条路均失败时提示「网络请求失败，请检查网络后重试」。
 - v3.29（已发布）：计划 05「临时加班」新增图片上传入口（日志挂图 + 页面独立图片区），图片支持可选标签与 12 栏网格自由排版（拖拽/← → 重排、一次保存）；图片以存档代替删除，删除日志时其图片自动转入页面图片存档，可查看来源并恢复；新增计划 06「今天所做的工作」空页面骨架（文本+多图/标签、写一条、编辑/删除），数据 `src/data/today.json` 当前为空，计划总览共 6 项。

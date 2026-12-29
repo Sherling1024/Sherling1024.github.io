@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v4 — 2026-12-29 · 网站大幅精简
+
+- 文章/写文章/清单页全部移除：删除 `src/content/posts/` 全部文章（含 Cloudflare Pages 迁移计划）、`src/pages/writings/`、`src/pages/write.astro`、`src/pages/list/index.astro`；顶部导航统一为 首页/计划/旅行/关于，页脚移除清单/RSS 入口（`/rss.xml` 路由保留为空 feed）。
+- 2026-12-17 两篇网站计划文章（《网站优化》《网站优化（中期计划）》）迁移为计划 04 的 13 条存档记录（文章原则 + 各时间条目），原文删除；v4 精简需求整理为 1 条存档直接写入计划 04。
+- 首页移除「最近写的」栏，仅保留计划栏；`src/pages/plan/embedded-linux-7days.astro` 独立头部/页脚同步精简。
+- `src/data/site-updates.json` 共 33 条记录且全部为存档；`package.json` 4.0.0、`src/data/version.json` "4"；`npm run build` 28 页通过。
+
 ### v3.30 — 2026-12-29 · 计划 07「星闪学习」每日重复系统
 
 - 计划总览新增第 07 项「星闪学习」，路由 `/plan/nearlink-study/`；页面公开阅读，内容先建空框架（`src/data/nearlink-study.json` 当前 `items: []`）。

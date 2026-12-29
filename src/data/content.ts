@@ -99,9 +99,9 @@ export const site = {
 
 export const nav = [
   { href: "/", label: "首页" },
+  { href: "/plan/", label: "计划" },
+  { href: "/trips/", label: "旅行" },
   { href: "/about/", label: "关于" },
-  { href: "/writings/", label: "文章" },
-  { href: "/write/", label: "写" },
 ];
 
 export type NowItem = { label: string; text: string };

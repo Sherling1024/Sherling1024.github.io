@@ -1,5 +1,5 @@
 ---
-import { site, posts, now, type Post } from "../data/content";
+import { site, now } from "../data/content";
 import ContactLinks from "../components/ContactLinks.astro";
 import TokenGate from "../components/TokenGate.astro";
 import SiteAnalytics from "../components/SiteAnalytics.astro";
@@ -7,15 +7,13 @@ import { ClientRouter } from "astro:transitions";
 import signaturesData from "../data/signatures.json";
 
 interface Props {
-  kind: "home" | "about" | "list" | "post" | "custom";
-  post?: Post;
+  kind: "home" | "about" | "custom";
   base?: string;
   heading?: string;
   noindex?: boolean;
 }
 
-const { kind, post, base = "", heading, wide = false, compact = false, flush = false, bodyClass = "", proseClass = "", noindex = false } = Astro.props;
-const sorted = [...posts].sort((a, b) => (a.date < b.date ? 1 : -1));
+const { kind, base = "", heading, wide = false, compact = false, flush = false, bodyClass = "", proseClass = "", noindex = false } = Astro.props;
 const signatures = (Array.isArray(signaturesData.items) ? signaturesData.items : [])
   .filter((it) => it && typeof it.text === "string" && it.text.trim() && it.at)
   .map((it) => ({ text: it.text.trim(), at: String(it.at) }))
@@ -33,9 +31,7 @@ const navItems = [
   { href: `${base}/`, label: "首页" },
   { href: `${base}/plan/`, label: "计划" },
   { href: `${base}/trips/`, label: "旅行" },
-  { href: `${base}/writings/`, label: "文章" },
   { href: `${base}/about/`, label: "关于" },
-  { href: `${base}/write/`, label: "写" },
 ];
 const curPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const isNavOn = (href) => {
@@ -43,20 +39,11 @@ const isNavOn = (href) => {
   if (h === "/") return curPath === "/";
   return curPath === h || curPath.startsWith(h + "/");
 };
-const description = post
-  ? (post.excerpt || post.body.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).trim().slice(0, 110)
-  : site.intro;
+const description = site.intro;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL("/og-cover.jpg", Astro.site).href;
-const ogType = kind === "post" ? "article" : "website";
-const pageTitle =
-  kind === "post" && post
-    ? `${post.title} · ${site.name}`
-    : kind === "about"
-      ? `关于 · ${site.name}`
-      : kind === "list"
-        ? `文章 · ${site.name}`
-        : site.name;
+const ogType = "website";
+const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
 ---
 
 <!doctype html>
@@ -80,7 +67,6 @@ const pageTitle =
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <link rel="alternate" type="application/rss+xml" title={site.name} href={new URL("/rss.xml", Astro.site).href} />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fbf9f4'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' font-family='Georgia,serif' fill='%231a1a1a'%3ES%3C/text%3E%3C/svg%3E" />
     <TokenGate />
     <SiteAnalytics />
@@ -98,11 +84,11 @@ const pageTitle =
       <header class="site-head">
         <a class="brand" href={`${base}/`}>{site.name}</a>
         <nav>
-          {navItems.map((n) => <a href={n.href} class={isNavOn(n.href) ? "on" : undefined} data-needs-token={n.href.includes("/write/") ? "1" : undefined}>{n.label}</a>)}
+          {navItems.map((n) => <a href={n.href} class={isNavOn(n.href) ? "on" : undefined}>{n.label}</a>)}
         </nav>
       </header>
 
-      <main class={kind === "home" ? "main-home" : kind === "post" ? "main-post" : undefined}>
+      <main class={kind === "home" ? "main-home" : undefined}>
         {kind === "home" && (
           <div class="home-grid">
             <section class="hero">
@@ -160,38 +146,8 @@ const pageTitle =
                 </div>
               </a>
             </section>
-
-            <section class="list">
-              <div class="list-head">
-                <a class="head-all" href={`${base}/writings/`} aria-label="查看全部文章"><h2>最近写的</h2></a>
-              </div>
-              {sorted.slice(0, 2).map((p) => (
-                <a class="row" href={`${base}/writings/${p.slug}/`}>
-                  <time>{p.date}</time>
-                  <div>
-                    <h3>{p.title}</h3>
-                    <p>{p.excerpt}</p>
-                  </div>
-                </a>
-              ))}
-            </section>
             </div>
           </div>
-        )}
-
-        {kind === "list" && (
-          <section class="list">
-            <h1 class="page-h">文章</h1>
-            {sorted.map((p) => (
-              <a class="row" href={`${base}/writings/${p.slug}/`}>
-                <time>{p.date}</time>
-                <div>
-                  <h3>{p.title}</h3>
-                  <p>{p.excerpt}</p>
-                </div>
-              </a>
-            ))}
-          </section>
         )}
 
         {kind === "about" && (
@@ -217,17 +173,6 @@ const pageTitle =
           </section>
         )}
 
-        {kind === "post" && post && (
-          <aside class="post-toc" id="post-toc" aria-label="文章目录" hidden></aside>
-        )}
-        {kind === "post" && post && (
-          <article class="prose">
-            <a class="back" href={`${base}/writings/`}>← 返回文章</a>
-            <h1>{post.title}</h1>
-            <p class="meta">{post.date} · {post.tags.join(" / ")}</p>
-            <div class="body" set:html={post.body} />
-          </article>
-        )}
       </main>
 
       <footer class="site-foot">
@@ -236,7 +181,7 @@ const pageTitle =
           
         </span>
         <span class="themes">
-          <a href="/thoughts/">随想</a> · <a href="/list/">清单</a> · <a href="/projects/">项目</a> · <a href="/todo/">待办</a> · <a href="/rss.xml">RSS</a> · <a href="/settings/">设置</a>
+          <a href="/thoughts/">随想</a> · <a href="/projects/">项目</a> · <a href="/todo/">待办</a> · <a href="/settings/">设置</a>
         </span>
       </footer>
     </div>
@@ -532,46 +477,6 @@ const pageTitle =
     document.addEventListener("mousedown", (ev) => { if (editing && !textEl.contains(ev.target)) commit(); }, true);
   })();
   </script>
-  <script is:inline data-astro-rerun>
-  (() => {
-    const aside = document.getElementById("post-toc");
-    if (!aside) return;
-    const root = document.querySelector(".prose .body");
-    if (!root) return;
-    const heads = [...root.querySelectorAll("h2, h3")];
-    if (heads.length < 2) return;
-    const slug = (t, i) => (t.trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-").replace(/^-|-$/g, "") || "sec") + "-" + (i + 1);
-    const nav = document.createElement("nav");
-    nav.innerHTML = "<p>目录</p>";
-    const map = new Map();
-    heads.forEach((h, i) => {
-      if (!h.id) h.id = slug(h.textContent, i);
-      const a = document.createElement("a");
-      a.href = "#" + h.id;
-      a.textContent = h.textContent;
-      if (h.tagName === "H3") a.classList.add("lv3");
-      a.addEventListener("click", (e) => {
-        e.preventDefault();
-        h.scrollIntoView({ behavior: "smooth", block: "start" });
-        history.replaceState(null, "", "#" + h.id);
-      });
-      nav.appendChild(a);
-      map.set(h.id, a);
-    });
-    aside.appendChild(nav);
-    aside.hidden = false;
-    const spy = new IntersectionObserver((es) => {
-      es.forEach((e) => {
-        if (e.isIntersecting) {
-          map.forEach((a) => a.classList.remove("on"));
-          const a = map.get(e.target.id);
-          if (a) a.classList.add("on");
-        }
-      });
-    }, { rootMargin: "-15% 0px -75% 0px" });
-    heads.forEach((h) => spy.observe(h));
-  })();
-</script>
 
   <script is:inline data-astro-rerun>
     (() => {
