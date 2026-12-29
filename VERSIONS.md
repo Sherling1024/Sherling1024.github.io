@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v3.29.bug-fixed.1 — 2026-12-29 · 修复组会周报 PPTX 下载失败（raw 无 CORS）
+
+- `raw.githubusercontent.com` 的附件响应没有 `Access-Control-Allow-Origin`，浏览器 `fetch` 被 CORS 拦截，导致 PPTX 下载在前端直接失败。
+- `src/pages/plan/nearlink-weekly.astro` 的 `attachmentBytes` 改为：先请求 GitHub Contents API raw（`Accept: application/vnd.github.raw+json`，带当前 GitHub token），失败自动回退 jsDelivr `gh/<repo>@nearlink-files/files/<hash>.bin`；不再使用 raw.githubusercontent.com。
+- 下载失败状态显示具体原因（如 `HTTP 403`、`超时`），便于定位网络或权限问题。
+- 验证：`node .tmp/test-nearlink-upload.mjs` 通过（真实 token 路径上传加密/下载解密、Contents API 下载、API 失败时 jsDelivr 回退）；`npm run build` 42 pages 通过；`curl` 实测 GitHub Contents API 与 jsDelivr 均带 CORS 头（raw 无）。
+
 ### v3.29.bug-fixed — 2026-12-28 · 计划 06 保存兼容 GitHub API 不可达
 
 - 修复计划 06「今天所做的工作」在部分网络下直接请求 `api.github.com` 失败并只显示 `Failed to fetch` 的问题：浏览器先直连 GitHub Contents API（8 秒超时），网络失败/超时后自动改走 Cloudflare 图片站代理 `https://sherling-images.pages.dev/api/today`。

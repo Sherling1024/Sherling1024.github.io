@@ -205,7 +205,8 @@ npm run build      # 当前 42 页；可在 .tmp 下用 Edge headless 截图验�
 - 已完成并上线：v2.24.bug-fixed.2（全站按钮纯文字/图标、冗余说明删除、设置页说明改灰小字、地图字体中西混排、安阳/鹤壁&珠海/澳门标签修复、随想增删改、旅行地图一屏/比例尺/城市相册标签可编辑、A+E 性能优化）。更早版本见 `VERSIONS.md`。
 - v2.34（本地历史）：处理 7 张旅行照片中的人物：0917 佛山裁上（仅原图，WebP 原本无人物）、1013 佛山/1207 深圳裁下、1019 广州裁左；0422 中山/0502 深圳（含玻璃反射人脸）/0629 沈阳只模糊人脸；同步重建 6 张 WebP 并更新 `trip-originals.json` 大小，未使用 AI 擦除。
 - v2.35（本次发布）：只保留人脸模糊（0422/0502/0629）与佛山竖屏 0917 的裁切；恢复 1013/1019/1207 原图与 WebP；移除组会周报/设置页的本地测试 token 逻辑。
-- v3.29.bug-fixed（本次发布）：计划 06「今天所做的工作」的 GitHub 请求增加 Cloudflare 代理回退——`src/pages/plan/today.astro` 的 `ghFetch` 先直连 `api.github.com`（8 秒超时），网络失败或超时后改走 `https://sherling-images.pages.dev/api/today`；新增 `cloudflare-images/functions/api/today.js`，校验来源与 token 的 push 权限，仅代理 `src/data/today.json` 的 GET/PUT；两条路均失败时提示「网络请求失败，请检查网络后重试」。
+- v3.29.bug-fixed.1（本次发布）：修复组会周报 PPTX 下载失败——浏览器直连 `raw.githubusercontent.com` 时附件响应无 `Access-Control-Allow-Origin`，被 CORS 拦截；`attachmentBytes` 改为先走 GitHub Contents API raw（带 token），失败回退 jsDelivr，不再用 raw.githubusercontent.com；下载失败显示具体原因。上传/下载/回退回归测试与 42 页构建通过。
+- v3.29.bug-fixed（已发布）：计划 06「今天所做的工作」的 GitHub 请求增加 Cloudflare 代理回退——`src/pages/plan/today.astro` 的 `ghFetch` 先直连 `api.github.com`（8 秒超时），网络失败或超时后改走 `https://sherling-images.pages.dev/api/today`；新增 `cloudflare-images/functions/api/today.js`，校验来源与 token 的 push 权限，仅代理 `src/data/today.json` 的 GET/PUT；两条路均失败时提示「网络请求失败，请检查网络后重试」。
 - v3.29（已发布）：计划 05「临时加班」新增图片上传入口（日志挂图 + 页面独立图片区），图片支持可选标签与 12 栏网格自由排版（拖拽/← → 重排、一次保存）；图片以存档代替删除，删除日志时其图片自动转入页面图片存档，可查看来源并恢复；新增计划 06「今天所做的工作」空页面骨架（文本+多图/标签、写一条、编辑/删除），数据 `src/data/today.json` 当前为空，计划总览共 6 项。
 - v3.28（已发布）：桌面端非广东城市红点转头像的触发阈值在 v3.27 的 2.75 基础上再提高 25% 至 3.4375（`2.2 × 1.25 × 1.25`）；广东六市保持 2.75，移动端保持 2.2；阈值逻辑统一为 `avatarKFor(city)`。
 - v3.27（已发布）：桌面端地图红点切换为具体城市头像的缩放触发阈值由 2.2 提高 25% 至 2.75（移动端仍为 2.2）；`clearHover()` 同步按桌面阈值隐藏低倍率悬停头像；城市名标签仍在 2.2 显示；桌面/移动阈值测试与地图回归通过。

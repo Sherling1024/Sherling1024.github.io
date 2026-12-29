@@ -404,8 +404,9 @@ window.SherlingNearlink = {
     const GIT_API = "https://api.github.com/repos/" + REPO + "/git";
     const FILE_BRANCH = "nearlink-files";
     const FILE_PREFIX = "files/";
-    const RAW_PREFIX =
-      "https://raw.githubusercontent.com/" + REPO + "/" + FILE_BRANCH + "/";
+    const CONTENTS_API = "https://api.github.com/repos/" + REPO + "/contents/";
+    const CDN_PREFIX =
+      "https://cdn.jsdelivr.net/gh/" + REPO + "@" + FILE_BRANCH + "/";
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
     const keyCache = new Map();
@@ -1067,9 +1068,45 @@ window.SherlingNearlink = {
     }
 
     async function attachmentBytes(attachment) {
-      const res = await fetch(RAW_PREFIX + attachment.path, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return new Uint8Array(await res.arrayBuffer());
+      const path = String((attachment && attachment.path) || "");
+      if (!/^files\/[0-9a-f]{32}\.bin$/.test(path)) {
+        throw new Error("附件路径无效");
+      }
+      const sources = [
+        {
+          url: CONTENTS_API + path + "?ref=" + FILE_BRANCH,
+          headers: {
+            Accept: "application/vnd.github.raw+json",
+            ...(state.token ? { Authorization: "Bearer " + state.token } : {}),
+          },
+        },
+        { url: CDN_PREFIX + path, headers: {} },
+      ];
+      let lastError = null;
+      for (const source of sources) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 20000);
+        try {
+          const res = await fetch(source.url, {
+            headers: source.headers,
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const bytes = new Uint8Array(await res.arrayBuffer());
+          if (!bytes.length) throw new Error("文件为空");
+          return bytes;
+        } catch (err) {
+          lastError = err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      const reason =
+        lastError && lastError.name === "AbortError"
+          ? "超时"
+          : (lastError && lastError.message) || "网络错误";
+      throw new Error("附件读取失败：" + reason);
     }
 
     function flashStatus(text) {
@@ -1099,8 +1136,8 @@ window.SherlingNearlink = {
         setTimeout(() => URL.revokeObjectURL(url), 60000);
         flashStatus("已下载");
       } catch (err) {
-        console.error(err);
-        setStatus("下载失败 · 稍后重试");
+        console.error("[nearlink-download]", err);
+        setStatus("下载失败 · " + ((err && err.message) || "稍后重试"));
       }
     }
 
