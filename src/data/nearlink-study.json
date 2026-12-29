@@ -10,10 +10,15 @@
         "hisilicon-nearlink"
       ],
       "stage": 0,
-      "lastReview": "",
-      "nextReview": "2026-12-29",
+      "lastReview": "2026-12-29",
+      "nextReview": "2026-12-30",
       "createdAt": "2026-12-29T04:00:00.000Z",
-      "reviews": [],
+      "reviews": [
+        {
+          "date": "2026-12-29",
+          "outcome": "forgot"
+        }
+      ],
       "keyPoints": [
         "SLB（星闪基础接入）：面向大带宽、低时延场景，典型如无线投屏、高清视频、工业高速数据。",
         "SLE（星闪低功耗接入）：面向低功耗、低时延、多节点场景，典型如穿戴、传感器、智能家居、音频。",
