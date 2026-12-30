@@ -11,3 +11,6 @@ previews/
 
 # 站点自动化运行状态（不随站推送）
 .site-ops/
+
+# Wrangler 本地状态
+.wrangler/

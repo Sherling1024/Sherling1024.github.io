@@ -64,3 +64,19 @@ CREATE TABLE IF NOT EXISTS recent_visits (
   PRIMARY KEY (identity, path)
 );
 CREATE INDEX IF NOT EXISTS idx_recent_visits_identity_ts ON recent_visits(identity, ts DESC);
+
+-- 计划 03 / 05 组内访问（v4.4）：独立访问码只存哈希；状态只存 D1，二进制存私有 R2。
+CREATE TABLE IF NOT EXISTS group_tokens (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  role TEXT NOT NULL DEFAULT 'read' CHECK(role IN ('read', 'write')),
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS group_docs (
+  name TEXT PRIMARY KEY,
+  content TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);

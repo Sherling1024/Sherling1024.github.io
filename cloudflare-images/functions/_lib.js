@@ -43,3 +43,44 @@ export async function canPush(token) {
 export function shanghaiDay(ts = Date.now()) {
   return new Date(ts + 8 * 3600 * 1000).toISOString().slice(0, 10);
 }
+
+const encoder = new TextEncoder();
+
+export function bearerToken(request) {
+  const auth = request.headers.get("Authorization") || "";
+  return auth.replace(/^Bearer\s+/i, "").trim();
+}
+
+export async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Returns { role, name, kind } for a group access code or a site-owner GitHub token.
+export async function actorFor(request, env) {
+  const token = bearerToken(request);
+  if (!token) return null;
+  if (token.startsWith("sg_")) {
+    if (!env.ANALYTICS) return null;
+    try {
+      const hash = await sha256Hex(token);
+      const row = await env.ANALYTICS
+        .prepare("SELECT id, name, role FROM group_tokens WHERE token_hash = ? AND active = 1")
+        .bind(hash)
+        .first();
+      if (!row) return null;
+      return { role: row.role === "write" ? "write" : "read", name: row.name || "组内成员", kind: "group" };
+    } catch {
+      return null;
+    }
+  }
+  if (await canPush(token)) return { role: "owner", name: "站主", kind: "github" };
+  return null;
+}
+
+export function binaryResponse(body, status, headers, request) {
+  const out = new Headers(headers || {});
+  const cors = corsHeaders(request, "GET, POST, PUT, OPTIONS");
+  for (const [key, value] of Object.entries(cors)) out.set(key, value);
+  return new Response(body, { status, headers: out });
+}

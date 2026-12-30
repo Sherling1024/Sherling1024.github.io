@@ -1,13 +1,13 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-30。站点当前版本：**v4.3.bug-fixed**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-30。站点当前版本：**v4.4**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
 
-- 个人站（Sherling），Astro 静态站，使用主题 A（纸感 Editorial，`src/themes/Editorial.astro`）。**没有独立后端**：站点为 Astro 静态站，交互内容写入 GitHub JSON；访问统计、最近访客、学习作答与最近浏览走 Cloudflare Pages Functions + D1（见 §4）。
-- 站内可改「现在」、写随想、改项目/旅行/计划/家教、给旅行照片起标签等：全部通过浏览器里的 GitHub token 调 GitHub Contents API 写仓库 JSON，GitHub Actions 自动构建部署（约 1–2 分钟）。
+- 个人站（Sherling），Astro 静态站，使用主题 A（纸感 Editorial，`src/themes/Editorial.astro`）。主站为 Astro 静态站，常规交互内容写入 GitHub JSON；访问统计、最近访客、学习作答、最近浏览与计划 03/05 的组内数据走 Cloudflare Pages Functions + D1/R2（见 §4、§6）。
+- 站内可改「现在」、写随想、改项目/旅行/计划/家教、给旅行照片起标签等：站主通过浏览器里的 GitHub token 调 GitHub Contents API 写仓库 JSON（计划 03/05 组友改用组内访问码读写受保护存储），GitHub Actions 自动构建部署（约 1–2 分钟）。
 - 设计基调：纸色 `#faf8f2` 左右、深墨文字、红棕强调色 `#a13a27`；中文字体为衬线风格（Iowan/Georgia/宋体栈）；地图标签用无衬线中文回退（见 §4）。
 - 内部设计语言（不对外展示）：「线栏」= FWM 组会式的横线/竖线栏目设计，替代框式容器、胶囊标签与圆角输入框；「一刻」= 首页「现在」状态区（在学/在读/在看/在）；「横」「纵」分别表示该处用横线/纵线；「三色渐变」= 普通未选中、悬停但未选中、选中三种颜色状态（纵线都要加，承担交互的横线可以加，纯分割横线不用）。层级线：同一层级内容用纵线分割（第一层粗纵线、第二层普通纵线），不同层级用横线分割。
 - 站点语言：中文；英文仅用于代码/标识符/命令。
@@ -20,10 +20,10 @@
 | `/plan/` | `src/pages/plan/index.astro` | 计划总览（「计划」+七项列表：Linux、佛山家教、组会、网站优化与更新、临时加班、今天所做的工作、星闪学习；每项左侧纵线三色渐变，直接点击文字进入，无「进入 →」；纵线统一长度由 `src/lib/plan-rail.js` 按当前最长计划自适应（反水桶：更高新计划抬高标准，更矮保持原样）；组会进入 `/plan/nearlink-weekly/`） |
 | `/plan/site-updates/` | `src/pages/plan/site-updates.astro` | 网站优化与更新：独立于随想的记录页；列表 + 就地增/改/删/存档（`archivedAt`，待办/存档视图可切换并恢复），发布时间自动写入且精确到分；数据只通过 GitHub token 读写线上 `src/data/site-updates.json`，不在本地保存数据；表单在标题工具栏正下方 |
 | `/todo/` | `src/pages/todo.astro` | 待办：独立待办列表页（沿用网站优化记录页的增/改/删/存档/恢复与 GitHub token 写回）；页脚「笔记」入口已替换为「待办」；数据存 `src/data/todos.json`；当前含 13 条视频推送待办（2026-11-10～12-28） |
-| `/plan/temp-overtime/` | `src/pages/plan/temp-overtime.astro` | 计划 05「临时加班」：日志式二级页；条目按时间倒序，格式 `[YYYY-MM-DD HH:MM]正文`；点击正文就地编辑，标题右侧 + 写新日志（自动记录当前时间）、垃圾桶删除；日志可挂多图（jpg/png/webp，≤50MB，上传图片站 R2，前缀 `ot-`），每图可选标签与宽度（1/4、1/3、1/2、2/3、整宽 = 12 栏 span 3/4/6/8/12）；页面含独立图片区（`+ 图片` 上传多张），12 栏网格自由排版，`调整排版` 支持拖拽/← → 重排一次保存；图片不删除，可存档并在「图片存档」区查看来源/恢复，删除日志时其图片自动转入存档；数据通过 GitHub token 读写 `src/data/temp-overtime.json` |
+| `/plan/temp-overtime/` | `src/pages/plan/temp-overtime.astro` | 计划 05「临时加班」：组内访问码门禁；日志式二级页，条目倒序 `[YYYY-MM-DD HH:MM]正文`，可就地编辑/删除/挂多图（jpg/png/webp，≤50MB）、独立图片区（12 栏自由排版、拖拽/← → 重排、存档/恢复）；数据经 `/api/group/plan05` 读写 D1，图片经 `/api/group/plan05/image` 读私有 R2（`group/plan05/images/`），说明文件经 `/api/group/plan05/file` 下载（`group/plan05/files/`）；组内访问码可读写，不写 GitHub |
 | `/plan/today/` | `src/pages/plan/today.astro` | 计划 06「今天所做的工作」骨架：空态、写一条（文本可空时用图片）、可选多图与标签（图片站 R2，前缀 `td-`）、点击条目就地编辑、垃圾桶删除；数据 `src/data/today.json`（当前空）；尚无独立图片区/自由排版/存档 |
 | `/plan/nearlink-study/` | `src/pages/plan/nearlink-study.astro` | 计划 07「星闪学习」：公开阅读的每日重复学习系统，采用「资料库 + 主题卡片」；「今天复习」列出到期主题（记得/模糊/忘了，按天记入 `reviews`）、「学习地图」按路径分组并可点击编辑、「学习资料」只读展示 6 篇资料（`src/data/nearlink-materials.json`）；3 个起始主题（`src/data/nearlink-study.json`）可选 `sources` 关联资料并在卡片上显示链接；间隔 1/3/7/14/30/60 天，模糊/忘记次日再复习；GitHub token 读写主题 JSON，网络失败回退 `https://sherling-images.pages.dev/api/study`；每个主题可展开作答、提交 AI 批改与查看历史（作答存 D1 `study_attempts`，`/api/study-attempts` 与 `/api/study-grade` 均需站长 token），页面顶部显示已复习 X/Y、累计作答次数、平均分与待复习数；主题含 `keyPoints` 参考要点 |
-| `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：本周记录、过往记录、每周一页 PPT 加密上传/下载；内容用 GitHub token 加密同步；页内独立「星闪随记」：标题下始终留空一条输入行，失焦/Ctrl+Enter 自动保存为随记并清空，无写按钮/发布取消/计数（加密存周报状态 `notes`，可看/可编辑/删，与 `/thoughts/` 独立，删除用墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`） |
+| `/plan/nearlink-weekly/` | `src/pages/plan/nearlink-weekly.astro` | 每周三 FWM 老师组会周报：组内访问码门禁；本周记录、过往记录、每周 PPT 上传/下载；数据经 `/api/group/plan03` 读写 D1（version 乐观锁），PPT 用独立密钥 AES-GCM 加密后经 `/api/group/plan03/file` 存私有 R2（`group/plan03/files/`）；页内「星闪随记」：标题下常驻空输入行，失焦/Ctrl+Enter 自动保存并清空，可看/改/删（墓碑合并）；每周三 23:59 后本周周报与随记自动归入「过往记录」（`archivedAt`/`week`，旧随记按周一至周日归属补 `week`）；组内访问码与站主 GitHub token 均可读写 |
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
 | `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12、12-19、12-26 三课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互；12-26 新增 5 题作业讲评、动点演示与辅助线分步图） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
@@ -43,9 +43,9 @@
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 38 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条）。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 39 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条）。
 - `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
-- `src/data/temp-overtime.json` — 计划 05「临时加班」日志与图片（`items` 数组：`id`、`ts` 完整 ISO 时间、`text` 正文、`images` 数组；顶层 `images` 为页面独立图片；图片项 `{id,name,tags,span,archivedAt}`，`name` 为图片站 `img/<name>`；页面按时间倒序显示，可在线上通过 GitHub token 增改删、上传图片、存档/恢复；无 R2 删除逻辑）。
+- 计划 05 旧公开数据文件 `src/data/temp-overtime.json` 已移除；现数据存 D1 `group_docs`（name=`plan05`，日志 `items` 与图片元数据）与私有 R2 `group/plan05/*`（旧文件仅 git 历史留痕）。
 - `src/data/today.json` — 计划 06「今天所做的工作」日志（`items` 数组：`id`、`ts`、`text`、`images`；当前 `items: []`；页面 `/plan/today/` 通过 GitHub token 读写）。
 - `src/data/nearlink-study.json` — 计划 07「星闪学习」主题（`items` 数组：`id`、`title`、`path`、`question`、可选 `sources` 资料 ID 数组、`stage`、`lastReview`、`nextReview`、`createdAt`、`reviews`、`keyPoints`；当前 3 个起始主题；页面 `/plan/nearlink-study/` 通过 GitHub token 或 `/api/study` 代理读写）。
 - `src/data/nearlink-materials.json` — 计划 07 学习资料库（`items` 数组：`id`、`title`、`url`、`kind` 官方/实战、`stage` 入门/协议栈/动手/组网、`source`、`summary`；当前 6 篇，页面只读展示）。
@@ -72,6 +72,10 @@
 
 ## 4. 存储、token 与同步
 
+**计划 03/05 组内访问码**
+- 两个组内访问码（组友一、组友二，write 权限）由站主保管/分发；只可在 `/plan/nearlink-weekly/`、`/plan/temp-overtime/` 使用，可读写这两个计划的 D1 数据与私有 R2 附件/图片，不能修改站点其他页面或仓库 JSON；D1 只存 SHA-256 哈希，可单独吊销/改角色。
+- 计划 03/05 页面会把访问码存本机 `sherling_group_key`；组友不需要 GitHub token。站主仍可用 GitHub token 管理全站。
+
 **GitHub token**
 - 站内 token 存浏览器 `localStorage` 的 `sherling_gh_token`（全站共用；`/settings/` 管理）。
 - 建议 Fine-grained token：仅 `Sherling1024.github.io` 仓库，Contents 读写，90 天有效。
@@ -87,15 +91,16 @@
 - `sherling_trip_labels_v1` — 旅行照片元数据本地缓存（`tripId:index` → `{date,label}` 或旧标签字符串）
 - `sherling_sign_preview_v1` — 首页签名的本地预览数据（仅本地/局域网预览编辑时使用，不写线上）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
-- `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.3.bug-fixed，本次发布）。
+- `sherling_group_key` — 计划 03/05 组内访问码（本地保存；组友使用各自的访问码）
+- `sherling-plan-nearlink-weekly-v1` — 组会周报本机缓存（v4.4 起存明文 `{plain:true,data,serverVersion,...}`，兼容旧加密缓存）
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.4，本次发布）。
 - `sherling_vid` — 匿名访问统计与最近浏览的本地随机 ID（24 位十六进制，清除浏览器数据会变化）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
 - `src/data/thoughts.json`、`src/data/trips.json`、`src/data/trip-labels.json`、`src/data/now.json`、`src/data/projects.json`、`src/data/posts.json`、`src/data/glossary.json`。
 - `plan-state/embedded-linux-7days.json` — 计划页跨设备同步（手机端经常只改这个文件！推送前务必同步远端，否则整树覆盖会冲掉）。
-- `plan-state/nearlink-weekly.json` — 组会周报密文（包含 `salt` / `iv` / `ct`，用全站 GitHub token 作口令解密；每周 PPT 的文件密钥、文件名、大小、远程路径也加密放在 `entries[week].attachment` 中；网页内可写，不要手改内容）。
-- 独立分支 `nearlink-files` 的 `files/<32hex>.bin` — 每周 PPT 的密文（随机 32 字节密钥独立 AES-256-GCM，AAD `sherling-nearlink-weekly-file:v1`）；不触发 Pages 构建，不与 main/plan-state 混在一起；GitHub 上不出现原文件名和内容。
+- 计划 03 旧 `plan-state/nearlink-weekly.json` 已移除（其历史密文仍在 git 历史）；现数据存 D1 `group_docs`（name=`plan03`），PPT 加密后存私有 R2 `group/plan03/files/`。
+- 旧独立分支 `nearlink-files` 的 `files/<32hex>.bin` 是 v4.4 前遗留（不再由站点读写）；现役 PPT 密文只存私有 R2 `group/plan03/files/`；旧公开下载文件 `public/downloads/raw32-pressure-conversion-20261230.md` 已移除，下载改走鉴权接口。
 - `state/tutoring-now.json`（若存在）/`src/data/tutoring-now.json` — 家教页当前状态。
 
 ## 5. 交互与设计约定（已确认）
@@ -106,7 +111,7 @@
 4. **同一数据只定义一处**，多处展示从它派生（避免重复维护）。
 5. **移动端**：图标按钮触控区约 40px；`+` 可大一些；移动端输入框、文本、图片不横向溢出。
 6. 细节：站点字体正文衬线；**地图省/市名** `font-family: "Iowan Old Style", Georgia, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif`（中西混排，解决小号中文衬线发虚）；地图省界/市界/首都省会用色与线宽见 §6；图例含热度 1/2/3+ 城、去过/计划/选中、首都·省会·首府。
-7. 新增经验：先给站主 2–5 个候选，明确说“待审核”，用户批准后再写入 `docs/web-creation-experience.md`。当前该文件待审核栏为空，已确认 10 条。
+7. 新增经验：先给站主 2–5 个候选，明确说“待审核”，用户批准后再写入 `docs/web-creation-experience.md`。当前该文件待审核栏为空，已确认 13 条。
 8. **内部设计语言**（2026-12-24 站主确认）：**线栏** = FWM 组会式的「用横线/竖线栏目代替框式容器」设计风格；**一刻** = 首页「现在状态」（在学 / 在读 / 在看 / 在）这块小设计。只在内部沟通与文档中使用，不对外展示。
 
 ## 6. 旅行地图（`/trips/`）专项
@@ -204,7 +209,8 @@ npm run build      # 当前 28 页；可在 .tmp 下用 Edge headless 截图验�
 
 ## 11. 近期状态与待办
 
-- v4.3.bug-fixed（本次发布）：计划页上下滑动触发浏览器加载进度条修复——关闭 Astro 自动 prefetch（`astro.config.mjs` `prefetch: false`）并在 `Editorial.astro` 的 html/body 加 `overscroll-behavior-y: none`，阻止下拉刷新/回弹触发重新加载；`docs/web-creation-experience.md` 新增设计哲学第 13 条：所有渠道提出的网站优化与更新计划完工后必须存档，作为历史足迹；本次需求已归档至计划 04。`package.json` 4.3.bug-fixed、`version.json` "4.3.bug-fixed"。
+- v4.4（本次发布）：计划 03/05 改为组内访问码登录，数据迁至 Cloudflare D1/R2 私有存储（`/api/group/*`）；移除公开的旧数据/说明文件；组内访问码仅能读写计划 03/05，不能改站点其他内容；计划 04 已记录；本地 Edge 验证门禁、读写与下载通过，构建 28 页；`package.json` 4.4.0、`version.json` "4.4"。
+- v4.3.bug-fixed（已发布）：计划页上下滑动触发浏览器加载进度条修复——关闭 Astro 自动 prefetch（`astro.config.mjs` `prefetch: false`）并在 `Editorial.astro` 的 html/body 加 `overscroll-behavior-y: none`，阻止下拉刷新/回弹触发重新加载；`docs/web-creation-experience.md` 新增设计哲学第 13 条：所有渠道提出的网站优化与更新计划完工后必须存档，作为历史足迹；本次需求已归档至计划 04。`package.json` 4.3.bug-fixed、`version.json` "4.3.bug-fixed"。
 - v4.3（已发布）：首页「继续浏览」与访问体验修复——首页计划入口改为按身份展示最近 3–5 个去重页面（站主 GitHub token 跨设备 `owner`，普通访客本地 vid；D1 `recent_visits` + `/api/recent`）；移除手动页面预取修复浏览器加载进度条；移动端旅行地图广东/香港重叠区按触点选最近城市；计划 04 中访客审计、地图去重、进度条、首页推送四项完成并归档；`package.json` 4.3.0、`version.json` "4.3"。
 - v4.2.bug-fixed（已发布）：AI 批改适配 Workers 免费计划——默认模型改为 `@cf/qwen/qwen2.5-7b-instruct`，依次回退 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/meta/llama-3.1-8b-instruct-fast`（解析失败也会试下一个，`AI_MODEL` 仍可覆盖）；线上真实作答 + AI 批改验证通过（命中 llama-3.3-70b，80 分/掌握），测试作答已清理；`package.json` 4.2.bug-fixed、`version.json` "4.2.bug-fixed"。
 - v4.2（已发布）：计划 07「星闪学习」交互式作答与 AI 批改——每个主题可展开答题框、提交答案并查看参考要点；作答存 D1 `study_attempts`（`/api/study-attempts`），AI 批改走 Cloudflare Workers AI binding `AI`（`/api/study-grade`，默认 `@cf/deepseek-ai/deepseek-v4.1-flash-1214`，支持 `AI_API_KEY` 回退）；页面新增复习进度条、累计作答次数/平均分与待复习数；3 个起始主题补充 `keyPoints`；`npm run build` 28 页通过，Edge headless 与 Node 函数测试通过，D1 远程迁移/Pages 部署完成；`package.json` 4.2.0、`version.json` "4.2"。

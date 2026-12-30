@@ -1,38 +1,10 @@
 ---
 import Editorial from "../../themes/Editorial.astro";
-import data from "../../data/temp-overtime.json";
-
-const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface OtImage { id?: string; name?: string; tags?: string[]; span?: number; archivedAt?: string | null }
 interface LogItem { id?: string; ts?: string; date?: string; text?: string; images?: OtImage[] }
 
-const ORIGINAL_BASE = "https://sherling-images.pages.dev";
-const fmt = (value?: string) => {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
-};
-const ms = (t: LogItem) => {
-  const d = Date.parse(t.ts || t.date || "");
-  return Number.isNaN(d) ? 0 : d;
-};
 const normSpan = (n?: number) => Math.min(12, Math.max(1, Math.round(Number(n) || 6)));
-const rawItems = ((data.items || []) as LogItem[]).map((t) => ({
-  ...t,
-  images: Array.isArray(t.images) ? t.images : [],
-}));
-const items = rawItems
-  .filter((t) => t && ((t.text && t.text.trim()) || (t.images || []).some((i) => i && i.name && !i.archivedAt)))
-  .sort((a, b) => ms(b) - ms(a));
-const pageImages = ((data.images || []) as OtImage[])
-  .filter((i) => i && i.name)
-  .map((i) => ({ ...i, tags: Array.isArray(i.tags) ? i.tags : [], span: normSpan(i.span) }));
-const archivedCount =
-  items.reduce((n, t) => n + (t.images || []).filter((i) => i && i.archivedAt).length, 0) +
-  pageImages.filter((i) => i.archivedAt).length;
-const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageImages }).replace(/</g, "\\u003c");
 ---
 
 <Editorial
@@ -43,7 +15,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
   wide
   active="plan"
 >
-  <div slot="head-tools" class="ot-tools">
+  <div slot="head-tools" class="ot-tools" id="ot-tools" hidden>
     <button type="button" class="ot-icon" id="ot-toggle" aria-label="写一条" title="写一条">
       <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5v15"/><path d="M4.5 12h15"/></svg>
     </button>
@@ -54,91 +26,68 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
 
   <div class="ot">
     <p class="ot-kicker">计划 05 · 日志</p>
-    <div class="ot-download" aria-label="资料下载">
-      <span class="ot-download-label">资料下载</span>
-      <a class="ot-file" href={`${base}/downloads/raw32-pressure-conversion-20261230.md`} download>
-        <span class="ot-file-name">四字节 raw32 换算压力说明</span>
-        <span class="ot-file-meta">Markdown · 2026-12-30 · 下载</span>
-      </a>
-    </div>
-    <div class="ot-form" id="ot-form" hidden>
-      <textarea id="ot-text" rows="3" maxlength="2000" placeholder="记录一条临时加班的日志……"></textarea>
-      <div class="ot-form-pick">
-        <label class="ot-pick-btn">
-          <input type="file" id="ot-log-file" accept="image/jpeg,image/png,image/webp" multiple hidden />
-          <span>+ 图片</span>
-        </label>
-        <span class="ot-hint">图片可选填标签与宽度</span>
+    <section class="ot-gate" id="ot-gate" hidden>
+      <h2 class="ot-gate-title" id="ot-gate-title">仅限组内成员访问</h2>
+      <p class="ot-gate-text" id="ot-gate-text">计划 05 是组内的工作记录。请输入组内访问码。</p>
+      <div class="ot-gate-row">
+        <input id="ot-group-key" type="password" placeholder="组内访问码" autocomplete="off" />
+        <button type="button" class="ot-link-btn" id="ot-group-login">进入</button>
       </div>
-      <div class="ot-form-imgs" id="ot-form-imgs"></div>
-      <div class="ot-actions">
-        <button type="button" class="ot-pub" id="ot-pub">发布</button>
-        <button type="button" class="ot-cancel" id="ot-cancel">取消</button>
-        <span class="ot-status" id="ot-status" role="status"></span>
+      <p class="ot-status" id="ot-gate-msg" role="status"></p>
+    </section>
+    <div id="ot-app" hidden>
+      <div class="ot-download" aria-label="资料下载">
+        <span class="ot-download-label">资料下载</span>
+        <a class="ot-file" id="ot-file" href="#" data-file="raw32-pressure-conversion-20261230.md">
+          <span class="ot-file-name">四字节 raw32 换算压力说明</span>
+          <span class="ot-file-meta">Markdown · 2026-12-30 · 下载</span>
+        </a>
       </div>
-    </div>
-    <div class="ot-meta">
-      <p class="muted small ot-count" id="ot-count">共 {items.length} 条</p>
-      <span class="ot-status" id="ot-msg" role="status"></span>
-    </div>
-
-    <div class="ot-list" id="ot-list">
-      {items.map((t) => (
-        <article class="ot-item" data-id={t.id || ""}>
-          <p class="ot-line"><time class="ot-time">[{t.ts ? fmt(t.ts) : (t.date || "")}]</time><span class="ot-text">{t.text || ""}</span></p>
-          {(t.images || []).some((i) => i && i.name && !i.archivedAt) && (
-            <div class="ot-item-figs">
-              {(t.images || []).filter((i) => i && i.name && !i.archivedAt).map((img) => (
-                <figure class="ot-fig" data-id={img.id || img.name || ""} style={`--span:${normSpan(img.span)}`}>
-                  <img src={`${ORIGINAL_BASE}/img/${encodeURIComponent(img.name || "")}`} alt={t.text || "临时加班图片"} loading="lazy" decoding="async" />
-                  {(img.tags || []).length > 0 && (
-                    <figcaption>{(img.tags || []).map((tag) => <span class="ot-tag">#{tag}</span>)}</figcaption>
-                  )}
-                  <div class="ot-fig-actions"><button type="button" class="ot-link-btn" data-archive-id={img.id || img.name || ""}>存档</button></div>
-                </figure>
-              ))}
-            </div>
-          )}
-          <button type="button" class="ot-x" aria-label="删除这一条" title="删除这一条">×</button>
-        </article>
-      ))}
-    </div>
-    <p class="muted small ot-empty" id="ot-empty" hidden={items.length > 0}>还没有日志。点 + 写第一条。</p>
-
-    <section class="ot-media" aria-label="页面图片">
-      <div class="ot-media-head">
-        <h2 class="ot-media-title">图片</h2>
-        <div class="ot-media-actions">
-          <button type="button" class="ot-link-btn" id="ot-media-add">+ 图片</button>
-          <button type="button" class="ot-link-btn" id="ot-media-layout">调整排版</button>
-          <button type="button" class="ot-link-btn" id="ot-arch-toggle" hidden={archivedCount === 0}>图片存档（{archivedCount}）</button>
+      <div class="ot-form" id="ot-form" hidden>
+        <textarea id="ot-text" rows="3" maxlength="2000" placeholder="记录一条临时加班的日志……"></textarea>
+        <div class="ot-form-pick">
+          <label class="ot-pick-btn">
+            <input type="file" id="ot-log-file" accept="image/jpeg,image/png,image/webp" multiple hidden />
+            <span>+ 图片</span>
+          </label>
+          <span class="ot-hint">图片可选填标签与宽度</span>
+        </div>
+        <div class="ot-form-imgs" id="ot-form-imgs"></div>
+        <div class="ot-actions">
+          <button type="button" class="ot-pub" id="ot-pub">发布</button>
+          <button type="button" class="ot-cancel" id="ot-cancel">取消</button>
+          <span class="ot-status" id="ot-status" role="status"></span>
         </div>
       </div>
-      <input type="file" id="ot-media-file" accept="image/jpeg,image/png,image/webp" multiple hidden />
-      <p class="ot-status" id="ot-media-msg" role="status"></p>
-      <div class="ot-media-grid" id="ot-media-grid">
-        {pageImages.filter((i) => !i.archivedAt).map((img) => (
-          <figure class="ot-fig" data-id={img.id || img.name || ""} style={`--span:${normSpan(img.span)}`}>
-            <img src={`${ORIGINAL_BASE}/img/${encodeURIComponent(img.name || "")}`} alt="临时加班页面图片" loading="lazy" decoding="async" />
-            {(img.tags || []).length > 0 && (
-              <figcaption>{(img.tags || []).map((tag) => <span class="ot-tag">#{tag}</span>)}</figcaption>
-            )}
-            <div class="ot-fig-actions"><button type="button" class="ot-link-btn" data-archive-id={img.id || img.name || ""}>存档</button></div>
-          </figure>
-        ))}
+      <div class="ot-meta">
+        <p class="muted small ot-count" id="ot-count">共 0 条</p>
+        <span class="ot-status" id="ot-msg" role="status"></span>
       </div>
-      <p class="muted small ot-empty" id="ot-media-empty" hidden={pageImages.some((i) => !i.archivedAt)}>还没有图片。点「+ 图片」上传。</p>
-      <div class="ot-layout-actions" id="ot-layout-actions" hidden>
-        <button type="button" class="ot-pub" id="ot-layout-save">保存排版</button>
-        <button type="button" class="ot-cancel" id="ot-layout-cancel">取消</button>
-        <span class="ot-hint">拖动图片或 ← → 调整顺序；标签与宽度修改后点保存</span>
-      </div>
-      <div class="ot-archive" id="ot-archive" hidden></div>
-    </section>
+      <div class="ot-list" id="ot-list"></div>
+      <p class="muted small ot-empty" id="ot-empty" hidden>还没有日志。点 + 写第一条。</p>
+      <section class="ot-media" aria-label="页面图片">
+        <div class="ot-media-head">
+          <h2 class="ot-media-title">图片</h2>
+          <div class="ot-media-actions">
+            <button type="button" class="ot-link-btn" id="ot-media-add">+ 图片</button>
+            <button type="button" class="ot-link-btn" id="ot-media-layout">调整排版</button>
+            <button type="button" class="ot-link-btn" id="ot-arch-toggle" hidden>图片存档（0）</button>
+          </div>
+        </div>
+        <input type="file" id="ot-media-file" accept="image/jpeg,image/png,image/webp" multiple hidden />
+        <p class="ot-status" id="ot-media-msg" role="status"></p>
+        <div class="ot-media-grid" id="ot-media-grid"></div>
+        <p class="muted small ot-empty" id="ot-media-empty">还没有图片。点「+ 图片」上传。</p>
+        <div class="ot-layout-actions" id="ot-layout-actions" hidden>
+          <button type="button" class="ot-pub" id="ot-layout-save">保存排版</button>
+          <button type="button" class="ot-cancel" id="ot-layout-cancel">取消</button>
+          <span class="ot-hint">拖动图片或 ← → 调整顺序；标签与宽度修改后点保存</span>
+        </div>
+        <div class="ot-archive" id="ot-archive" hidden></div>
+      </section>
+    </div>
   </div>
 </Editorial>
-
-<script type="application/json" id="ot-seed" set:html={seed} />
 
 <style is:global>
   .ot-tools { display: flex; align-items: center; gap: 2px; }
@@ -180,6 +129,15 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
   .ot-status { font-size: 0.78rem; color: var(--muted); }
   .ot-status.ok { color: #2f7d5c; }
   .ot-status.err { color: var(--accent); }
+
+  .ot-gate { margin: 0 0 24px; padding: 18px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .ot-gate[hidden] { display: none; }
+  .ot-gate-title { margin: 0 0 8px; font-family: var(--serif); font-size: 1.2rem; font-weight: 500; }
+  .ot-gate-text { margin: 0 0 12px; font-size: 0.86rem; line-height: 1.8; color: var(--muted); }
+  .ot-gate-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .ot-gate-row input { flex: 1; min-width: 12em; padding: 6px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; font: inherit; font-size: 0.9rem; color: var(--ink); outline: none; }
+  .ot-gate-row input:focus { border-bottom-color: var(--accent); }
+  .ot-gate-row button { font-size: 0.86rem; color: var(--accent); }
   .ot-hint { font-size: 0.74rem; color: var(--muted); }
   .ot-pick-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--accent); cursor: pointer; }
   .ot-pick-btn input { display: none; }
@@ -230,16 +188,16 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
 
 <script is:inline data-astro-rerun>
   (() => {
-    const API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/temp-overtime.json";
-    const KEY = "sherling_gh_token";
-    const tok = () => { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } };
-    const needToken = () => { if (!tok() && window.SherlingAuth) window.SherlingAuth.needToken(); return !!tok(); };
-    const b64e = (s) => btoa(unescape(encodeURIComponent(s)));
-    const b64d = (s) => decodeURIComponent(escape(atob(s.replace(/\s/g, ""))));
+    const GROUP_API = "https://sherling-images.pages.dev/api/group";
+    const KEY = "sherling_group_key";
+    const GH_KEY = "sherling_gh_token";
+    const tok = () => { try { return (localStorage.getItem(KEY) || localStorage.getItem(GH_KEY) || "").trim(); } catch { return ""; } };
+    const api = (path, opts = {}) => fetch(GROUP_API + path, {
+      ...opts,
+      headers: { Authorization: "Bearer " + tok(), ...(opts.headers || {}) },
+      cache: "no-store",
+    });
     const fmt = (d) => { if (Number.isNaN(d.getTime())) return ""; return new Date(d.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " "); };
-    const seedEl = document.getElementById("ot-seed");
-    const seed = JSON.parse((seedEl && seedEl.textContent) || "{}");
-    const ORIGINAL_BASE = String(seed.originalBase || "https://sherling-images.pages.dev").replace(/\/$/, "");
     const normSpan = (n) => Math.min(12, Math.max(1, Math.round(Number(n) || 6)));
     const normTags = (tags) => (Array.isArray(tags) ? tags : String(tags || "").split(/[,，、\s]+/))
       .map((s) => String(s).replace(/^#/, "").trim()).filter(Boolean)
@@ -251,6 +209,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       span: normSpan(img.span),
       archivedAt: img.archivedAt || null,
     });
+    const state = { items: [], images: [], serverVersion: 0, ready: false, loading: false };
     const syncState = (obj) => {
       const o = obj || {};
       state.items = (Array.isArray(o.items) ? o.items : []).map((it) => ({
@@ -260,9 +219,15 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       }));
       state.images = (Array.isArray(o.images) ? o.images : []).filter((x) => x && x.name).map(normImg);
     };
-    const state = { items: [], images: [] };
-    syncState(seed);
 
+    const gate = document.getElementById("ot-gate");
+    const app = document.getElementById("ot-app");
+    const tools = document.getElementById("ot-tools");
+    const gateTitle = document.getElementById("ot-gate-title");
+    const gateText = document.getElementById("ot-gate-text");
+    const gateMsg = document.getElementById("ot-gate-msg");
+    const gateKey = document.getElementById("ot-group-key");
+    const gateLogin = document.getElementById("ot-group-login");
     const list = document.getElementById("ot-list");
     const countEl = document.getElementById("ot-count");
     const toggle = document.getElementById("ot-toggle");
@@ -287,7 +252,8 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
     const layoutCancel = document.getElementById("ot-layout-cancel");
     const archToggle = document.getElementById("ot-arch-toggle");
     const archiveBox = document.getElementById("ot-archive");
-    if (!list || !mediaGrid || !seedEl) return;
+    const fileLink = document.getElementById("ot-file");
+    if (!list || !mediaGrid || !app || !gate) return;
 
     let layoutMode = false;
     let draftImages = null;
@@ -300,8 +266,41 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
     const msg = (m, cls) => { if (!msgEl) return; msgEl.textContent = m; msgEl.className = "ot-status " + (cls || ""); };
     const mediaSay = (m, cls) => { if (!mediaMsg) return; mediaMsg.textContent = m; mediaMsg.className = "ot-status " + (cls || ""); };
     const newId = (prefix) => (prefix || "img") + Date.now().toString(36) + (imgSeq++).toString(36) + Math.random().toString(36).slice(2, 6);
-    const imgUrl = (name) => ORIGINAL_BASE + "/img/" + encodeURIComponent(name || "");
-    const tagsText = (tags) => (tags || []).map((t) => "#" + t);
+    const showGate = (title, message) => {
+      state.ready = false;
+      gate.hidden = false; app.hidden = true; if (tools) tools.hidden = true;
+      if (gateTitle) gateTitle.textContent = title || "仅限组内成员访问";
+      if (gateText) gateText.textContent = message || "计划 05 是组内的工作记录。请输入组内访问码。";
+      if (gateMsg) gateMsg.textContent = "";
+      if (gateKey) gateKey.value = "";
+    };
+    const hideGate = () => { gate.hidden = true; app.hidden = false; if (tools) tools.hidden = false; state.ready = true; };
+    const needToken = () => { if (!tok()) { showGate("仅限组内成员访问", "请输入组内访问码。"); return false; } return true; };
+
+    const IMG_URLS = new Map();
+    const hydrateImages = (root) => {
+      if (!root) return;
+      for (const im of root.querySelectorAll("img[data-img]")) {
+        const name = im.dataset.img;
+        if (!name) continue;
+        const cached = IMG_URLS.get(name);
+        if (cached) { im.src = cached; continue; }
+        api("/plan05/image?name=" + encodeURIComponent(name)).then(async (res) => {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          IMG_URLS.set(name, url);
+          im.src = url;
+        }).catch(() => { im.alt = "图片加载失败"; });
+      }
+    };
+    const mkImg = (img, alt) => {
+      const im = document.createElement("img");
+      im.alt = alt || "临时加班图片";
+      im.loading = "lazy"; im.decoding = "async";
+      if (img.name) im.dataset.img = img.name;
+      return im;
+    };
 
     const mkLinkBtn = (label, attr, id) => {
       const b = document.createElement("button");
@@ -309,14 +308,12 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       b.setAttribute(attr, id);
       return b;
     };
-    const mkFig = (img, editable) => {
+    const mkFig = (img, editable, alt) => {
       const fig = document.createElement("figure");
       fig.className = "ot-fig";
       fig.dataset.id = img.id;
       fig.style.setProperty("--span", String(normSpan(img.span)));
-      const im = document.createElement("img");
-      im.src = imgUrl(img.name); im.alt = img.alt || "临时加班图片"; im.loading = "lazy"; im.decoding = "async";
-      fig.appendChild(im);
+      fig.appendChild(mkImg(img, alt || "临时加班图片"));
       if (img.tags && img.tags.length) {
         const cap = document.createElement("figcaption");
         for (const t of img.tags) { const s = document.createElement("span"); s.className = "ot-tag"; s.textContent = "#" + t; cap.appendChild(s); }
@@ -345,13 +342,14 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
         const imgs = t.images.filter((i) => !i.archivedAt);
         if (imgs.length) {
           const wrap = document.createElement("div"); wrap.className = "ot-item-figs";
-          for (const img of imgs) wrap.appendChild(mkFig(img, false));
+          for (const img of imgs) wrap.appendChild(mkFig(img, false, t.text || "临时加班图片"));
           art.appendChild(wrap);
         }
         const x = document.createElement("button"); x.type = "button"; x.className = "ot-x"; x.textContent = "×"; x.setAttribute("aria-label", "删除这一条"); x.title = "删除这一条";
         art.appendChild(x);
         list.appendChild(art);
       }
+      hydrateImages(list);
       if (countEl) countEl.textContent = "共 " + rows.length + " 条";
       if (empty) empty.hidden = rows.length > 0;
     };
@@ -372,8 +370,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       if (!all.length) { archiveBox.hidden = true; return; }
       for (const { img, src } of all) {
         const card = document.createElement("div"); card.className = "ot-arch-item";
-        const im = document.createElement("img"); im.src = imgUrl(img.name); im.alt = "已存档图片"; im.loading = "lazy"; im.decoding = "async";
-        card.appendChild(im);
+        card.appendChild(mkImg(img, "已存档图片"));
         const tags = document.createElement("figcaption");
         const imgTags = img.tags || [];
         for (const t of imgTags) { const s = document.createElement("span"); s.className = "ot-tag"; s.textContent = "#" + t; tags.appendChild(s); }
@@ -384,6 +381,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
         const acts = document.createElement("div"); acts.className = "ot-fig-actions"; acts.appendChild(restore); card.appendChild(acts);
         archiveBox.appendChild(card);
       }
+      hydrateImages(archiveBox);
     };
 
     const renderMedia = () => {
@@ -391,8 +389,8 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       mediaGrid.replaceChildren();
       const imgs = (layoutMode && draftImages ? draftImages : state.images).filter((i) => !i.archivedAt);
       for (const img of imgs) {
-        if (!layoutMode) { mediaGrid.appendChild(mkFig(img, false)); continue; }
-        const fig = mkFig(img, true);
+        if (!layoutMode) { mediaGrid.appendChild(mkFig(img, false, "临时加班页面图片")); continue; }
+        const fig = mkFig(img, true, "临时加班页面图片");
         fig.draggable = true;
         fig.addEventListener("dragstart", (e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", img.id); });
         fig.addEventListener("dragover", (e) => e.preventDefault());
@@ -432,6 +430,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
         acts.append(left, right); fig.appendChild(acts);
         mediaGrid.appendChild(fig);
       }
+      hydrateImages(mediaGrid);
       mediaEmpty.hidden = imgs.length > 0;
       if (layoutActions) layoutActions.hidden = !layoutMode;
       if (mediaLayout) mediaLayout.textContent = layoutMode ? "退出排版" : "调整排版";
@@ -439,44 +438,48 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
 
     const renderAll = () => { renderList(); renderMedia(); renderArchive(); };
 
-    const readFile = async (token) => {
-      const g = await fetch(API + "?ref=main&t=" + Date.now(), { headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token }, cache: "no-store" });
-      if (g.status === 401 || g.status === 403) throw new Error("token 无效或无权限");
-      if (g.status === 200) { const j = await g.json(); const obj = JSON.parse(b64d(j.content) || '{"items":[],"images":[]}'); return { sha: j.sha, obj }; }
-      if (g.status === 404) return { sha: "", obj: { items: [], images: [] } };
-      throw new Error("读取失败 " + g.status);
+    const readFile = async () => {
+      const res = await api("/plan05");
+      if (res.status === 401 || res.status === 403) throw new Error("访问码无效或无权限");
+      if (!res.ok) throw new Error("读取失败 " + res.status);
+      const j = await res.json();
+      return { version: Number(j.version) || 0, obj: j.data || { items: [], images: [] } };
     };
-    const writeFile = async (token, obj, message, sha) => {
-      const body = { message, content: b64e(JSON.stringify(obj, null, 2) + "\n"), branch: "main" };
-      if (sha) body.sha = sha;
-      const p = await fetch(API, { method: "PUT", headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (p.status === 409 || p.status === 422) return false;
-      if (!p.ok) throw new Error("保存失败 " + p.status);
-      return true;
+    const writeFile = async (obj, version) => {
+      const res = await api("/plan05", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: obj, version }),
+      });
+      if (res.status === 401 || res.status === 403) throw new Error("访问码无效或无权修改");
+      if (res.status === 409) return { conflict: true };
+      if (!res.ok) throw new Error("保存失败 " + res.status);
+      const j = await res.json().catch(() => ({}));
+      return { ok: true, version: Number(j.version) || version + 1 };
     };
-    const mutate = async (fn, message) => {
-      if (!needToken()) throw new Error("请先设置 GitHub token");
-      const token = tok();
+    const mutate = async (fn) => {
+      if (!needToken()) throw new Error("请先输入组内访问码");
       for (let attempt = 0; attempt < 3; attempt++) {
-        const { sha, obj } = await readFile(token);
+        const { version, obj } = await readFile();
         obj.items = Array.isArray(obj.items) ? obj.items : [];
         obj.images = Array.isArray(obj.images) ? obj.images : [];
         fn(obj);
-        if (await writeFile(token, obj, message, sha)) return obj;
+        const r = await writeFile(obj, version);
+        if (r.ok) { state.serverVersion = r.version || version + 1; return obj; }
       }
       throw new Error("保存冲突，请再试一次。");
     };
-    const uploadToImages = async (file, token) => {
+    const uploadToImages = async (file) => {
       if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "")) throw new Error("只支持 jpg/png/webp 图片");
       if (file.size > 50 * 1024 * 1024) throw new Error("图片超过 50MB");
       const ext = /webp/i.test(file.type) ? "webp" : /png/i.test(file.type) ? "png" : "jpg";
       const name = "ot-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + ext;
-      const res = await fetch(ORIGINAL_BASE + "/upload", {
+      const res = await api("/plan05/image?name=" + encodeURIComponent(name), {
         method: "POST",
-        headers: { Authorization: "Bearer " + token, "X-File-Name": name, "Content-Type": file.type || "application/octet-stream" },
+        headers: { "Content-Type": file.type || "application/octet-stream" },
         body: file,
       });
-      if (res.status === 401 || res.status === 403) throw new Error("图片上传鉴权失败，请检查 token");
+      if (res.status === 401 || res.status === 403) throw new Error("图片上传鉴权失败");
       if (!res.ok) throw new Error("图片上传失败 " + res.status);
       const j = await res.json().catch(() => ({}));
       if (!j.ok || !j.name) throw new Error("图片上传未返回文件名");
@@ -492,7 +495,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
           for (const it of o.items) for (const img of (it.images || [])) if (img.id === id || img.name === id) { img.archivedAt = new Date().toISOString(); found = true; }
           for (const img of o.images) if (img.id === id || img.name === id) { img.archivedAt = new Date().toISOString(); found = true; }
           if (!found) throw new Error("图片不存在");
-        }, "temp-overtime: archive image");
+        });
         syncState(obj); renderAll(); msg("已存入图片存档，未删除原图", "ok");
       } catch (e) { msg(e.message || "存档失败", "err"); }
     };
@@ -505,7 +508,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
           for (const it of o.items) for (const img of (it.images || [])) if (img.id === id || img.name === id) { img.archivedAt = null; found = true; }
           for (const img of o.images) if (img.id === id || img.name === id) { img.archivedAt = null; found = true; }
           if (!found) throw new Error("图片不存在");
-        }, "temp-overtime: restore image");
+        });
         syncState(obj); renderAll(); msg("图片已恢复", "ok");
       } catch (e) { msg(e.message || "恢复失败", "err"); }
     };
@@ -526,7 +529,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
           const stamped = new Date().toISOString();
           for (const img of (it.images || [])) o.images.push({ ...img, archivedAt: img.archivedAt || stamped });
           o.items = o.items.filter((x) => x.id !== id);
-        }, "temp-overtime: delete log, archive its images").then((obj) => {
+        }).then((obj) => {
           syncState(obj); renderAll(); msg("日志已删除，图片已转入存档", "ok");
         }).catch((e) => msg(e.message || "删除失败", "err"));
         return;
@@ -552,7 +555,9 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       formImgs.replaceChildren();
       formImages.forEach((entry, idx) => {
         const card = document.createElement("div"); card.className = "ot-form-img";
-        const im = document.createElement("img"); im.src = entry.url || imgUrl(entry.name); im.alt = "待上传图片"; card.appendChild(im);
+        const im = entry.file ? document.createElement("img") : mkImg(entry, "待上传图片");
+        if (entry.file) { im.src = entry.url || ""; im.alt = "待上传图片"; }
+        card.appendChild(im);
         const tagLabel = document.createElement("label"); tagLabel.className = "ot-field"; tagLabel.textContent = "标签";
         const tagInput = document.createElement("input"); tagInput.type = "text"; tagInput.value = entry.tags.join(", "); tagInput.placeholder = "可选";
         tagInput.addEventListener("input", () => { entry.tags = normTags(tagInput.value); });
@@ -577,6 +582,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
         acts.appendChild(rm); card.appendChild(acts);
         formImgs.appendChild(card);
       });
+      hydrateImages(formImgs);
     };
     const closeForm = () => {
       form.hidden = true; if (toggle) toggle.classList.remove("on"); editingId = null; preservedImages = []; formImages = [];
@@ -593,7 +599,7 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       editingId = id;
       preservedImages = it.images.filter((img) => img.archivedAt);
       formImages = it.images.filter((img) => !img.archivedAt).map((img) => ({
-        id: img.id, name: img.name, tags: [...img.tags], span: normSpan(img.span), url: imgUrl(img.name),
+        id: img.id, name: img.name, tags: [...img.tags], span: normSpan(img.span),
       }));
       text.value = it.text || ""; form.hidden = false; if (toggle) toggle.classList.add("on");
       renderFormImages(); say(""); form.scrollIntoView({ behavior: "smooth", block: "nearest" }); text.focus();
@@ -615,11 +621,10 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       if (!txt && formImages.length === 0) { say("写点内容或放一张图片", "err"); return; }
       pub.disabled = true; say("正在上传并保存…");
       try {
-        const token = tok();
         const finalImgs = [];
         for (const entry of formImages) {
           if (entry.file) {
-            const name = await uploadToImages(entry.file, token);
+            const name = await uploadToImages(entry.file);
             finalImgs.push({ id: entry.id || newId(), name, tags: entry.tags.slice(), span: normSpan(entry.span), archivedAt: null });
           } else if (entry.name) {
             finalImgs.push({ id: entry.id || newId(), name: entry.name, tags: entry.tags.slice(), span: normSpan(entry.span), archivedAt: null });
@@ -632,8 +637,8 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
           } else {
             o.items.push({ id: newId("o"), ts: new Date().toISOString(), text: txt, images: finalImgs });
           }
-        }, editingId ? "temp-overtime: edit log" : "temp-overtime: add log");
-        syncState(obj); closeForm(); renderAll(); msg("已保存，等待 GitHub Pages 发布", "ok");
+        });
+        syncState(obj); closeForm(); renderAll(); msg("已保存", "ok");
       } catch (e) { say(e.message || "保存失败", "err"); }
       finally { pub.disabled = false; }
     };
@@ -649,15 +654,14 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       if (!needToken()) return;
       mediaSay("正在上传…");
       try {
-        const token = tok();
         const added = [];
         for (const f of files) {
           if (!/^image\/(jpeg|png|webp)$/i.test(f.type || "")) throw new Error("只支持 jpg/png/webp 图片");
           if (f.size > 50 * 1024 * 1024) throw new Error("图片超过 50MB");
-          const name = await uploadToImages(f, token);
+          const name = await uploadToImages(f);
           added.push({ id: newId(), name, tags: [], span: 6, archivedAt: null });
         }
-        const obj = await mutate((o) => { o.images = (o.images || []).concat(added); }, "temp-overtime: upload page images");
+        const obj = await mutate((o) => { o.images = (o.images || []).concat(added); });
         syncState(obj); renderAll(); mediaSay("已上传 " + added.length + " 张图片", "ok");
       } catch (e) { mediaSay(e.message || "上传失败", "err"); }
     });
@@ -671,12 +675,74 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
       if (!needToken()) return;
       try {
         mediaSay("正在保存排版…");
-        const obj = await mutate((o) => { o.images = draftImages; }, "temp-overtime: layout page images");
+        const obj = await mutate((o) => { o.images = draftImages; });
         syncState(obj); layoutMode = false; draftImages = null; renderAll(); mediaSay("排版已保存", "ok");
       } catch (e) { mediaSay(e.message || "保存失败", "err"); }
     });
     layoutCancel.addEventListener("click", () => { layoutMode = false; draftImages = null; renderMedia(); mediaSay(""); });
 
+    fileLink.addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (!needToken()) return;
+      const file = fileLink.dataset.file || "";
+      if (!file) return;
+      msg("准备下载…");
+      try {
+        const res = await api("/plan05/file?name=" + encodeURIComponent(file));
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = url; a.download = file;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        msg("已下载", "ok");
+      } catch (err) { msg("下载失败 · " + ((err && err.message) || "稍后重试"), "err"); }
+    });
+
+    const login = async () => {
+      const val = (gateKey.value || "").trim();
+      if (!val) { gateMsg.textContent = "请输入组内访问码"; return; }
+      gateMsg.textContent = "验证中…";
+      try {
+        const res = await fetch(GROUP_API + "/me", { headers: { Authorization: "Bearer " + val }, cache: "no-store" });
+        if (!res.ok) { gateMsg.textContent = "访问码无效或已过期"; return; }
+        try { localStorage.setItem(KEY, val); } catch {}
+        gateMsg.textContent = "";
+        await boot();
+      } catch { gateMsg.textContent = "网络异常，请稍后重试"; }
+    };
+    gateLogin.addEventListener("click", login);
+    gateKey.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); login(); } });
+
+    async function boot() {
+      if (state.loading) return;
+      state.loading = true;
+      state.ready = false;
+      try {
+        const t = tok();
+        if (!t) { showGate("仅限组内成员访问", "计划 05 是组内的工作记录。请输入组内访问码。"); return; }
+        const res = await api("/plan05");
+        if (res.status === 401 || res.status === 403) { showGate("访问码无效或已过期", "请向站主确认组内访问码。"); return; }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const j = await res.json();
+        state.serverVersion = Number(j.version) || 0;
+        syncState(j.data || {});
+        hideGate();
+        renderAll();
+        msg("");
+      } catch (e) {
+        showGate("读取失败", "网络或数据异常，请稍后重试。");
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    document.addEventListener("astro:before-swap", () => {
+      for (const url of IMG_URLS.values()) URL.revokeObjectURL(url);
+      IMG_URLS.clear();
+    }, { once: true });
+
     renderAll();
+    boot();
   })();
 </script>

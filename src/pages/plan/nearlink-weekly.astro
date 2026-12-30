@@ -33,15 +33,11 @@ window.SherlingNearlink = {
     <section class="nl-gate" id="gate" hidden>
       <h2 class="nl-gate-title" id="gate-title"></h2>
       <p class="nl-gate-text" id="gate-text"></p>
-      <p class="nl-gate-link"><a href="/settings/">设置 token →</a></p>
-      <details class="nl-migrate" id="migrate" hidden>
-        <summary>刚换过 token？用旧 token 迁移</summary>
-        <div class="row">
-          <input id="old-token" type="password" placeholder="旧 token" autocomplete="off" />
-          <button id="btn-migrate" type="button">迁移</button>
-        </div>
-        <p class="nl-status" id="migrate-msg"></p>
-      </details>
+      <div class="nl-gate-row">
+        <input id="group-key-input" type="password" placeholder="组内访问码" autocomplete="off" />
+        <button id="btn-group-login" type="button">进入</button>
+      </div>
+      <p class="nl-status" id="login-msg"></p>
     </section>
 
     <div id="app" hidden>
@@ -156,6 +152,32 @@ window.SherlingNearlink = {
       font-size: 0.86rem;
       color: var(--accent);
     }
+    .nl .nl-gate-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+    .nl .nl-gate-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 0;
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      border-radius: 0;
+      background: transparent;
+      font: inherit;
+      font-size: 0.85rem;
+      color: var(--ink);
+      outline: none;
+    }
+    .nl .nl-gate-row input:focus { border-bottom-color: var(--accent); }
+    .nl .nl-gate-row button {
+      appearance: none;
+      border: 0;
+      background: none;
+      padding: 2px 0;
+      font: inherit;
+      font-size: 0.82rem;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .nl .nl-gate-row button:hover { text-decoration: underline; text-underline-offset: 3px; }
     .nl .nl-migrate {
       font-family: var(--sans);
       font-size: 0.82rem;
@@ -396,6 +418,8 @@ window.SherlingNearlink = {
     } = window.SherlingNearlink;
 
     const TOKEN_KEY = "sherling_gh_token";
+    const GROUP_KEY = "sherling_group_key";
+    const GROUP_API = "https://sherling-images.pages.dev/api/group";
     const LOCAL_KEY = "sherling-plan-nearlink-weekly-v1";
     const REPO = "Sherling1024/Sherling1024.github.io";
     const FILE = "plan-state/nearlink-weekly.json";
@@ -427,6 +451,7 @@ window.SherlingNearlink = {
       uploading: false,
       pending: false,
       version: 0,
+      serverVersion: 0,
       loading: false,
       pendingRemote: null,
       pendingLocal: null,
@@ -437,7 +462,23 @@ window.SherlingNearlink = {
 
     const $ = (id) => document.getElementById(id);
 
-    const token = () => (localStorage.getItem(TOKEN_KEY) || "").trim();
+    const token = () => {
+      try {
+        return (localStorage.getItem(GROUP_KEY) || localStorage.getItem(TOKEN_KEY) || "").trim();
+      } catch {
+        return "";
+      }
+    };
+    const apiFetch = (method, path, body, binary = false) => {
+      const headers = { Authorization: "Bearer " + token() };
+      if (body && !binary) headers["Content-Type"] = "application/json";
+      return fetch(GROUP_API + path, {
+        method,
+        headers,
+        body: body ? (binary ? body : JSON.stringify(body)) : undefined,
+        cache: "no-store",
+      });
+    };
 
     function setStatus(text) {
       const el = $("status");
@@ -482,7 +523,7 @@ window.SherlingNearlink = {
       return { key, salt: envelope.salt, iter, data };
     }
 
-    async function readLocal(tok) {
+    async function readLocal() {
       let raw;
       try {
         raw = localStorage.getItem(LOCAL_KEY);
@@ -490,51 +531,61 @@ window.SherlingNearlink = {
         return null;
       }
       if (!raw) return null;
-      let envelope;
+      let saved;
       try {
-        envelope = JSON.parse(raw);
+        saved = JSON.parse(raw);
       } catch {
         return null;
       }
-      if (!envelope || !envelope.salt || !envelope.iv || !envelope.ct) return null;
-      const iter = Number(envelope.iter) || PBKDF2_ITERATIONS;
-      try {
-        const key = await deriveCached(tok, envelope.salt, iter);
-        const data = normalizeState(await openEnvelope(envelope, key));
+      if (saved && saved.plain && saved.data) {
         return {
-          key,
-          salt: envelope.salt,
-          iter,
-          data,
-          dirty: !!envelope.dirty,
-          savedAt: Number(envelope.savedAt) || 0,
+          data: normalizeState(saved.data),
+          serverVersion: Number(saved.serverVersion) || 0,
+          dirty: !!saved.dirty,
+          savedAt: Number(saved.savedAt) || 0,
         };
-      } catch {
-        return null;
       }
+      if (saved && saved.salt && saved.ct) {
+        const tok = token();
+        if (!tok) return null;
+        try {
+          const iter = Number(saved.iter) || PBKDF2_ITERATIONS;
+          const key = await deriveCached(tok, saved.salt, iter);
+          const data = normalizeState(await openEnvelope(saved, key));
+          return { data, serverVersion: 0, dirty: !!saved.dirty, savedAt: Number(saved.savedAt) || 0 };
+        } catch {
+          return null;
+        }
+      }
+      return null;
     }
 
     async function saveLocalNow() {
-      if (!state.key || !state.salt || !state.data) return;
+      if (!state.data) return;
       try {
-        const envelope = await sealState(state.data, state.key, state.salt, state.iter);
         localStorage.setItem(
           LOCAL_KEY,
-          JSON.stringify({ ...envelope, dirty: !!state.dirty, savedAt: Date.now() }),
+          JSON.stringify({
+            plain: true,
+            data: state.data,
+            serverVersion: state.serverVersion,
+            dirty: !!state.dirty,
+            savedAt: Date.now(),
+          }),
         );
       } catch {
         // 本机缓存写不进时仍可继续在线同步。
       }
     }
 
-    async function fetchRemote(tok) {
+    async function fetchRemote() {
       let res;
       try {
-        res = await ghFetch("GET", API + "?ref=main&t=" + Date.now(), null, tok);
+        res = await apiFetch("GET", "/plan03");
       } catch {
         return { status: 0 };
       }
-      if (res.status === 404) return { status: 404 };
+      if (res.status === 401 || res.status === 403) return { status: res.status };
       if (!res.ok) return { status: res.status };
       let json;
       try {
@@ -542,14 +593,11 @@ window.SherlingNearlink = {
       } catch {
         return { status: 500 };
       }
-      let envelope;
-      try {
-        envelope = JSON.parse(decoder.decode(fromBase64(json.content)));
-      } catch {
-        return { status: 500 };
-      }
-      if (!envelope || !envelope.salt || !envelope.ct) return { status: 500 };
-      return { status: 200, sha: json.sha, envelope };
+      return {
+        status: 200,
+        serverVersion: Number(json.version) || 0,
+        data: normalizeState(json.data || {}),
+      };
     }
 
     async function validateToken(tok) {
@@ -910,21 +958,13 @@ window.SherlingNearlink = {
       $("gate").hidden = false;
       $("gate-title").textContent = title;
       $("gate-text").textContent = text;
-      $("migrate").hidden = true;
+      const loginMsg = $("login-msg");
+      if (loginMsg) loginMsg.textContent = "";
       setStatus("");
     }
 
     function hideGate() {
       $("gate").hidden = true;
-    }
-
-    function showMigrate(remote, local) {
-      if (!alive()) return;
-      state.pendingRemote = remote;
-      state.pendingLocal = local;
-      $("migrate").hidden = false;
-      $("migrate-msg").textContent = "";
-      $("old-token").value = "";
     }
 
     function finishUnlock(online) {
@@ -1014,57 +1054,15 @@ window.SherlingNearlink = {
     }
 
     // 附件单独放进 nearlink-files 分支，不混进站点主分支，也不触发 Pages 构建。
-    async function uploadAttachmentFile(path, bytes, tok) {
-      const content = toBase64(bytes);
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        const head = await branchHead(tok);
-        if (!head.ok) return head.response;
-        const headSha = head.sha;
-        const commitRes = await ghFetch(
-          "GET",
-          GIT_API + "/commits/" + headSha,
-          null,
-          tok,
-        );
-        if (!commitRes.ok) return commitRes;
-        const commit = await commitRes.json();
-        const blobRes = await ghFetch(
-          "POST",
-          GIT_API + "/blobs",
-          { content, encoding: "base64" },
-          tok,
-        );
-        if (!blobRes.ok) return blobRes;
-        const blob = await blobRes.json();
-        const treeRes = await ghFetch(
-          "POST",
-          GIT_API + "/trees",
-          {
-            base_tree: commit.tree.sha,
-            tree: [{ path, mode: "100644", type: "blob", sha: blob.sha }],
-          },
-          tok,
-        );
-        if (!treeRes.ok) return treeRes;
-        const tree = await treeRes.json();
-        const newCommitRes = await ghFetch(
-          "POST",
-          GIT_API + "/commits",
-          { message: "update weekly files", tree: tree.sha, parents: [headSha] },
-          tok,
-        );
-        if (!newCommitRes.ok) return newCommitRes;
-        const newCommit = await newCommitRes.json();
-        const updateRes = await ghFetch(
-          "PATCH",
-          GIT_API + "/refs/heads/" + FILE_BRANCH,
-          { sha: newCommit.sha, force: false },
-          tok,
-        );
-        if (updateRes.ok) return updateRes;
-        if (updateRes.status !== 409 && updateRes.status !== 422) return updateRes;
-      }
-      return new Response(null, { status: 409 });
+    async function uploadAttachmentFile(path, bytes) {
+      return fetch(GROUP_API + "/plan03/file?path=" + encodeURIComponent(path), {
+        method: "PUT",
+        headers: {
+          Authorization: "Bearer " + token(),
+          "Content-Type": "application/octet-stream",
+        },
+        body: bytes,
+      });
     }
 
     async function attachmentBytes(attachment) {
@@ -1072,41 +1070,25 @@ window.SherlingNearlink = {
       if (!/^files\/[0-9a-f]{32}\.bin$/.test(path)) {
         throw new Error("附件路径无效");
       }
-      const sources = [
-        {
-          url: CONTENTS_API + path + "?ref=" + FILE_BRANCH,
-          headers: {
-            Accept: "application/vnd.github.raw+json",
-            ...(state.token ? { Authorization: "Bearer " + state.token } : {}),
-          },
-        },
-        { url: CDN_PREFIX + path, headers: {} },
-      ];
-      let lastError = null;
-      for (const source of sources) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
-        try {
-          const res = await fetch(source.url, {
-            headers: source.headers,
-            cache: "no-store",
-            signal: controller.signal,
-          });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const bytes = new Uint8Array(await res.arrayBuffer());
-          if (!bytes.length) throw new Error("文件为空");
-          return bytes;
-        } catch (err) {
-          lastError = err;
-        } finally {
-          clearTimeout(timer);
-        }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      try {
+        const res = await fetch(GROUP_API + "/plan03/file?path=" + encodeURIComponent(path), {
+          headers: { Authorization: "Bearer " + token() },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (res.status === 401 || res.status === 403) throw new Error("访问码无效");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (!bytes.length) throw new Error("文件为空");
+        return bytes;
+      } catch (err) {
+        const reason = err && err.name === "AbortError" ? "超时" : (err && err.message) || "网络错误";
+        throw new Error("附件读取失败：" + reason);
+      } finally {
+        clearTimeout(timer);
       }
-      const reason =
-        lastError && lastError.name === "AbortError"
-          ? "超时"
-          : (lastError && lastError.message) || "网络错误";
-      throw new Error("附件读取失败：" + reason);
     }
 
     function flashStatus(text) {
@@ -1156,8 +1138,7 @@ window.SherlingNearlink = {
       }
       const tok = token();
       if (!tok) {
-        showGate("需要 GitHub token", "去设置页粘贴 token，回来就能读取和保存。");
-        if (window.SherlingAuth) window.SherlingAuth.goSettings();
+        showGate("仅限组内成员访问", "请输入组内访问码。");
         return;
       }
       state.uploading = true;
@@ -1175,14 +1156,10 @@ window.SherlingNearlink = {
         };
         setStatus("上传中…");
         const path = FILE_PREFIX + randomHex(16) + ".bin";
-        const res = await uploadAttachmentFile(path, sealed.bytes, tok);
+        const res = await uploadAttachmentFile(path, sealed.bytes);
         if (res.status === 401 || res.status === 403) {
-          setStatus("上传失败 · token 失效");
-          if (window.SherlingAuth) {
-            window.SherlingAuth.goSettings(
-              "Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页",
-            );
-          }
+          setStatus("上传失败 · 访问码无效");
+          showGate("访问码无效或已过期", "请重新输入组内访问码。");
           return;
         }
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1206,60 +1183,44 @@ window.SherlingNearlink = {
       }
     }
 
-    async function putRemote(envelope) {
-      const body = {
-        message: "update nearlink weekly",
-        content: toBase64(encoder.encode(JSON.stringify(envelope))),
-      };
-      if (state.sha) body.sha = state.sha;
-      return ghFetch("PUT", API, body, state.token);
+    async function putRemote(data) {
+      return apiFetch("PUT", "/plan03", {
+        data,
+        version: state.serverVersion || 0,
+      });
     }
 
     async function pushNow() {
-      if (!state.ready || !state.dirty || !state.token || !state.key) return;
+      if (!state.ready || !state.dirty || !state.token) return;
       if (state.pushing) {
         state.pending = true;
         return;
       }
       state.pushing = true;
       state.pending = false;
-      let sentVersion = state.version;
+      const sentVersion = state.version;
       setStatus("同步中…");
       try {
-        let res = await putRemote(
-          await sealState(state.data, state.key, state.salt, state.iter),
-        );
-        if (res.status === 409 || res.status === 422) {
-          const remote = await fetchRemote(state.token);
+        let res = await putRemote(state.data);
+        if (res.status === 409) {
+          const remote = await fetchRemote();
           if (remote.status === 200) {
-            let merged = null;
-            try {
-              merged = await decryptRemote(state.token, remote.envelope);
-            } catch {
-              merged = null;
-            }
-            if (merged) {
-              state.data = mergeStates(state.data, merged.data);
-              autoArchiveExpired();
-              state.sha = remote.sha;
-              state.version += 1;
-              sentVersion = state.version;
-              renderForm();
-              renderHistory();
-              renderNotes();
-              res = await putRemote(
-                await sealState(state.data, state.key, state.salt, state.iter),
-              );
-            }
+            state.data = mergeStates(state.data, remote.data);
+            state.serverVersion = remote.serverVersion;
+            autoArchiveExpired();
+            renderForm();
+            renderHistory();
+            renderNotes();
+            res = await putRemote(state.data);
           }
         }
         if (res.status === 401 || res.status === 403) {
-          setStatus("同步失败 · token 失效");
+          showGate("访问码无效或已过期", "请重新输入组内访问码。");
           return;
         }
         if (!res.ok) throw new Error("HTTP " + res.status);
         const json = await res.json().catch(() => null);
-        if (json && json.content && json.content.sha) state.sha = json.content.sha;
+        if (json && typeof json.version === "number") state.serverVersion = json.version;
         if (state.version === sentVersion) {
           state.dirty = false;
           state.syncedAt = Date.now();
@@ -1280,68 +1241,11 @@ window.SherlingNearlink = {
       }
     }
 
-    async function migrateOldToken() {
-      const oldToken = $("old-token").value.trim();
-      const msg = $("migrate-msg");
-      if (!oldToken) {
-        msg.textContent = "先粘贴旧 token";
-        return;
-      }
-      if (!state.pendingRemote) return;
-      const button = $("btn-migrate");
-      button.disabled = true;
-      msg.textContent = "验证中…";
-      try {
-        const remote = state.pendingRemote;
-        let result;
-        try {
-          result = await decryptRemote(oldToken, remote.envelope);
-        } catch {
-          msg.textContent = "旧 token 也无法解密。";
-          return;
-        }
-        let merged = result.data;
-        try {
-          const local = await readLocal(oldToken);
-          if (local && local.dirty) merged = mergeStates(local.data, merged);
-        } catch {
-          // 忽略本机缓存
-        }
-        const salt = toBase64(randomBytes(16));
-        const iter = PBKDF2_ITERATIONS;
-        const key = await deriveCached(state.token, salt, iter);
-        state.key = key;
-        state.salt = salt;
-        state.iter = iter;
-        state.data = normalizeState(merged);
-        state.sha = remote.sha;
-        state.dirty = true;
-        state.syncedAt = null;
-        state.online = true;
-        state.ready = true;
-        state.current = weekKey(new Date());
-        autoArchiveExpired();
-        hideGate();
-        $("app").hidden = false;
-        renderForm();
-        renderHistory();
-        renderNotes();
-        setStatus("重新加密并上传中…");
-        await saveLocalNow();
-        await pushNow();
-        if (state.dirty) setStatus("上传失败 · 内容暂存在本机");
-      } finally {
-        button.disabled = false;
-      }
-    }
-
     async function boot() {
       if (state.loading) return;
       state.loading = true;
       state.ready = false;
       state.pending = false;
-      state.pendingRemote = null;
-      state.pendingLocal = null;
       clearTimeout(pushTimer);
       clearTimeout(localTimer);
       $("app").hidden = true;
@@ -1350,107 +1254,47 @@ window.SherlingNearlink = {
       try {
         const tok = token();
         if (!tok) {
-          showGate("需要 GitHub token", "去设置页粘贴 token，回来就能读取和保存。");
-          if (window.SherlingAuth) window.SherlingAuth.goSettings();
-          return;
-        }
-        if (!(window.crypto && window.crypto.subtle)) {
-          showGate("需要 HTTPS", "这页的加密只在 HTTPS 或 localhost 下可用。");
+          showGate("仅限组内成员访问", "计划 03 是组内的工作记录。请输入组内访问码。");
           return;
         }
         state.token = tok;
-        const local = await readLocal(tok);
+        const local = await readLocal();
         if (!alive()) return;
-        const validation = await validateToken(tok);
-        if (!alive()) return;
-        if (validation === 401) {
-          showGate("token 无效或已过期", "去设置页更新后再回来。");
-          if (window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
-          return;
-        }
-        let online = validation !== 0;
         let remote = null;
-        if (online) {
-          const result = await fetchRemote(tok);
-          if (!alive()) return;
-          if (result.status === 404) {
-            remote = null;
-          } else if (result.status === 200) {
-            remote = result;
-          } else if (result.status === 401) {
-            showGate("token 无效或已过期", "去设置页更新后再回来。");
-            if (window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或已过期，先去设置页更新一下吧。1秒后自动弹至设置页");
-            return;
-          } else if (result.status === 0 || result.status === 403 || result.status >= 500) {
-            online = false;
-          } else {
-            showGate("读取失败", "GitHub 返回 HTTP " + result.status + "。");
-            return;
-          }
+        try {
+          remote = await fetchRemote();
+        } catch {
+          remote = { status: 0 };
         }
-
-        if (remote) {
-          let result = null;
-          try {
-            result = await decryptRemote(tok, remote.envelope);
-          } catch {
-            result = null;
-          }
-          if (result) {
-            if (!alive()) return;
-            state.key = result.key;
-            state.salt = result.salt;
-            state.iter = result.iter;
-            state.sha = remote.sha;
-            state.data = result.data;
-            if (local && local.dirty) {
-              const merged = mergeStates(local.data, state.data);
-              if (JSON.stringify(merged) !== JSON.stringify(state.data)) {
-                state.data = merged;
-                state.dirty = true;
-              }
-            }
-            finishUnlock(online);
-            if (state.dirty) pushNow();
-            return;
-          }
-          if (local && local.dirty) {
-            state.key = local.key;
-            state.salt = local.salt;
-            state.iter = local.iter;
-            state.data = local.data;
-            state.sha = remote.sha;
-            state.dirty = true;
-            finishUnlock(online);
-            pushNow();
-            return;
-          }
-          showGate(
-            "解密失败",
-            "这个 token 不是加密时的那个。换过 token 就展开下面，用旧 token 重新加密。",
-          );
-          showMigrate(remote, local);
+        if (!alive()) return;
+        if (remote && (remote.status === 401 || remote.status === 403)) {
+          showGate("访问码无效或已过期", "请向站主确认组内访问码。");
           return;
         }
-
-        if (local) {
-          state.key = local.key;
-          state.salt = local.salt;
-          state.iter = local.iter;
-          state.data = local.data;
-          state.sha = null;
-          state.dirty = local.dirty;
-          if (online && !state.dirty && hasContent(state.data)) state.dirty = true;
-          finishUnlock(online);
+        if (remote && remote.status === 200) {
+          state.serverVersion = remote.serverVersion;
+          state.data = remote.data;
+          if (local && local.dirty) {
+            const merged = mergeStates(local.data, state.data);
+            if (JSON.stringify(merged) !== JSON.stringify(state.data)) {
+              state.data = merged;
+              state.dirty = true;
+            }
+          }
+          finishUnlock(true);
           if (state.dirty) pushNow();
           return;
         }
-        if (online) {
-          state.salt = toBase64(randomBytes(16));
-          state.iter = PBKDF2_ITERATIONS;
-          state.key = await deriveCached(tok, state.salt, state.iter);
+        if (local) {
+          state.data = normalizeState(local.data);
+          state.serverVersion = local.serverVersion || 0;
+          state.dirty = local.dirty;
+          finishUnlock(false);
+          return;
+        }
+        if (remote && remote.status === 404) {
           state.data = { entries: {}, notes: [] };
-          state.sha = null;
+          state.serverVersion = 0;
           state.dirty = false;
           finishUnlock(true);
           return;
@@ -1464,6 +1308,34 @@ window.SherlingNearlink = {
       }
     }
 
+    async function loginGroup() {
+      const input = $("group-key-input");
+      const message = $("login-msg");
+      const value = input ? input.value.trim() : "";
+      if (!value) {
+        if (message) message.textContent = "请输入组内访问码";
+        return;
+      }
+      if (message) message.textContent = "验证中…";
+      try {
+        const res = await fetch(GROUP_API + "/me", {
+          headers: { Authorization: "Bearer " + value },
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          if (message) message.textContent = "访问码无效或已过期";
+          return;
+        }
+        try {
+          localStorage.setItem(GROUP_KEY, value);
+        } catch {}
+        if (message) message.textContent = "";
+        await boot();
+      } catch {
+        if (message) message.textContent = "网络异常，请稍后重试";
+      }
+    }
+
     function init() {
       for (const id of ["f-progress", "f-blockers", "f-next"]) {
         const el = $(id);
@@ -1474,7 +1346,14 @@ window.SherlingNearlink = {
           onEdit();
         });
       }
-      $("btn-migrate").addEventListener("click", migrateOldToken);
+      $("btn-group-login").addEventListener("click", loginGroup);
+      const groupKeyInput = $("group-key-input");
+      if (groupKeyInput) groupKeyInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          loginGroup();
+        }
+      });
       $("ppt-input").addEventListener("change", onPptPicked);
       const noteNew = $("note-new");
       noteNew.addEventListener("paste", onPaste);

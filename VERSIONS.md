@@ -15,6 +15,15 @@
 
 ## 历史
 
+### v4.4 — 2026-12-30 · 计划 03/05 组内访问权限
+
+- 计划 03（星闪研究周报）与计划 05（临时加班）改为组内访问码登录，仅组内成员可访问和编辑；数据与附件不再读写公开仓库。
+- 新增 Cloudflare Pages Functions `/api/group/*`（`me`、`plan03`、`plan05`、`plan05/image`、`plan05/file`、`plan03/file`）：D1 `group_tokens` 只存访问码 SHA-256（可吊销、role read/write、名称），D1 `group_docs` 存 plan03/plan05 JSON（乐观锁 version）；R2 私有前缀 `group/plan03/files/`、`group/plan05/files/`、`group/plan05/images/` 存附件与图片；所有 group API 校验 Origin 与 Bearer 访问码（站主 GitHub token 仍可用）。
+- 生成并分配两个组内访问码（组友一、组友二，write 权限，仅能访问这两个计划）；计划 03 原有周报/PPT 与计划 05 日志/说明迁移进 D1/R2；计划 03 改为组内共享数据，PPT 仍单文件 AES-GCM 加密存私有 R2；计划 05 图片/资料经鉴权接口加载与下载。
+- 移除公开文件 `src/data/temp-overtime.json`、`public/downloads/raw32-pressure-conversion-20261230.md`、`plan-state/nearlink-weekly.json`（旧版本仍在 git 历史中）。
+- 安全边界：组内访问码只能读写计划 03/05 的组数据，不能修改网站其他页面/数据；站主 GitHub token 仍为全站管理员凭证；计划 04 记录并归档本次需求。
+- 验证：本地 Edge headless 计划 03/05 门禁、登录、读取、附件/资料下载均通过；两个访问码 PUT 写入 200、无凭证 401；`npm run build` 28 页通过。
+
 ### v4.3.bug-fixed — 2026-12-30 · 计划页滚动加载条修复与开发经验补充
 
 - 修复计划页单纯上下滑动仍出现浏览器加载进度条：`astro.config.mjs` 设置 `prefetch: false` 关闭 Astro ClientRouter 自动预取；`Editorial.astro` 的 `html`/`body` 增加 `overscroll-behavior-y: none` 禁用下拉刷新/回弹触发重新加载。
