@@ -15,6 +15,13 @@
 
 ## 历史
 
+### v4.3.bug-fixed — 2026-12-30 · 计划页滚动加载条修复与开发经验补充
+
+- 修复计划页单纯上下滑动仍出现浏览器加载进度条：`astro.config.mjs` 设置 `prefetch: false` 关闭 Astro ClientRouter 自动预取；`Editorial.astro` 的 `html`/`body` 增加 `overscroll-behavior-y: none` 禁用下拉刷新/回弹触发重新加载。
+- `docs/web-creation-experience.md` 新增设计哲学第 13 条：无论网站优化与更新计划在哪里提出（包括直接在 DSH 对话框提出），完工后都要存档在网站里，作为历史足迹。
+- 计划 04 `src/data/site-updates.json` 追加并归档本次需求；`docs/context.md` 同步。
+- 验证：`npm run build` 28 页；本地 Edge headless 验证计划页 html/body overscroll 为 none、悬停不触发 prefetch 链接、ClientRouter 软导航正常；线上部署后版本显示 4.3.bug-fixed。
+
 ### v4.3 — 2026-12-30 · 首页「继续浏览」与访问体验修复
 
 - 首页移除原「计划」入口，改为「继续浏览」列表：按当前访问者展示最近 3–5 个去重页面（标题/路径/时间），保留线栏条目的线栏样式；无记录时隐藏。

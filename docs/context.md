@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-30。站点当前版本：**v4.3**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-30。站点当前版本：**v4.3.bug-fixed**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -43,7 +43,7 @@
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 37 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条）。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 38 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条）。
 - `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
 - `src/data/temp-overtime.json` — 计划 05「临时加班」日志与图片（`items` 数组：`id`、`ts` 完整 ISO 时间、`text` 正文、`images` 数组；顶层 `images` 为页面独立图片；图片项 `{id,name,tags,span,archivedAt}`，`name` 为图片站 `img/<name>`；页面按时间倒序显示，可在线上通过 GitHub token 增改删、上传图片、存档/恢复；无 R2 删除逻辑）。
 - `src/data/today.json` — 计划 06「今天所做的工作」日志（`items` 数组：`id`、`ts`、`text`、`images`；当前 `items: []`；页面 `/plan/today/` 通过 GitHub token 读写）。
@@ -62,7 +62,7 @@
 - `src/lib/markdown.ts` — 零依赖 Markdown 渲染：支持标题/列表/引用/代码块/粗体/链接；实现了「代码卡」（可有语言标签、行号、深色、复制、下载）与 ```` ```output ```` 折叠「预期输出」，以及 `[[词条]]` 链到 `/glossary/<term>/`。
 - `src/lib/plan-rail.js` — 计划页纵线统一长度的纯逻辑：`resolveRailHeight(heights, current)` 只升不降，取最长计划纵线为标准。
 - `src/lib/nearlink-weekly.js` — 星闪组会周报的 PBKDF2 + AES-GCM 加解密、周日期与状态合并工具（entries 与独立随记 notes，notes 按 id/updatedAt 合并、删除用墓碑；`weekKey` 以周三 23:59:59 为界、`isWeekExpired`、每项 `archivedAt` 与 notes `week`/`archivedAt`），以及附件独立密钥加密（`sealAttachment` / `openAttachment`，上限 50 MB；页面与 Node 测试共用）。
-- `src/themes/Editorial.astro` — 在用主题，含全局内联：token 状态读取、Service Worker 注册（v4.3 移除手动页面预取，避免浏览器加载进度条闪烁）、首页「继续浏览」脚本（`/api/recent`）；v3.23 起挂 `<ClientRouter />`（Astro 软导航）与全站唯一的上传进度条 `#upload-progress`（`transition:persist="upload-progress"`，切页迁移同一节点）。
+- `src/themes/Editorial.astro` — 在用主题，含全局内联：token 状态读取、Service Worker 注册（v4.3 移除手动页面预取；v4.3.bug-fixed 关闭 Astro 自动 prefetch 并在 html/body 禁用 overscroll 下拉刷新，避免滚动触发加载进度条）、首页「继续浏览」脚本（`/api/recent`）；v3.23 起挂 `<ClientRouter />`（Astro 软导航）与全站唯一的上传进度条 `#upload-progress`（`transition:persist="upload-progress"`，切页迁移同一节点）。
 - **软导航脚本约定（v3.23 起）**：所有会执行的页面/组件 `<script>` 统一加 `data-astro-rerun`（纯 JSON 的 `<script type="application/json">` 不要加）；带静态 `import` 的脚本在加 `data-astro-rerun` 后会被原样内联成无 `type="module"` 的脚本而报错，必须改成 `is:inline data-astro-rerun` 经典脚本（或像周报页那样用 `?raw` 取库源码并 `set:html` 注入）；重复执行的脚本用 IIFE 包裹，窗口/文档监听用 `AbortController` 在 `astro:before-swap` 时清理，异步回调前检查关键 DOM 是否仍在文档中。当前 27 个可执行脚本已全部加 `data-astro-rerun`。
 - `public/sw.js` — Service Worker（缓存名 `sherling-site-v1`；导航 SWR、`/_astro/` 缓存优先、城市 JSON SWR）。改版后如需强制更新可提升缓存名。
 - `astro.config.mjs` — `site: "https://sherling1024.github.io"`、`trailingSlash: "always"`、`build.format: "directory"`、`inlineStylesheets: "always"`、`vite.server.port: 4321`、`devToolbar.enabled: false`（本地预览不显示遮挡底部按钮的黑色 Astro 工具条）。
@@ -88,7 +88,7 @@
 - `sherling_sign_preview_v1` — 首页签名的本地预览数据（仅本地/局域网预览编辑时使用，不写线上）
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机密文缓存（含 dirty 标记，token 派生密钥加密）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.3，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.3.bug-fixed，本次发布）。
 - `sherling_vid` — 匿名访问统计与最近浏览的本地随机 ID（24 位十六进制，清除浏览器数据会变化）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
@@ -150,7 +150,7 @@
   - CSS 内联（`inlineStylesheets: "always"`，首页 0 个外部 stylesheet 请求）。
   - 城市边界 135KB JSON 仅 `k≥2.2` 懒加载（初始请求 0，放大后 1）。
   - 图片 `loading="lazy"`、`decoding="async"`（时间线封面/城市相册）。
-  - v4.3 移除站内链接手动预取，仅保留 ClientRouter 软导航；Service Worker 注册带 `window.__sherlingSwBound` 守卫。
+  - v4.3 移除站内链接手动预取；v4.3.bug-fixed 设置 `prefetch: false` 关闭 ClientRouter 自动预取，并在 html/body 加 `overscroll-behavior-y: none` 禁用下拉刷新；保留 ClientRouter 软导航；Service Worker 注册带 `window.__sherlingSwBound` 守卫。
   - Service Worker `public/sw.js`（缓存 `sherling-site-v2`；导航网络优先、`/_astro/` 缓存优先、城市 JSON 缓存并后台刷新）+ 注册。**注意 SW/浏览器缓存会让线上更改需要刷新（或第二次访问）才生效。**
 - Cloudflare 图片站已实现（v3.2）：独立 Pages 项目 `sherling-images`（`https://sherling-images.pages.dev`，工程 `cloudflare-images/`）把 23 张旅行原图存到私有 R2 桶 `sherling-website`，通过 Pages Function `/img/<文件名>` 输出；主站 `trips.astro` 的沉浸式预览优先用该站原图，`?download=1` 下载，`PUBLIC_ORIGINAL_BASE` 可覆盖基址，加载失败回退本地 WebP。上传：`cd cloudflare-images && npm run upload`；部署：`npm run deploy`。主站线上「上传图片」上传新照片时也会自动把原图保存到 R2（`POST /upload`，复用 GitHub token 鉴权），并把映射登记进 `trip-originals.json`；本地/局域网测试上传仍只写本地缓存。WebP 缩略图与 `trips.json` 仍在 GitHub Pages。主站 HTML 仍托管 GitHub Pages（文章方案：主站不变、Cloudflare 专存高清图片）；若以后要让文字/HTML 也走 Cloudflare CDN，再按 Cloudflare Pages 完整迁移评估。
 - 访问统计（v3.20）：主站走 Cloudflare Pages 图片站 Functions + D1（库 `sherling-analytics`，绑定 `ANALYTICS`）。`POST https://sherling-images.pages.dev/api/hit`（CORS 仅主站/本地来源）按自然日（Asia/Shanghai）记录 PV，并用 `day|IP|UA|HIT_SALT` 的 SHA-256 前 16 字节作为每日访客标识算 UV，不保存原始 IP/UA；`/stats`、`/settings` 服务端也不计入；`SiteAnalytics.astro` 在 `Editorial.astro` 的 `<head>` 上报，浏览器 `localStorage` 已设置 `sherling_gh_token` 时不上报 `/api/hit`（站主不计入统计）；v3.21.bug-fixed.1 起只在线上主站 `sherling1024.github.io` 且 `navigator.webdriver` 为假时上报，`/api/hit` 也只接受生产主站 Origin（本地/局域网/Tailscale 预览与自动化测试不计入）。v3.22 起新增匿名访客画像：`SiteAnalytics.astro` 在 `localStorage.sherling_vid` 生成 24 位十六进制随机 ID 并随 `/api/hit` 上报；`/api/hit` 用 `request.cf` 记录国家/省/市、用 UA 归类浏览器/系统/设备，写入 `visitor_profiles` 与 `visitor_hits`（不存原始 IP/UA），`GET /api/visitors`（站长 GitHub Token）供 `/stats/` 的「最近访客」展示，匿名画像一直保留；清除浏览器数据/换设备会变成新访客，旧访客无法补全。`GET /api/stats?days=7` 需 GitHub Token（校验主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面 PV；后台页 `/stats/` 不设公开入口（仅直链访问，加 `noindex,nofollow`；无 Token 自动跳设置页）。Cloudflare Pages 独立部署：`cd cloudflare-images && npm run deploy`，修改 Functions 后需重新部署；D1 schema 在 `cloudflare-images/schema.sql`，密钥 `HIT_SALT` 用 `wrangler pages secret put HIT_SALT --project-name sherling-images`。
@@ -204,7 +204,8 @@ npm run build      # 当前 28 页；可在 .tmp 下用 Edge headless 截图验�
 
 ## 11. 近期状态与待办
 
-- v4.3（本次发布）：首页「继续浏览」与访问体验修复——首页计划入口改为按身份展示最近 3–5 个去重页面（站主 GitHub token 跨设备 `owner`，普通访客本地 vid；D1 `recent_visits` + `/api/recent`）；移除手动页面预取修复浏览器加载进度条；移动端旅行地图广东/香港重叠区按触点选最近城市；计划 04 中访客审计、地图去重、进度条、首页推送四项完成并归档；`package.json` 4.3.0、`version.json` "4.3"。
+- v4.3.bug-fixed（本次发布）：计划页上下滑动触发浏览器加载进度条修复——关闭 Astro 自动 prefetch（`astro.config.mjs` `prefetch: false`）并在 `Editorial.astro` 的 html/body 加 `overscroll-behavior-y: none`，阻止下拉刷新/回弹触发重新加载；`docs/web-creation-experience.md` 新增设计哲学第 13 条：所有渠道提出的网站优化与更新计划完工后必须存档，作为历史足迹；本次需求已归档至计划 04。`package.json` 4.3.bug-fixed、`version.json` "4.3.bug-fixed"。
+- v4.3（已发布）：首页「继续浏览」与访问体验修复——首页计划入口改为按身份展示最近 3–5 个去重页面（站主 GitHub token 跨设备 `owner`，普通访客本地 vid；D1 `recent_visits` + `/api/recent`）；移除手动页面预取修复浏览器加载进度条；移动端旅行地图广东/香港重叠区按触点选最近城市；计划 04 中访客审计、地图去重、进度条、首页推送四项完成并归档；`package.json` 4.3.0、`version.json` "4.3"。
 - v4.2.bug-fixed（已发布）：AI 批改适配 Workers 免费计划——默认模型改为 `@cf/qwen/qwen2.5-7b-instruct`，依次回退 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/meta/llama-3.1-8b-instruct-fast`（解析失败也会试下一个，`AI_MODEL` 仍可覆盖）；线上真实作答 + AI 批改验证通过（命中 llama-3.3-70b，80 分/掌握），测试作答已清理；`package.json` 4.2.bug-fixed、`version.json` "4.2.bug-fixed"。
 - v4.2（已发布）：计划 07「星闪学习」交互式作答与 AI 批改——每个主题可展开答题框、提交答案并查看参考要点；作答存 D1 `study_attempts`（`/api/study-attempts`），AI 批改走 Cloudflare Workers AI binding `AI`（`/api/study-grade`，默认 `@cf/deepseek-ai/deepseek-v4.1-flash-1214`，支持 `AI_API_KEY` 回退）；页面新增复习进度条、累计作答次数/平均分与待复习数；3 个起始主题补充 `keyPoints`；`npm run build` 28 页通过，Edge headless 与 Node 函数测试通过，D1 远程迁移/Pages 部署完成；`package.json` 4.2.0、`version.json` "4.2"。
 - v4.1（已发布）：计划 07「星闪学习」新增只读学习资料库（6 篇：3 官方 + 3 实战）与 3 个起始复习主题；主题通过可选 `sources` 关联资料并在卡片上显示链接；数据文件 `src/data/nearlink-materials.json`、`src/data/nearlink-study.json`；`package.json` 4.1.0、`version.json` "4.1"；`npm run build` 28 页通过，Edge headless 验证通过。
