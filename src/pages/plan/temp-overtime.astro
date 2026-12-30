@@ -2,6 +2,8 @@
 import Editorial from "../../themes/Editorial.astro";
 import data from "../../data/temp-overtime.json";
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 interface OtImage { id?: string; name?: string; tags?: string[]; span?: number; archivedAt?: string | null }
 interface LogItem { id?: string; ts?: string; date?: string; text?: string; images?: OtImage[] }
 
@@ -52,6 +54,13 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
 
   <div class="ot">
     <p class="ot-kicker">计划 05 · 日志</p>
+    <div class="ot-download" aria-label="资料下载">
+      <span class="ot-download-label">资料下载</span>
+      <a class="ot-file" href={`${base}/downloads/raw32-pressure-conversion-20261230.md`} download>
+        <span class="ot-file-name">四字节 raw32 换算压力说明</span>
+        <span class="ot-file-meta">Markdown · 2026-12-30 · 下载</span>
+      </a>
+    </div>
     <div class="ot-form" id="ot-form" hidden>
       <textarea id="ot-text" rows="3" maxlength="2000" placeholder="记录一条临时加班的日志……"></textarea>
       <div class="ot-form-pick">
@@ -139,6 +148,12 @@ const seed = JSON.stringify({ originalBase: ORIGINAL_BASE, items, images: pageIm
   .ot-icon svg { display: block; width: 27px; height: 27px; }
   .ot { max-width: 48em; }
   .ot-kicker { margin: 0 0 18px; font-size: 0.74rem; letter-spacing: 0.12em; color: var(--muted); }
+  .ot-download { display: flex; flex-direction: column; gap: 6px; margin: 0 0 22px; padding: 12px 14px; border: 1px solid var(--rule); background: rgba(0, 0, 0, 0.012); }
+  .ot-download-label { font-size: 0.72rem; letter-spacing: 0.1em; color: var(--muted); }
+  .ot-file { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--ink); text-decoration: none; }
+  .ot-file:hover .ot-file-name, .ot-file:focus-visible .ot-file-name { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .ot-file-name { font-family: var(--serif); font-size: 1.05rem; }
+  .ot-file-meta { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
   .ot-form { margin: 0 0 12px; }
   .ot-form[hidden] { display: none; }
   .ot-form textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; line-height: 1.8; padding: 4px 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; resize: vertical; min-height: 96px; }
