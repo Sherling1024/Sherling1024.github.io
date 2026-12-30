@@ -15,6 +15,15 @@
 
 ## 历史
 
+### v4.3 — 2026-12-30 · 首页「继续浏览」与访问体验修复
+
+- 首页移除原「计划」入口，改为「继续浏览」列表：按当前访问者展示最近 3–5 个去重页面（标题/路径/时间），保留线栏条目的线栏样式；无记录时隐藏。
+- 站主用 GitHub token 在服务端校验身份并记为 `owner`，手机与桌面端互通；普通访客使用 `localStorage.sherling_vid`；新增 Cloudflare D1 `recent_visits` 表（identity、path、title、ts，按 identity+path upsert，每身份保留最近 30 条）与 `functions/api/recent.js`（GET/POST，Origin 限制，匿名/owner 分离）；`SiteAnalytics.astro` 同步记录最近浏览（仍只在线主站、非自动化浏览器；站主不计入访问统计）。
+- 浏览器加载进度条修复：移除 `Editorial.astro` 的手动页面 `<link rel="prefetch">` 预取，保留 Service Worker 缓存；ClientRouter 软导航保持不变。
+- 移动端旅行地图去重：广东/香港拥挤区域改为按触点坐标在 14px 内选最近城市（`nearestDotAt`），城市名标签优先；桌面端交互不变。
+- 计划 04：2026-12-28 访客审计（D1 中 13 条回归测试访问已清理并说明）、地图去重、进度条修复、首页推送四项完成并归档。
+- 验证：`npm run build` 28 页通过；本地 Edge headless 验证最近列表桌面/移动渲染、空态隐藏、软导航无报错；`/api/recent` 匿名写入/读取/Origin 拦截 curl 通过；D1 远程迁移与 Cloudflare Pages 部署完成。
+
 ### v4.2.bug-fixed — 2026-12-29 · AI 批改适配 Workers 免费计划
 
 - Workers AI 默认模型由 `@cf/deepseek-ai/deepseek-v4.1-flash-1214`（免费计划不可用）改为 `@cf/qwen/qwen2.5-7b-instruct`，并依次回退 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`、`@cf/meta/llama-3.1-8b-instruct-fast`；解析失败的模型也会继续尝试下一个；`AI_MODEL` 仍可指定单个模型。

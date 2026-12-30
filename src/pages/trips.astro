@@ -601,6 +601,16 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       }, true);
       let drag = null, moved = 0, pinch = null, downDot = null, gestureChanged = false;
       const pts = new Map();
+      const nearestDotAt = (x, y, radius = 14) => {
+        let best = null;
+        let bestDist = radius;
+        for (const d of dots) {
+          const r = d.getBoundingClientRect();
+          const dist = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+          if (dist <= bestDist) { bestDist = dist; best = d; }
+        }
+        return best;
+      };
       svg.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
         ensureAllCities();
@@ -617,9 +627,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             screenOriginX = ctm0.e;
             screenOriginY = ctm0.f;
           }
-          downDot = e.target && e.target.closest
-            ? e.target.closest(".dot, .dot-hit, .map-label")
+          const label = e.target && e.target.closest
+            ? e.target.closest(".map-label[data-city]")
             : null;
+          downDot = label || nearestDotAt(e.clientX, e.clientY, 14);
         } else {
           downDot = e.target && e.target.closest ? e.target.closest(".dot") : null;
         }

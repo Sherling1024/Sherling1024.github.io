@@ -54,3 +54,13 @@ CREATE TABLE IF NOT EXISTS study_attempts (
 );
 CREATE INDEX IF NOT EXISTS idx_study_attempts_item_created ON study_attempts(item_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_study_attempts_created ON study_attempts(created_at DESC);
+
+-- 最近浏览（v4.3）：站主用 token 跨设备记为 owner；普通访客用 localStorage 随机 vid。
+CREATE TABLE IF NOT EXISTS recent_visits (
+  identity TEXT NOT NULL,
+  path TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  ts INTEGER NOT NULL,
+  PRIMARY KEY (identity, path)
+);
+CREATE INDEX IF NOT EXISTS idx_recent_visits_identity_ts ON recent_visits(identity, ts DESC);

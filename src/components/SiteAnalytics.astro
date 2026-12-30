@@ -4,14 +4,15 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
 <script define:vars={{ BASE }} data-astro-rerun>
   (() => {
     try {
-      // 只在线上主站统计；本地预览、局域网/Tailscale 测试与自动化浏览器不计入
+      // 只在线上主站记录；本地预览、局域网/Tailscale 测试与自动化浏览器不计入
       if (location.protocol !== "https:" || location.hostname !== "sherling1024.github.io") return;
       if (navigator.webdriver) return;
-      const token = (localStorage.getItem("sherling_gh_token") || "").trim();
-      if (token) return; // 站主本机访问不计入
       if (navigator.doNotTrack === "1") return;
+
+      const token = (localStorage.getItem("sherling_gh_token") || "").trim();
       const path = location.pathname;
-      if (!path || path.startsWith("/stats")) return;
+      if (!path || path.startsWith("/api/") || path === "/rss.xml") return;
+
       let vid = "";
       try {
         vid = localStorage.getItem("sherling_vid") || "";
@@ -22,6 +23,25 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
           localStorage.setItem("sherling_vid", vid);
         }
       } catch { vid = ""; }
+
+      // 最近浏览：站主用 token 在服务端识别为 owner（跨设备）；普通访客按本地 vid。
+      // 后台/设置页不记录。
+      if (path !== "/" && !/^\/(stats|settings|write)(\/|$)/.test(path)) {
+        const heading = document.querySelector("h1, .page-h");
+        const title = ((heading && heading.textContent) || document.title || "").replace(/\s+/g, " ").trim().slice(0, 120);
+        const headers = { "Content-Type": "text/plain;charset=UTF-8" };
+        if (token) headers.Authorization = "Bearer " + token;
+        fetch(BASE + "/api/recent", {
+          method: "POST",
+          body: JSON.stringify({ path, title, vid }),
+          headers,
+          keepalive: true,
+          mode: "cors",
+        }).catch(() => {});
+      }
+
+      if (token) return; // 站主本机访问不计入访问统计
+      if (path.startsWith("/stats")) return;
       fetch(BASE + "/api/hit", {
         method: "POST",
         body: JSON.stringify(vid ? { path, vid } : { path }),

@@ -40,6 +40,7 @@ const isNavOn = (href) => {
   return curPath === h || curPath.startsWith(h + "/");
 };
 const description = site.intro;
+const ANALYTICS_BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.pages.dev";
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL("/og-cover.jpg", Astro.site).href;
 const ogType = "website";
@@ -126,26 +127,13 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
               </div>
             </section>
 
-            <div class="home-side">
-            <section class="list">
-              <div class="list-head">
-                <a class="head-all" href={`${base}/plan/`} aria-label="查看全部计划"><h2>计划</h2></a>
-              </div>
-              <a class="row" href={`${base}/plan/embedded-linux-7days/`}>
-                <time>7 天</time>
-                <div>
-                  <h3>嵌入式 Linux 七天入门</h3>
-                  <p>每天 2 小时，用 WSL 替代虚拟机，从命令行一路到登录开发板。</p>
+            <div class="home-side" id="home-side" hidden>
+              <section class="list" id="home-recent">
+                <div class="list-head">
+                  <div class="head-all"><h2>继续浏览</h2></div>
                 </div>
-              </a>
-              <a class="row" href={`${base}/plan/foshan-tutoring/`}>
-                <time>每周六</time>
-                <div>
-                  <h3>佛山家教：初三数学提分</h3>
-                  <p>每周六 2 小时，内容按学生的实际情况逐步补充。</p>
-                </div>
-              </a>
-            </section>
+                <div id="home-recent-rows"></div>
+              </section>
             </div>
           </div>
         )}
@@ -531,37 +519,74 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
 
   <script is:inline data-astro-rerun>
   (() => {
-    // 悬停/聚焦时预取同站页面，点击更快
-    if (window.__sherlingPrefetchBound) return;
-    window.__sherlingPrefetchBound = true;
-    const seen = new Set();
-    const conn = navigator.connection || {};
-    if (conn.saveData) return;
-    const prefetch = (a) => {
-      try {
-        const u = new URL(a.href, location.href);
-        if (u.origin !== location.origin) return;
-        if (!/^https?:$/.test(u.protocol)) return;
-        const href = u.pathname + u.search;
-        if (href === location.pathname + location.search) return;
-        if (seen.has(href) || seen.size >= 12) return;
-        if (/\.(xml|json|webp|png|jpe?g|svg|ico|zip|pdf)$/i.test(u.pathname)) return;
-        seen.add(href);
-        const l = document.createElement("link");
-        l.rel = "prefetch"; l.href = u.href; l.as = "document";
-        document.head.appendChild(l);
-      } catch {}
-    };
-    const on = (e) => { const a = e.target && e.target.closest && e.target.closest("a[href]"); if (a) prefetch(a); };
-    document.addEventListener("pointerover", on, { passive: true });
-    document.addEventListener("focusin", on, { passive: true });
-    document.addEventListener("touchstart", on, { passive: true });
-    // Service Worker：回访页面秒开
+    // 只保留 Service Worker 缓存；不再手动预取页面（避免浏览器加载进度条闪烁）
+    if (window.__sherlingSwBound) return;
+    window.__sherlingSwBound = true;
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {}); });
     }
   })();
   </script>
+  {kind === "home" && (
+  <script define:vars={{ ANALYTICS_BASE }} data-astro-rerun>
+    (() => {
+      const side = document.getElementById("home-side");
+      const rows = document.getElementById("home-recent-rows");
+      if (!side || !rows) return;
+      let token = "";
+      let vid = "";
+      try { token = (localStorage.getItem("sherling_gh_token") || "").trim(); } catch {}
+      try {
+        vid = localStorage.getItem("sherling_vid") || "";
+        if (!/^[a-f0-9]{16,32}$/.test(vid)) {
+          const bytes = new Uint8Array(12);
+          crypto.getRandomValues(bytes);
+          vid = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+          localStorage.setItem("sherling_vid", vid);
+        }
+      } catch {}
+      const headers = {};
+      if (token) headers.Authorization = "Bearer " + token;
+      const endpoint = ANALYTICS_BASE + "/api/recent" + (vid ? "?vid=" + encodeURIComponent(vid) : "");
+      const fmtTime = (ts) => {
+        const d = new Date(Number(ts));
+        if (Number.isNaN(d.getTime())) return "";
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+        return sameDay ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      };
+      const load = () => fetch(endpoint, { headers, mode: "cors", cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const items = data && Array.isArray(data.items) ? data.items.slice(0, 5) : [];
+          const shown = [];
+          for (const it of items) {
+            if (!it || typeof it.path !== "string" || !it.path.startsWith("/")) continue;
+            const a = document.createElement("a");
+            a.className = "row";
+            a.href = it.path;
+            const time = document.createElement("time");
+            time.textContent = fmtTime(it.ts);
+            const div = document.createElement("div");
+            const h3 = document.createElement("h3");
+            h3.textContent = String(it.title || it.path).slice(0, 120);
+            const p = document.createElement("p");
+            p.textContent = it.path;
+            div.append(h3, p);
+            a.append(time, div);
+            shown.push(a);
+          }
+          if (!shown.length) return;
+          rows.replaceChildren(...shown);
+          side.hidden = false;
+        })
+        .catch(() => {});
+      setTimeout(load, 150);
+    })();
+  </script>
+  )}
+
   <script is:inline>
   (() => {
     if (window.__sherlingUploadGuard) return;
@@ -630,6 +655,7 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
   }
   .home-grid .hero { padding: clamp(12px, 1.6vw, 26px) 0 clamp(8px, 1.2vw, 16px); }
   .home-grid .lede { max-width: 22em; }
+  .home-side[hidden] { display: none; }
   .home-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 1.8vw, 26px); align-content: start; }
   /* 首页层级线：栏目标题下方用红色粗横线（点击进入全部），第二层条目用普通『纵』线 */
   .home-side .list-head { display: block; border-top: 0; padding: 0; }
