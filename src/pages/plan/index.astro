@@ -7,7 +7,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <Editorial
   title={`计划 · 总览 | ${site.title}`}
-  description="学习计划与每周任务：嵌入式 Linux 七天入门、佛山家教初三数学提分、每周三 FWM 老师组会、网站优化与更新、临时加班、今天所做的工作、星闪学习。"
+  description="学习计划与每周任务：星闪学习、嵌入式 Linux 七天入门、佛山家教初三数学提分、每周三 FWM 老师组会、网站优化与更新、临时加班、今天所做的工作。"
   kind="custom"
   wide
   flush
@@ -18,8 +18,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
     <ol class="plist">
       <li class="pitem">
-        <a class="prow" href={`${base}/plan/embedded-linux-7days/`}>
+        <a class="prow" href={`${base}/plan/nearlink-study/`}>
           <span class="pidx">01</span>
+          <span class="pmain">
+            <span class="ptitle">星闪学习</span>
+          </span>
+        </a>
+      </li>
+      <li class="pitem">
+        <a class="prow" href={`${base}/plan/embedded-linux-7days/`}>
+          <span class="pidx">02</span>
           <span class="pmain">
             <span class="ptitle">嵌入式 Linux 七天入门</span>
             <span class="pstatus"><em>进度</em><span id="linux-status">点进去开始勾选 →</span></span>
@@ -28,7 +36,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       </li>
       <li class="pitem">
         <a class="prow" href={`${base}/plan/foshan-tutoring/`}>
-          <span class="pidx">02</span>
+          <span class="pidx">03</span>
           <span class="pmain">
             <span class="ptitle">佛山家教：初三数学提分</span>
           </span>
@@ -36,7 +44,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       </li>
       <li class="pitem">
         <a class="prow" href={`${base}/plan/nearlink-weekly/`} data-needs-token="1">
-          <span class="pidx">03</span>
+          <span class="pidx">04</span>
           <span class="pmain">
             <span class="ptitle">组会：星闪研究进度汇报（FWM 老师）</span>
           </span>
@@ -44,7 +52,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       </li>
       <li class="pitem">
         <a class="prow" href={`${base}/plan/site-updates/`}>
-          <span class="pidx">04</span>
+          <span class="pidx">05</span>
           <span class="pmain">
             <span class="ptitle">网站优化与更新</span>
           </span>
@@ -52,7 +60,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       </li>
       <li class="pitem">
         <a class="prow" href={`${base}/plan/temp-overtime/`}>
-          <span class="pidx">05</span>
+          <span class="pidx">06</span>
           <span class="pmain">
             <span class="ptitle">临时加班</span>
           </span>
@@ -60,17 +68,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       </li>
       <li class="pitem">
         <a class="prow" href={`${base}/plan/today/`}>
-          <span class="pidx">06</span>
-          <span class="pmain">
-            <span class="ptitle">今天所做的工作</span>
-          </span>
-        </a>
-      </li>
-      <li class="pitem">
-        <a class="prow" href={`${base}/plan/nearlink-study/`}>
           <span class="pidx">07</span>
           <span class="pmain">
-            <span class="ptitle">星闪学习</span>
+            <span class="ptitle">今天所做的工作</span>
           </span>
         </a>
       </li>

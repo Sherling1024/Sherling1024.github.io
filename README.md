@@ -2,8 +2,8 @@
 
 线上地址：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
-Astro 静态站，当前用 A 风格（纸感 Editorial）。网站 v4 起大幅精简：只保留首页、计划、旅行、关于四个入口，不再有文章/写文章/清单页面。站点信息在 `src/data/content.ts`，旅行在 `src/data/trips.json`，计划 04 的优化记录在 `src/data/site-updates.json`；计划 07 的主题与资料分别在 `src/data/nearlink-study.json`、`src/data/nearlink-materials.json`；主题支持交互式作答、AI 批改与进度统计（作答存 Cloudflare D1）；计划 03（星闪研究周报）与计划 05（临时加班）仅限组内成员用访问码访问，数据存受保护的 D1/R2。
-版本记录见 [VERSIONS.md](VERSIONS.md)（当前 v4.7）。
+Astro 静态站，当前用 A 风格（纸感 Editorial）。网站 v4 起大幅精简：只保留首页、计划、旅行、关于四个入口，不再有文章/写文章/清单页面。站点信息在 `src/data/content.ts`，旅行在 `src/data/trips.json`，计划 05 的优化记录在 `src/data/site-updates.json`；计划 01 的主题与资料分别在 `src/data/nearlink-study.json`、`src/data/nearlink-materials.json`；主题支持交互式作答、AI 批改与进度统计（作答存 Cloudflare D1）；计划 04（星闪研究周报）与计划 06（临时加班）仅限组内成员用访问码访问，数据存受保护的 D1/R2。
+版本记录见 [VERSIONS.md](VERSIONS.md)（当前 v4.8）。
 
 ## 栏目（v4）
 
@@ -13,7 +13,7 @@ Astro 静态站，当前用 A 风格（纸感 Editorial）。网站 v4 起大幅
 - `/about/`：关于。
 - `/settings/`：token 与数据管理，全站唯一入口。
 - `/rss.xml`：保留空 feed 路由，页面不显示 RSS 入口。
-- 已移除：`/writings/`（文章列表/详情）、`/write/`（写文章）、`/list/`（清单）；2026-12-17 两篇网站计划文章已迁移到计划 04 存档。
+- 已移除：`/writings/`（文章列表/详情）、`/write/`（写文章）、`/list/`（清单）；2026-12-17 两篇网站计划文章已迁移到计划 05 存档。
 
 ## 使用方式
 
@@ -49,7 +49,7 @@ git tag v1.1 && git push origin v1.1     # 发布一个版本
 
 ## 结构
 
-- `src/data/` — 站点 JSON 数据（在浏览器里通过 GitHub token 修改的也在这里；计划 03/05 已迁至 Cloudflare D1，见 `docs/context.md`）。
+- `src/data/` — 站点 JSON 数据（在浏览器里通过 GitHub token 修改的也在这里；计划 04/06 已迁至 Cloudflare D1，见 `docs/context.md`）。
 - `src/data/content.ts` — 站点信息（`site`）。
 - `src/lib/markdown.ts` — 零依赖 Markdown 渲染（笔记等页面仍使用）。
 - `src/components/` — 组件（TokenGate、SiteAnalytics、ContactLinks、家教交互组件等）。
@@ -61,7 +61,7 @@ git tag v1.1 && git push origin v1.1     # 发布一个版本
 
 ## 注意
 
-- 主站是静态站；计划 03/05、访问统计、学习作答与最近浏览使用 Cloudflare Pages Functions + D1/R2（无评论）。
+- 主站是静态站；计划 04/06、访问统计、学习作答与最近浏览使用 Cloudflare Pages Functions + D1/R2（无评论）。
 - token 只存在你浏览器本地，不要贴到聊天或提交进仓库。
 - 域名暂未绑定；要绑自己域名，加 `CNAME` 文件并在仓库 Pages 设置里填域名。
 - 国内访问 GitHub Pages 时快时慢，属正常。

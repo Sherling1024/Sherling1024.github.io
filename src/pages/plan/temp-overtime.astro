@@ -25,10 +25,10 @@ const normSpan = (n?: number) => Math.min(12, Math.max(1, Math.round(Number(n) |
   </div>
 
   <div class="ot">
-    <p class="ot-kicker">计划 05 · 日志</p>
+    <p class="ot-kicker">计划 06 · 日志</p>
     <section class="ot-gate" id="ot-gate" hidden>
       <h2 class="ot-gate-title" id="ot-gate-title">仅限组内成员访问</h2>
-      <p class="ot-gate-text" id="ot-gate-text">计划 05 是组内的工作记录。请输入组内访问码。</p>
+      <p class="ot-gate-text" id="ot-gate-text">计划 06 是组内的工作记录。请输入组内访问码。</p>
       <div class="ot-gate-row">
         <input id="ot-group-key" type="password" placeholder="组内访问码" autocomplete="off" />
         <button type="button" class="ot-link-btn" id="ot-group-login">进入</button>
@@ -270,7 +270,7 @@ const normSpan = (n?: number) => Math.min(12, Math.max(1, Math.round(Number(n) |
       state.ready = false;
       gate.hidden = false; app.hidden = true; if (tools) tools.hidden = true;
       if (gateTitle) gateTitle.textContent = title || "仅限组内成员访问";
-      if (gateText) gateText.textContent = message || "计划 05 是组内的工作记录。请输入组内访问码。";
+      if (gateText) gateText.textContent = message || "计划 06 是组内的工作记录。请输入组内访问码。";
       if (gateMsg) gateMsg.textContent = "";
       if (gateKey) gateKey.value = "";
     };
@@ -720,7 +720,7 @@ const normSpan = (n?: number) => Math.min(12, Math.max(1, Math.round(Number(n) |
       state.ready = false;
       try {
         const t = tok();
-        if (!t) { showGate("仅限组内成员访问", "计划 05 是组内的工作记录。请输入组内访问码。"); return; }
+        if (!t) { showGate("仅限组内成员访问", "计划 06 是组内的工作记录。请输入组内访问码。"); return; }
         const res = await api("/plan05");
         if (res.status === 401 || res.status === 403) { showGate("访问码无效或已过期", "请向站主确认组内访问码。"); return; }
         if (!res.ok) throw new Error("HTTP " + res.status);
