@@ -90,3 +90,30 @@ CREATE TABLE IF NOT EXISTS group_docs (
   version INTEGER NOT NULL DEFAULT 1,
   updated_at INTEGER NOT NULL
 );
+
+-- 旅行日志（v4.9）：公开粗层写 GitHub（src/data/travel-log.json）；
+-- 私密细层只存 D1，仅站主与持独立访问码的人可读。
+CREATE TABLE IF NOT EXISTS travel_tokens (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS travel_logs (
+  id TEXT PRIMARY KEY,
+  ts INTEGER NOT NULL,
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  accuracy REAL NOT NULL DEFAULT 0,
+  address TEXT NOT NULL DEFAULT '',
+  province TEXT NOT NULL DEFAULT '',
+  city TEXT NOT NULL DEFAULT '',
+  district TEXT NOT NULL DEFAULT '',
+  road TEXT NOT NULL DEFAULT '',
+  poi TEXT NOT NULL DEFAULT '',
+  public_place TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT '',
+  images TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS idx_travel_logs_ts ON travel_logs(ts DESC);

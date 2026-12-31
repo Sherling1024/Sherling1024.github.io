@@ -39,6 +39,17 @@ import ver from "../data/version.json";
 
   <p class="set-note">版本 <b>v{ver.version}</b> · <a href="https://github.com/Sherling1024/Sherling1024.github.io/blob/main/VERSIONS.md" target="_blank" rel="noopener">VERSIONS.md</a></p>
   <p class="set-note">计划 04（星闪研究周报）与计划 06（临时加班）仅限组内成员访问，使用组内访问码登录；数据保存在受保护的 Cloudflare 存储中，不再写入公开仓库。</p>
+
+  <dialog class="set-dialog" id="clear-dialog" aria-labelledby="clear-dialog-title">
+    <div class="set-dialog-card">
+      <h2 id="clear-dialog-title">清除 token？</h2>
+      <p class="small">清除后这台设备需要重新填写 token 才能继续编辑；不会影响已保存的内容。</p>
+      <div class="set-dialog-actions">
+        <button type="button" class="ghost" id="clear-cancel">取消</button>
+        <button type="button" class="danger" id="clear-confirm">清除</button>
+      </div>
+    </div>
+  </dialog>
 </Editorial>
 
 <script is:inline data-astro-rerun>
@@ -140,8 +151,27 @@ import ver from "../data/version.json";
       }
     });
 
-    $("btn-clear").addEventListener("click", () => {
-      if (!confirm("清除这台设备上的 token？")) return;
+    const askClear = () => new Promise((resolve) => {
+      const dlg = $("clear-dialog");
+      if (!dlg || typeof dlg.showModal !== "function") { resolve(window.confirm("清除这台设备上的 token？")); return; }
+      const done = (ok) => {
+        dlg.removeEventListener("cancel", onCancel);
+        $("clear-cancel").removeEventListener("click", onNo);
+        $("clear-confirm").removeEventListener("click", onYes);
+        if (dlg.open) dlg.close();
+        resolve(ok);
+      };
+      const onCancel = (e) => { e.preventDefault(); done(false); };
+      const onNo = () => done(false);
+      const onYes = () => done(true);
+      dlg.addEventListener("cancel", onCancel);
+      $("clear-cancel").addEventListener("click", onNo);
+      $("clear-confirm").addEventListener("click", onYes);
+      dlg.showModal();
+    });
+
+    $("btn-clear").addEventListener("click", async () => {
+      if (!(await askClear())) return;
       localStorage.removeItem(TOKEN_KEY);
       refreshStatus();
       msg("token 已清除", "muted");
@@ -207,4 +237,13 @@ import ver from "../data/version.json";
   .set-list li { margin: 4px 0; }
   .msg.bad { color: #a33; }
   .msg.good { color: #2a7; }
+  .set-dialog { padding: 0; border: 1px solid var(--rule); border-radius: 0; background: #fbf9f4; color: var(--ink); box-shadow: none; width: min(360px, calc(100vw - 32px)); }
+  .set-dialog::backdrop { background: rgba(26, 23, 19, 0.52); }
+  .set-dialog-card { padding: 20px 20px 16px; background: #fbf9f4; }
+  .set-dialog-card h2 { font-family: var(--serif); font-size: 1.18rem; font-weight: 600; margin: 0 0 8px; letter-spacing: 0; }
+  .set-dialog-card .small { color: var(--muted); font-size: 0.84rem; line-height: 1.65; margin: 0 0 16px; }
+  .set-dialog-actions { display: flex; justify-content: flex-end; gap: 18px; align-items: baseline; }
+  .set-dialog-actions button { appearance: none; border: 0; background: none; padding: 3px 0; font: inherit; font-size: 0.86rem; cursor: pointer; color: var(--muted); }
+  .set-dialog-actions button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .set-dialog-actions .danger { color: #a33; }
 </style>

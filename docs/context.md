@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-31。站点当前版本：**v4.8**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-31。站点当前版本：**v4.9**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -27,13 +27,13 @@
 | `/plan/embedded-linux-7days/` | `src/pages/plan/embedded-linux-7days.astro` | 嵌入式 Linux 七天计划（勾选/笔记/提示词/词条抽屉/同步） |
 | `/plan/foshan-tutoring/` | `src/pages/plan/foshan-tutoring.astro` | 佛山市初三数学家教页（8 节课；12-12、12-19、12-26 三课次；题目卡片含「一题多解」建系法/传统几何法；AuxFigure/DynFigure/GeoSteps 交互；12-26 新增 5 题作业讲评、动点演示与辅助线分步图） |
 | `/plan/foshan-tutoring/preview/` | `src/pages/plan/foshan-tutoring/preview.astro` | 带「交互测试页（未上线）」横幅的保留测试页（尚未清理，删/并前先确认） |
-| `/trips/` | `src/pages/trips.astro` | 旅行：默认地图、时间线两词切换；城市 gallery + 图片上传（返回地图旁）；时间线 2027 上方也有「上传图片」（左侧）；从任一一侧上传后最新图成为封面，并同步时间线卡片、地图城市头像与城市相册；照片大图支持沉浸式全屏预览与隐藏交互；顶部无标题，底部纯文字词切换 |
+| `/trips/` | `src/pages/trips.astro` | 旅行：默认地图、时间线、日志三词切换；城市 gallery + 图片上传（返回地图旁）；时间线 2027 上方也有「上传图片」（左侧）；从任一一侧上传后最新图成为封面，并同步时间线卡片、地图城市头像与城市相册；照片大图支持沉浸式全屏预览与隐藏交互；日志视图含公开粗层（GitHub）与私密细层（D1/R2，访问码或站主 token 解锁），站主进入日志页或在显示位置时自动记录当前位置（5 分钟节流）；顶部无标题，底部纯文字词切换 |
 | `/thoughts/` | `src/pages/thoughts/index.astro` | 随想：列表 + 就地加/改/删/存档（`archivedAt`，在 + 和删除之间的线性 SVG 软盘存档图标、待办/存档视图可切换并恢复）；数量「共 N 条」；直接点击条目编辑；工具图标在标题右侧并统一热区居中对齐，输入表单在其下方；`?new=1` 时自动展开写一条输入框（无 token 走统一设置页引导并返回） |
 | `/projects/` | `src/pages/projects/index.astro` | 项目列表（含《大明王朝1566》人物关系图入口） |
 | `/projects/daming-1566/` | `src/pages/projects/daming-1566.astro` | 《大明王朝1566》人物关系图：先导背景卡 + 阵营筛选/搜索/点选人物看关系与说明，左上返回项目列表 |
 | `/notes/` | `src/pages/notes/index.astro` | 计划页笔记总览（v3.25 起页脚入口移除，页面保留） |
 | `/about/` | `src/pages/about.astro` | 关于 + 联系方式（QQ 企鹅+号码可点复制，B 站图标点跳 App/桌面 Web，GitHub 黑图标链仓库） |
-| `/settings/` | `src/pages/settings.astro` | token、连接状态、版本号、少量灰色小字说明 |
+| `/settings/` | `src/pages/settings.astro` | token、连接状态、版本号、少量灰色小字说明；清除 token 使用纸色 Editorial 确认弹窗（取消 / Esc / 清除） |
 | `/glossary/`、`/glossary/[term]/` | `src/pages/glossary/*` | 词条页（目前只有 `rm`） |
 
 ## 3. 关键文件
@@ -43,9 +43,10 @@
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 50 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条 + v4.5 地图头像阈值 1 条 + v4.6 四条（定位、阈值再调、统计核对、签名点赞）+ v4.7 五条（桌面悬停、定位配色/图例、站长地址同步、Via 定位兜底、60 秒自动关闭）+ v4.8 一条（计划号重排））。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 52 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条 + v4.5 地图头像阈值 1 条 + v4.6 四条（定位、阈值再调、统计核对、签名点赞）+ v4.7 五条（桌面悬停、定位配色/图例、站长地址同步、Via 定位兜底、60 秒自动关闭）+ v4.8 一条（计划号重排）+ v4.9 两条（旅行日志、设置页纸色确认弹窗））。
 - `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
 - 计划 06 旧公开数据文件 `src/data/temp-overtime.json` 已移除；现数据存 D1 `group_docs`（name=`plan05`，日志 `items` 与图片元数据）与私有 R2 `group/plan05/*`（旧文件仅 git 历史留痕）。
+- `src/data/travel-log.json` — 旅行日志公开粗层（`{items}`：id、ts、place、province、city、district、source、images；不存经纬度与街道）；私密细层存 D1 `travel_logs`（含 lat/lon/accuracy/address/road/poi 与私密图片元数据），私密图片存私有 R2 `travel-private/`。
 - `src/data/today.json` — 计划 07「今天所做的工作」日志（`items` 数组：`id`、`ts`、`text`、`images`；当前 `items: []`；页面 `/plan/today/` 通过 GitHub token 读写）。
 - `src/data/nearlink-study.json` — 计划 01「星闪学习」主题（`items` 数组：`id`、`title`、`path`、`question`、可选 `sources` 资料 ID 数组、`stage`、`lastReview`、`nextReview`、`createdAt`、`reviews`、`keyPoints`；当前 3 个起始主题；页面 `/plan/nearlink-study/` 通过 GitHub token 或 `/api/study` 代理读写）。
 - `src/data/nearlink-materials.json` — 计划 01 学习资料库（`items` 数组：`id`、`title`、`url`、`kind` 官方/实战、`stage` 入门/协议栈/动手/组网、`source`、`summary`；当前 6 篇，页面只读展示）。
@@ -76,6 +77,13 @@
 - 两个组内访问码（组友一、组友二，write 权限）由站主保管/分发；只可在 `/plan/nearlink-weekly/`、`/plan/temp-overtime/` 使用，可读写这两个计划的 D1 数据与私有 R2 附件/图片，不能修改站点其他页面或仓库 JSON；D1 只存 SHA-256 哈希，可单独吊销/改角色。
 - 计划 04/06 页面会把访问码存本机 `sherling_group_key`；组友不需要 GitHub token。站主仍可用 GitHub token 管理全站。
 
+**旅行日志**
+- 公开粗层写入 `src/data/travel-log.json`（站主 GitHub token；公开读取走 GitHub raw / jsDelivr），图片走现有 `/upload` 图片站。
+- 私密细层存 Cloudflare D1 `travel_logs`，图片存私有 R2 `travel-private/`；`/api/travel-logs`（GET/POST/PATCH）、`/api/travel-image`（GET/POST）要求 Origin 合法且 Bearer 为站主 GitHub token 或独立访问码。
+- 独立访问码 `tl_…` 存在 D1 `travel_tokens`（只存 SHA-256 哈希，可吊销），只可读私密日志，不能改站点其他内容；站主 `sherling_gh_token` 可读写与上传私密图片。
+- 自动记录：站主进入日志页，或在地图点「显示位置」且定位可用时记录（倒查 Nominatim；5 分钟节流）；公开只写省/市/区与地标，私密含经纬度/精度/街道/POI；普通访客进入日志页不会自动记录。
+- 本地缓存的访问码为 `sherling_travel_code`，公开日志缓存 `sherling_travel_log_cache_v1`，上次记录时间 `sherling_travel_last_ts`。
+
 **GitHub token**
 - 站内 token 存浏览器 `localStorage` 的 `sherling_gh_token`（全站共用；`/settings/` 管理）。
 - 建议 Fine-grained token：仅 `Sherling1024.github.io` 仓库，Contents 读写，90 天有效。
@@ -93,7 +101,11 @@
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling_group_key` — 计划 04/06 组内访问码（本地保存；组友使用各自的访问码）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机缓存（v4.4 起存明文 `{plain:true,data,serverVersion,...}`，兼容旧加密缓存）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.8，本次发布）。
+- `sherling_travel_code` — 旅行日志私密访问码（输入解锁后保存；移除即锁定）
+- `sherling_travel_log_cache_v1` — 旅行日志公开粗层缓存
+- `sherling_travel_last_ts` — 上次自动记录位置时间（5 分钟节流）
+- `src/data/travel-log.json` 也在仓库内可写（仅站主；公开粗层），推送前须同步。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.9，本次发布）。
 - `sherling_vid` — 匿名访问统计与最近浏览的本地随机 ID（24 位十六进制，清除浏览器数据会变化）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
@@ -210,7 +222,8 @@ npm run build      # 当前 28 页；可在 .tmp 下用 Edge headless 截图验�
 
 ## 11. 近期状态与待办
 
-- v4.8（本次发布）：计划编号重排——星闪学习升为计划 01，原嵌入式 Linux、佛山家教、组会、网站优化与更新、临时加班、今天所做的工作依次顺延为 02–07；同步计划总览、相关页面 kicker/description/门禁文案与设置页说明；计划号重排需求已归档到网站优化与更新（计划 05）；本地构建与页面检查通过，构建 28 页；`package.json` 4.8.0、`version.json` "4.8"。
+- v4.9（本次发布）：新增旅行日志（地图/时间线/日志三视图）——公开粗层省市区/地标写入 `src/data/travel-log.json`，私密细层经纬度/街道/POI/图片存 D1 `travel_logs` 与私有 R2 `travel-private/`；独立访问码 `tl_…` 只可读私密日志、站主 GitHub token 可读写；站主进入日志页或地图显示位置时自动记录（5 分钟节流，Nominatim 反查地址）；设置页清除 token 改纸色 Editorial 确认弹窗（取消/Esc/清除）；本地 UI 与 mock 自动记录流程测试通过，构建 28 页。
+- v4.8（已发布）：计划编号重排——星闪学习升为计划 01，原嵌入式 Linux、佛山家教、组会、网站优化与更新、临时加班、今天所做的工作依次顺延为 02–07；同步计划总览、相关页面 kicker/description/门禁文案与设置页说明；计划号重排需求已归档到网站优化与更新（计划 05）；本地构建与页面检查通过，构建 28 页；`package.json` 4.8.0、`version.json` "4.8"。
 - v4.7（已发布）：桌面红点悬停/点击改为 18px 最近点；定位引入 `--loc` 绿色与图例「当前位置」，60 秒自动关闭，Via 等失败时走 `/api/geo` 网络定位兜底；站长设备定位成功后用 Nominatim 同步首页 `now.json` 的「在」地址（不取门牌号/邮编/小区名，每次点击一次）；计划 04 归档 5 条；本地悬停、定位、60秒、Via 兜底测试通过，构建 28 页。
 - v4.6（已归档）：旅行地图定位（方案 A，用户手势触发、仅本地使用、精度圈、离开停止）；桌面非广东/香港头像阈值再提高 100% 至 10.3125（GD+HK 2.75、移动 2.2 不变）；统计防误记（无头浏览器 UA 守卫 + 清理 2026-12-30 测试访客 12 个指纹/20 条 PV&hits/6 条 visitors）；签名点赞（当前+历史，每人每日一次，D1 `signature_likes`，`GET/POST /api/signature-like`）与「往期」改「历史」；计划 04 归档 4 条；本地定位/阈值/签名测试通过，构建 28 页。
 - v4.5（本次发布）：桌面端旅行地图红点转头像触发阈值微调——除广东六市与香港外，其余城市在 v3.28 的 3.4375 基础上再提高 50% 至 5.15625（`2.2 × 1.25 × 1.25 × 1.5`）；广东六市与香港保持 2.75，移动端保持 2.2；`avatarKFor(city)` 排除集合加入香港；计划 04 记录并归档；本地阈值测试通过，构建 28 页；`package.json` 4.5.0、`version.json` "4.5"。
