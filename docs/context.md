@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-31。站点当前版本：**v4.5**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-31。站点当前版本：**v4.6**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -43,7 +43,7 @@
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 40 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条 + v4.5 地图头像阈值 1 条）。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 44 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条 + v4.5 地图头像阈值 1 条 + v4.6 四条（定位、阈值再调、统计核对、签名点赞））。
 - `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
 - 计划 05 旧公开数据文件 `src/data/temp-overtime.json` 已移除；现数据存 D1 `group_docs`（name=`plan05`，日志 `items` 与图片元数据）与私有 R2 `group/plan05/*`（旧文件仅 git 历史留痕）。
 - `src/data/today.json` — 计划 06「今天所做的工作」日志（`items` 数组：`id`、`ts`、`text`、`images`；当前 `items: []`；页面 `/plan/today/` 通过 GitHub token 读写）。
@@ -93,7 +93,7 @@
 - `sherling_trip_local_photos_v1` — 旅行图片上传的本地测试缓存（localhost/127.0.0.1 及局域网私网 IP 均走本地测试，按 tripId 存 dataURL；`?upload=remote` 可强制走 GitHub 远端）
 - `sherling_group_key` — 计划 03/05 组内访问码（本地保存；组友使用各自的访问码）
 - `sherling-plan-nearlink-weekly-v1` — 组会周报本机缓存（v4.4 起存明文 `{plain:true,data,serverVersion,...}`，兼容旧加密缓存）
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.5，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.6，本次发布）。
 - `sherling_vid` — 匿名访问统计与最近浏览的本地随机 ID（24 位十六进制，清除浏览器数据会变化）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
@@ -123,7 +123,8 @@
 - **移动端连续捏合缩放中心修复（v3.25.bug-fixed.2）**：`apply()` 的屏幕原点缓存改为直接使用 `getScreenCTM().e/f`（不再重复叠加 viewBox 原点），修复首次放大后的第二次捏合中心偏移；移动端 `.map-avatar` 设为 `pointer-events:none`（点击穿透到 12px `.dot-hit`），避免头像拦截双指；touch `pointerdown` 刷新 CTM 缓存。
 - **移动端拖动/捏合跟手（v3.25.bug-fixed.3）**：单指拖动只通过 rAF 写 `viewBox`，超过 5px 阈值即加 `.zooming` 隐藏标签与头像，不再逐帧重排 `.map-avatar`；双指捏合改为以手势起点（起始 viewBox、尺度、中点世界坐标）为基线直接计算，支持双指中点平移与缩放；松开一指后剩余手指可继续拖动平移；触摸 `pointerdown` 先 flush viewBox 再刷新 CTM。
 - **地图详情异步加载不阻塞交互（v3.26）**：`city-bounds-all.json` 在地图空闲时预取（`requestIdleCallback`，回退 `setTimeout`），`d`/`special` 按 `M` 边界切成约 8KB 分块 path（首块沿用原 `#all-city-paths` / `#all-city-special`），354 个 `.other-label` 每批 32 个渐进创建；`.dragging` / `.zooming` 期间暂缓构建，手势结束恢复；构建完成仅在 `k >= 2.2` 且非手势时 `apply()`，避免跨过 2.2 倍缩放时整页阻塞。
-- **桌面端红点转头像阈值（v3.27 / v3.28 / v4.5）**：`BASE_AVATAR_K=2.2`；桌面广东六市（深圳、中山、惠州、佛山、广州、东莞）及香港阈值为 `2.2 × 1.25 = 2.75`；桌面其余城市在 v3.28 乘 1.25、v4.5 再乘 1.5，为 `5.15625`（`2.2 × 1.25 × 1.25 × 1.5`）；移动端全部保持 `2.2`。`avatarKFor(city)` 统一供 `apply()` 头像显隐、`dot.avatar-on` 与 `clearHover()` 使用；城市名标签仍在 2.2 显示。
+- **桌面端红点转头像阈值（v3.27 / v3.28 / v4.5 / v4.6）**：`BASE_AVATAR_K=2.2`；桌面广东六市（深圳、中山、惠州、佛山、广州、东莞）及香港阈值为 `2.2 × 1.25 = 2.75`；桌面其余城市在 v3.28 乘 1.25、v4.5 再乘 1.5、v4.6 再乘 2，为 `2.2 × 1.25 × 1.25 × 1.5 × 2 = 10.3125`；移动端全部保持 `2.2`。`avatarKFor(city)` 统一供 `apply()` 头像显隐、`dot.avatar-on` 与 `clearHover()` 使用；城市名标签仍在 2.2 显示。
+- **实时定位（v4.6）**：地图右下`显示位置`按钮（`#map-geo`）点击后由用户手势请求浏览器 Geolocation（不用页面加载时自动请求），仅在`map`标签可见时 `watchPosition`；经纬度投影 `x=(lon-73)*0.8, y=54-lat`（与地图 SVG 坐标一致），绘制定位点与精度圈（1 度 ≈ 111km，最小 40m），再次点击停止；离开地图/进入城市/页面隐藏时停止监听；拒绝、超时或不可用只显示文字提示，不弹窗；定位只在浏览器本地使用，不上传服务器；本地用局域网 HTTP 测试时浏览器会拒绝定位，需线上 HTTPS 或 localhost。
 - 比例尺在左下，随缩放/平移/窗口变化换算（全国 500km、放大后 50km、手机 2000km 等）；右下 `南海诸岛` inset（九段线 non-scaling）。
 - **界线规则**：
   - 省界（34 省，含海南/台湾闭环已修复；`b180–b192` 的拓扑经验）：深色 `#5e513f`，1px（non-scaling）。
@@ -158,7 +159,7 @@
   - v4.3 移除站内链接手动预取；v4.3.bug-fixed 设置 `prefetch: false` 关闭 ClientRouter 自动预取，并在 html/body 加 `overscroll-behavior-y: none` 禁用下拉刷新；保留 ClientRouter 软导航；Service Worker 注册带 `window.__sherlingSwBound` 守卫。
   - Service Worker `public/sw.js`（缓存 `sherling-site-v2`；导航网络优先、`/_astro/` 缓存优先、城市 JSON 缓存并后台刷新）+ 注册。**注意 SW/浏览器缓存会让线上更改需要刷新（或第二次访问）才生效。**
 - Cloudflare 图片站已实现（v3.2）：独立 Pages 项目 `sherling-images`（`https://sherling-images.pages.dev`，工程 `cloudflare-images/`）把 23 张旅行原图存到私有 R2 桶 `sherling-website`，通过 Pages Function `/img/<文件名>` 输出；主站 `trips.astro` 的沉浸式预览优先用该站原图，`?download=1` 下载，`PUBLIC_ORIGINAL_BASE` 可覆盖基址，加载失败回退本地 WebP。上传：`cd cloudflare-images && npm run upload`；部署：`npm run deploy`。主站线上「上传图片」上传新照片时也会自动把原图保存到 R2（`POST /upload`，复用 GitHub token 鉴权），并把映射登记进 `trip-originals.json`；本地/局域网测试上传仍只写本地缓存。WebP 缩略图与 `trips.json` 仍在 GitHub Pages。主站 HTML 仍托管 GitHub Pages（文章方案：主站不变、Cloudflare 专存高清图片）；若以后要让文字/HTML 也走 Cloudflare CDN，再按 Cloudflare Pages 完整迁移评估。
-- 访问统计（v3.20）：主站走 Cloudflare Pages 图片站 Functions + D1（库 `sherling-analytics`，绑定 `ANALYTICS`）。`POST https://sherling-images.pages.dev/api/hit`（CORS 仅主站/本地来源）按自然日（Asia/Shanghai）记录 PV，并用 `day|IP|UA|HIT_SALT` 的 SHA-256 前 16 字节作为每日访客标识算 UV，不保存原始 IP/UA；`/stats`、`/settings` 服务端也不计入；`SiteAnalytics.astro` 在 `Editorial.astro` 的 `<head>` 上报，浏览器 `localStorage` 已设置 `sherling_gh_token` 时不上报 `/api/hit`（站主不计入统计）；v3.21.bug-fixed.1 起只在线上主站 `sherling1024.github.io` 且 `navigator.webdriver` 为假时上报，`/api/hit` 也只接受生产主站 Origin（本地/局域网/Tailscale 预览与自动化测试不计入）。v3.22 起新增匿名访客画像：`SiteAnalytics.astro` 在 `localStorage.sherling_vid` 生成 24 位十六进制随机 ID 并随 `/api/hit` 上报；`/api/hit` 用 `request.cf` 记录国家/省/市、用 UA 归类浏览器/系统/设备，写入 `visitor_profiles` 与 `visitor_hits`（不存原始 IP/UA），`GET /api/visitors`（站长 GitHub Token）供 `/stats/` 的「最近访客」展示，匿名画像一直保留；清除浏览器数据/换设备会变成新访客，旧访客无法补全。`GET /api/stats?days=7` 需 GitHub Token（校验主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面 PV；后台页 `/stats/` 不设公开入口（仅直链访问，加 `noindex,nofollow`；无 Token 自动跳设置页）。Cloudflare Pages 独立部署：`cd cloudflare-images && npm run deploy`，修改 Functions 后需重新部署；D1 schema 在 `cloudflare-images/schema.sql`，密钥 `HIT_SALT` 用 `wrangler pages secret put HIT_SALT --project-name sherling-images`。
+- 访问统计（v3.20）：主站走 Cloudflare Pages 图片站 Functions + D1（库 `sherling-analytics`，绑定 `ANALYTICS`）。`POST https://sherling-images.pages.dev/api/hit`（CORS 仅主站/本地来源）按自然日（Asia/Shanghai）记录 PV，并用 `day|IP|UA|HIT_SALT` 的 SHA-256 前 16 字节作为每日访客标识算 UV，不保存原始 IP/UA；`/stats`、`/settings` 服务端也不计入；v4.6 起 `SiteAnalytics.astro` 与 `/api/hit`、`/api/recent` 都会忽略无头浏览器 UA（HeadlessChrome/HeadlessEdg），避免自动化测试再次污染统计；`SiteAnalytics.astro` 在 `Editorial.astro` 的 `<head>` 上报，浏览器 `localStorage` 已设置 `sherling_gh_token` 时不上报 `/api/hit`（站主不计入统计）；v3.21.bug-fixed.1 起只在线上主站 `sherling1024.github.io` 且 `navigator.webdriver` 为假时上报，`/api/hit` 也只接受生产主站 Origin（本地/局域网/Tailscale 预览与自动化测试不计入）。v3.22 起新增匿名访客画像：`SiteAnalytics.astro` 在 `localStorage.sherling_vid` 生成 24 位十六进制随机 ID 并随 `/api/hit` 上报；`/api/hit` 用 `request.cf` 记录国家/省/市、用 UA 归类浏览器/系统/设备，写入 `visitor_profiles` 与 `visitor_hits`（不存原始 IP/UA），`GET /api/visitors`（站长 GitHub Token）供 `/stats/` 的「最近访客」展示，匿名画像一直保留；清除浏览器数据/换设备会变成新访客，旧访客无法补全。`GET /api/stats?days=7` 需 GitHub Token（校验主站仓库 push 权限），返回今日 PV/UV、每日明细、区间 PV 与热门页面 PV；后台页 `/stats/` 不设公开入口（仅直链访问，加 `noindex,nofollow`；无 Token 自动跳设置页）。Cloudflare Pages 独立部署：`cd cloudflare-images && npm run deploy`，修改 Functions 后需重新部署；D1 schema 在 `cloudflare-images/schema.sql`，密钥 `HIT_SALT` 用 `wrangler pages secret put HIT_SALT --project-name sherling-images`。
 - 最近浏览（v4.3）：首页展示当前访问者最近 3–5 个去重页面（标题/路径/时间），无记录隐藏；站主用 GitHub token（`/api/recent` 服务端 `canPush` 校验）记为 `owner`，手机与桌面互通；普通访客用本地 `sherling_vid`。D1 表 `recent_visits`（identity/path/title/ts，按 identity+path upsert，每身份保留 30 条），API `cloudflare-images/functions/api/recent.js`（GET/POST，Origin 限制，跳过 `/` 与 `/stats`、`/settings`、`/write` 等；`SiteAnalytics.astro` 上报，站主不写 `/api/hit`）。
 - 未实现的可选方案（用户尚未选）：分页（时间线/文章「加载更多」）、静态壳+JSON 渐进渲染、Cloudflare CDN 代理/自定义域名、Netlify。做前先测 TTFB（`curl -w` 看 DNS/连接/TLS/首字节，文本页仅 4–20KB gzip，5–6 秒多半是连接/首包而非体积）。
 
@@ -209,6 +210,7 @@ npm run build      # 当前 28 页；可在 .tmp 下用 Edge headless 截图验�
 
 ## 11. 近期状态与待办
 
+- v4.6（本次发布）：旅行地图定位（方案 A，用户手势触发、仅本地使用、精度圈、离开停止）；桌面非广东/香港头像阈值再提高 100% 至 10.3125（GD+HK 2.75、移动 2.2 不变）；统计防误记（无头浏览器 UA 守卫 + 清理 2026-12-30 测试访客 12 个指纹/20 条 PV&hits/6 条 visitors）；签名点赞（当前+历史，每人每日一次，D1 `signature_likes`，`GET/POST /api/signature-like`）与「往期」改「历史」；计划 04 归档 4 条；本地定位/阈值/签名测试通过，构建 28 页。
 - v4.5（本次发布）：桌面端旅行地图红点转头像触发阈值微调——除广东六市与香港外，其余城市在 v3.28 的 3.4375 基础上再提高 50% 至 5.15625（`2.2 × 1.25 × 1.25 × 1.5`）；广东六市与香港保持 2.75，移动端保持 2.2；`avatarKFor(city)` 排除集合加入香港；计划 04 记录并归档；本地阈值测试通过，构建 28 页；`package.json` 4.5.0、`version.json` "4.5"。
 - v4.4（已发布）：计划 03/05 改为组内访问码登录，数据迁至 Cloudflare D1/R2 私有存储（`/api/group/*`）；移除公开的旧数据/说明文件；组内访问码仅能读写计划 03/05，不能改站点其他内容；计划 04 已记录；本地 Edge 验证门禁、读写与下载通过，构建 28 页；`package.json` 4.4.0、`version.json` "4.4"。
 - v4.3.bug-fixed（已发布）：计划页上下滑动触发浏览器加载进度条修复——关闭 Astro 自动 prefetch（`astro.config.mjs` `prefetch: false`）并在 `Editorial.astro` 的 html/body 加 `overscroll-behavior-y: none`，阻止下拉刷新/回弹触发重新加载；`docs/web-creation-experience.md` 新增设计哲学第 13 条：所有渠道提出的网站优化与更新计划完工后必须存档，作为历史足迹；本次需求已归档至计划 04。`package.json` 4.3.bug-fixed、`version.json` "4.3.bug-fixed"。

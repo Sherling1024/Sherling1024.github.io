@@ -143,6 +143,11 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             <g class="map-labels">
               {mapPoints.map((c) => <text class="map-label" x={c.x} y={c.y} data-cx={c.x} data-cy={c.y} data-city={c.city} text-anchor="middle">{c.city}</text>)}
             </g>
+            <g class="geo-layer" id="geo-layer" aria-hidden="true">
+              <ellipse class="geo-acc" id="geo-acc" cx="0" cy="0" rx="0" ry="0" />
+              <circle class="geo-pulse" id="geo-pulse" cx="0" cy="0" r="0" />
+              <circle class="geo-dot" id="geo-dot" cx="0" cy="0" r="0" />
+            </g>
           </svg>
           <div class="map-inset" aria-label="南海诸岛">
             <svg viewBox="26 36.2 15 14.8">
@@ -152,6 +157,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             <span>南海诸岛</span>
           </div>
           <div class="map-scale" id="map-scale" aria-label="比例尺"><i class="ms-bar" id="ms-bar"></i><span class="ms-label" id="ms-label"></span></div>
+          <button class="map-geo" id="map-geo" type="button" aria-pressed="false" title="在地图上显示我的实时位置（仅此页面显示，不上传）">
+            <span class="map-geo-dot" aria-hidden="true"></span><span id="map-geo-label">显示位置</span>
+          </button>
+          <p class="map-geo-msg" id="map-geo-msg" role="status" aria-live="polite" hidden></p>
           <div class="map-avatars" id="map-avatars" aria-hidden="true"></div>
           <div class="map-thumb" id="map-thumb" hidden><img id="map-thumb-img" alt="" /><span id="map-thumb-name"></span></div>
         </div>
@@ -229,7 +238,10 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         map.hidden = v !== "map";
         document.body.classList.toggle("map-mode", v === "map");
         if (v === "map") { requestAnimationFrame(() => { if (!map.hidden) { apply(); scheduleDetailPrefetch(); } }); }
-        if (v !== "map" && typeof closeCity === "function") closeCity();
+        if (v !== "map") {
+          stopGeo();
+          if (typeof closeCity === "function") closeCity();
+        }
       };
       tabs.forEach((t) => t.addEventListener("click", () => setView(t.dataset.view)));
 
@@ -367,6 +379,92 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const cityGallery = document.getElementById("city-gallery");
       const cityTrips = document.getElementById("city-trips");
       const cityBack = document.getElementById("city-back");
+      const geoBtn = document.getElementById("map-geo");
+      const geoLabel = document.getElementById("map-geo-label");
+      const geoMsg = document.getElementById("map-geo-msg");
+      const geoLayer = document.getElementById("geo-layer");
+      const geoAcc = document.getElementById("geo-acc");
+      const geoDot = document.getElementById("geo-dot");
+      const geoPulse = document.getElementById("geo-pulse");
+      let geoWatch = 0;
+      let geoMsgTimer = 0;
+      const geoMsgShow = (text, ms = 0) => {
+        clearTimeout(geoMsgTimer);
+        geoMsg.textContent = text;
+        geoMsg.hidden = !text;
+        if (text && ms) geoMsgTimer = setTimeout(() => { geoMsg.hidden = true; }, ms);
+      };
+      const geoReset = (keepMsg = false) => {
+        if (geoWatch) { navigator.geolocation.clearWatch(geoWatch); geoWatch = 0; }
+        if (geoLayer) geoLayer.classList.remove("on");
+        if (geoBtn) {
+          geoBtn.classList.remove("on");
+          geoBtn.setAttribute("aria-pressed", "false");
+        }
+        if (geoLabel) geoLabel.textContent = "显示位置";
+        if (!keepMsg) geoMsgShow("");
+      };
+      const stopGeo = () => geoReset();
+      const sizeGeo = (gs) => {
+        if (!geoDot) return;
+        const s = gs || (svg.getScreenCTM() && svg.getScreenCTM().a) || 16;
+        const gr = (6 / s).toFixed(4);
+        geoDot.setAttribute("r", gr);
+        geoPulse.setAttribute("r", gr);
+      };
+      const startGeo = () => {
+        if (!geoBtn) return;
+        if (!("geolocation" in navigator)) { geoMsgShow("此浏览器不支持定位", 5000); return; }
+        if (geoWatch) { stopGeo(); return; }
+        geoBtn.classList.add("on");
+        geoBtn.setAttribute("aria-pressed", "true");
+        geoLabel.textContent = "定位中…";
+        geoMsgShow("正在获取设备位置…");
+        let first = true;
+        geoWatch = navigator.geolocation.watchPosition(
+          (pos) => {
+            if (!geoWatch) return;
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const acc = pos.coords.accuracy || 0;
+            const x = (lon - 73) * 0.8;
+            const y = 54 - lat;
+            const inside = x >= 0 && x <= 49.6 && y >= 0 && y <= 36;
+            const cx = x.toFixed(3);
+            const cy = y.toFixed(3);
+            geoDot.setAttribute("cx", cx);
+            geoDot.setAttribute("cy", cy);
+            geoPulse.setAttribute("cx", cx);
+            geoPulse.setAttribute("cy", cy);
+            geoAcc.setAttribute("cx", cx);
+            geoAcc.setAttribute("cy", cy);
+            if (inside && acc > 0) {
+              const latRad = lat * Math.PI / 180;
+              const rx = acc / 1000 / (139.15 * Math.max(0.2, Math.cos(latRad)));
+              const ry = acc / 1000 / 110.574;
+              geoAcc.setAttribute("rx", Math.min(rx, 12).toFixed(4));
+              geoAcc.setAttribute("ry", Math.min(ry, 12).toFixed(4));
+              geoAcc.style.display = "";
+            } else {
+              geoAcc.style.display = "none";
+            }
+            geoLayer.classList.toggle("on", inside);
+            geoLabel.textContent = "实时位置";
+            sizeGeo();
+            if (!inside) {
+              geoMsgShow("当前位置不在旅行地图范围内", 5000);
+            } else if (first) {
+              geoMsgShow(acc > 0 ? `定位精度约 ±${Math.round(acc)} 米` : "", 4000);
+            }
+            first = false;
+          },
+          (err) => {
+            geoReset(true);
+            geoMsgShow(err && err.code === 1 ? "未授予定位权限" : err && err.code === 3 ? "定位超时，请重试" : "暂时无法获取设备位置", 5000);
+          },
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        );
+      };
       let avail = [];
       const base = [0, 0, 49.6, 36];
       let vb = base.slice();
@@ -378,7 +476,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
       const BASE_AVATAR_K = 2.2;
       const AVATAR_K = coarsePointer ? BASE_AVATAR_K : BASE_AVATAR_K * 1.25;
-      const AVATAR_K_OTHER = coarsePointer ? BASE_AVATAR_K : AVATAR_K * 1.25 * 1.5;
+      const AVATAR_K_OTHER = coarsePointer ? BASE_AVATAR_K : AVATAR_K * 1.25 * 3;
       const GD_HK = new Set(["深圳", "中山", "惠州", "佛山", "广州", "东莞", "香港"]);
       const avatarKFor = (city) => (GD_HK.has(city) ? AVATAR_K : AVATAR_K_OTHER);
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -421,6 +519,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           const hitR = 12 / (ctm ? ctm.a : ppu || 16);
           hitDots.forEach((h) => h.setAttribute("r", hitR.toFixed(3)));
         }
+        sizeGeo(ctm ? ctm.a : ppu || 16);
         if (avatarsEl) {
           for (const a of avail) {
             if (k < avatarKFor(a.city) || !ctm) { a.el.style.display = "none"; continue; }
@@ -1290,6 +1389,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const openCity = (city) => {
         const c = cityData(city);
         if (!c) return;
+        stopGeo();
         clearHover();
         hideThumb();
         showCity(city);
@@ -2226,6 +2326,21 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (!(e.target && e.target.closest && e.target.closest(".dot"))) hideThumb();
       });
       window.addEventListener("resize", () => { if (!map.hidden) apply(); });
+      const geoOnVisibility = () => { if (document.hidden) stopGeo(); };
+      const geoCleanup = () => {
+        stopGeo();
+        document.removeEventListener("visibilitychange", geoOnVisibility);
+        document.removeEventListener("astro:before-swap", geoCleanup);
+        window.removeEventListener("pagehide", geoCleanup);
+      };
+      if (geoBtn) geoBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (geoWatch) stopGeo();
+        else startGeo();
+      });
+      document.addEventListener("visibilitychange", geoOnVisibility);
+      document.addEventListener("astro:before-swap", geoCleanup);
+      window.addEventListener("pagehide", geoCleanup);
       window.addEventListener("sherling:trip-photo", (ev) => applyUploadedPhoto(ev.detail));
       for (const detail of uploadGlobal.recent) applyUploadedPhoto(detail);
       for (const c of data) for (const t of c.items) if (localTripPhotos[t.id] && localTripPhotos[t.id].length) updateTimelineCard(t);
@@ -2314,6 +2429,20 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .map-inset { position: absolute; right: 10px; bottom: 10px; width: 92px; background: rgba(250, 248, 242, 0.92); border: 1px solid var(--rule); border-radius: 3px; padding: 4px 4px 2px; text-align: center; }
   .map-inset svg { display: block; width: 100%; height: auto; }
   .map-inset span { display: block; font-size: 0.62rem; color: var(--muted); margin-top: 2px; letter-spacing: 0.06em; }
+  .map-geo { position: absolute; top: 10px; right: 10px; z-index: 4; display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; font: inherit; font-size: 0.72rem; line-height: 1.3; letter-spacing: 0.02em; color: #4a4339; background: rgba(250, 248, 242, 0.94); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .map-geo:hover { color: var(--ink); border-color: #b9ad99; }
+  .map-geo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .map-geo-dot { display: inline-block; width: 7px; height: 7px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 50%; }
+  .map-geo.on { color: var(--accent); border-color: rgba(156, 59, 43, 0.45); background: #fbf4ee; }
+  .map-geo.on .map-geo-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(156, 59, 43, 0.16); }
+  .map-geo-msg { position: absolute; top: 46px; right: 10px; z-index: 4; margin: 0; max-width: min(230px, 72vw); padding: 4px 7px; font-size: 0.68rem; line-height: 1.45; text-align: right; color: var(--muted); background: rgba(250, 248, 242, 0.94); border: 1px solid var(--rule); border-radius: 3px; pointer-events: none; }
+  .map-geo-msg[hidden] { display: none; }
+  .geo-layer { display: none; pointer-events: none; }
+  .geo-layer.on { display: inline; }
+  .geo-acc { fill: rgba(156, 59, 43, 0.07); stroke: rgba(156, 59, 43, 0.5); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+  .geo-pulse { fill: none; stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: geo-pulse 2.2s ease-out infinite; }
+  .geo-dot { fill: var(--accent); stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  @keyframes geo-pulse { 0% { opacity: 0.55; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(2.7); } }
   .map-hits { pointer-events: none; }
   .map-hits .dot-hit { fill: transparent; stroke: none; }
   .map-canvas.zooming .map-labels,
@@ -2477,6 +2606,8 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   @media (max-width: 700px) {
     .map-inset { width: 64px; }
     .map-inset span { font-size: 0.5rem; }
+    .map-geo { top: 8px; right: 8px; padding: 4px 8px; font-size: 0.66rem; }
+    .map-geo-msg { top: 40px; right: 8px; }
     .map-scale { left: 8px; bottom: 8px; font-size: 0.58rem; }
   }
 </style>

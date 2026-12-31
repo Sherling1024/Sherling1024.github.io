@@ -41,6 +41,8 @@ export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin") || "";
   // 只统计线上主站；本地预览/局域网/Tailscale 与脚本测试（无 Origin）不计入
   if (origin !== "https://sherling1024.github.io") return empty(request);
+  const ua = request.headers.get("User-Agent") || "";
+  if (/HeadlessChrome|HeadlessEdg/i.test(ua)) return empty(request);
 
   let data;
   try {
@@ -57,7 +59,6 @@ export async function onRequestPost({ request, env }) {
   if (/^\/(stats|settings|write)(\/|$)/.test(path)) return empty(request);
 
   const ip = request.headers.get("CF-Connecting-IP") || "0.0.0.0";
-  const ua = request.headers.get("User-Agent") || "";
   const day = shanghaiDay();
   const raw = `${day}|${ip}|${ua}|${env.HIT_SALT || "sherling-analytics-v1"}`;
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));

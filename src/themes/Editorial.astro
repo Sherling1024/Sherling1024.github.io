@@ -105,12 +105,13 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
                   <span class="now-hint" id="now-hint" role="status"></span>
                 </p>
               )}
-              <div class="sign-block" id="sign-block" hidden={!currentSign}>
+              <div class="sign-block" id="sign-block" data-like-api={ANALYTICS_BASE + "/api/signature-like"} hidden={!currentSign}>
                 <p class="sign-line" id="sign-line">
                   <span class="sign-text" id="sign-text" tabindex="0" spellcheck="false" data-before={currentSign ? currentSign.text : ""} data-at={currentSign ? currentSign.at : ""}>{currentSign ? currentSign.text : ""}</span>
+                  <button type="button" class="sign-like" data-sign-like data-at={currentSign ? currentSign.at : ""} aria-label="给这条签名点赞" title="每人每天可点赞一次"><span class="sign-like-ico" aria-hidden="true">♡</span><span class="sign-like-n">0</span></button>
                   <button type="button" class="sign-meta" id="sign-toggle" aria-expanded="false" aria-controls="sign-history" disabled={signHistory.length === 0}>
                     <span class="sign-date" id="sign-date" title={currentSign ? currentSign.at : ""}>{currentSign ? signDate(currentSign.at) : ""}</span>
-                    <span class="sign-more" id="sign-more" hidden={signHistory.length === 0}> · 往期 <span id="sign-count">{signHistory.length}</span></span>
+                    <span class="sign-more" id="sign-more" hidden={signHistory.length === 0}> · 历史 <span id="sign-count">{signHistory.length}</span></span>
                   </button>
                   <span class="now-hint" id="sign-hint" role="status"></span>
                 </p>
@@ -119,7 +120,10 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
                     {signHistory.map((s) => (
                       <li class="sign-hist-item">
                         <time datetime={s.at} title={s.at}>{signDate(s.at)}</time>
-                        <p>{s.text}</p>
+                        <div class="sign-hist-body">
+                          <p>{s.text}</p>
+                          <button type="button" class="sign-like" data-sign-like data-at={s.at} aria-label="给这条历史签名点赞" title="每人每天可点赞一次"><span class="sign-like-ico" aria-hidden="true">♡</span><span class="sign-like-n">0</span></button>
+                        </div>
                       </li>
                     ))}
                   </ol>
@@ -297,6 +301,7 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
     const hist = document.getElementById("sign-history");
     const list = document.getElementById("sign-hist-list");
     const hint = document.getElementById("sign-hint");
+    const likeApi = block.dataset.likeApi || "https://sherling-images.pages.dev/api/signature-like";
     const TOKEN_KEY = "sherling_gh_token";
     const api = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/signatures.json";
     const PREVIEW_KEY = "sherling_sign_preview_v1";
@@ -325,6 +330,41 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
       hint.className = "now-hint" + (bad ? " err" : "");
       if (t && !bad) setTimeout(() => { if (hint.textContent === t) hint.textContent = ""; }, 1600);
     };
+    const likeCounts = new Map();
+    const likedToday = new Set();
+    const paintLikes = () => {
+      block.querySelectorAll(".sign-like").forEach((btn) => {
+        const at = btn.dataset.at || "";
+        const n = likeCounts.get(at) || 0;
+        const liked = likedToday.has(at);
+        btn.disabled = liked;
+        btn.classList.toggle("liked", liked);
+        btn.querySelector(".sign-like-ico").textContent = liked ? "♥" : "♡";
+        btn.querySelector(".sign-like-n").textContent = String(n);
+        btn.setAttribute("aria-label", liked ? `今日已赞，共 ${n} 个赞` : `给这条签名点赞，共 ${n} 个赞`);
+        btn.title = liked ? "今天已经赞过，明天可再赞" : "每人每天可点赞一次";
+      });
+    };
+    async function loadLikes() {
+      try {
+        const res = await fetch(likeApi, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        likeCounts.clear(); likedToday.clear();
+        Object.entries(data.counts || {}).forEach(([k, v]) => { likeCounts.set(k, Number(v) || 0); });
+        Object.keys(data.liked || {}).forEach((k) => { if (data.liked[k]) likedToday.add(k); });
+        paintLikes();
+      } catch {}
+    }
+    const makeLike = (at) => {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "sign-like"; btn.dataset.signLike = ""; btn.dataset.at = at;
+      btn.setAttribute("aria-label", "给这条历史签名点赞"); btn.title = "每人每天可点赞一次";
+      const ico = document.createElement("span"); ico.className = "sign-like-ico"; ico.setAttribute("aria-hidden", "true"); ico.textContent = "♡";
+      const n = document.createElement("span"); n.className = "sign-like-n"; n.textContent = "0";
+      btn.append(ico, n);
+      return btn;
+    };
     const setExpanded = (open) => { hist.hidden = !open; toggle.setAttribute("aria-expanded", open ? "true" : "false"); };
     const toggleHistory = () => { if (!toggle || toggle.disabled) return; setExpanded(hist.hidden); };
     function renderHistory(all) {
@@ -333,8 +373,10 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
       old.forEach((it) => {
         const li = document.createElement("li"); li.className = "sign-hist-item";
         const time = document.createElement("time"); time.dateTime = it.at; time.title = fmtFull(it.at); time.textContent = fmtDate(it.at);
+        const body = document.createElement("div"); body.className = "sign-hist-body";
         const p = document.createElement("p"); p.textContent = it.text;
-        li.append(time, p); list.append(li);
+        body.append(p, makeLike(it.at));
+        li.append(time, body); list.append(li);
       });
       const n = old.length;
       countEl.textContent = String(n);
@@ -372,6 +414,7 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
     if (items.length) paint(items);
     else if (isPreview || token()) setPlaceholder();
     else block.hidden = true;
+    if (items.length) loadLikes();
     const stopEdit = () => { editing = false; textEl.contentEditable = "false"; textEl.classList.remove("editing"); };
     const startEdit = () => {
       if (editing) return;
@@ -407,7 +450,7 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
         const at = new Date().toISOString();
         const next = [{ text: text, at: at }].concat(items);
         try { localStorage.setItem(PREVIEW_KEY, JSON.stringify(next)); } catch {}
-        items = next; paint(next); say("已保存（本地预览）");
+        items = next; paint(next); loadLikes(); say("已保存（本地预览）");
         return;
       }
       if (saving) { textEl.textContent = before; say("上一次还没保存完", true); return; }
@@ -431,7 +474,7 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
         });
         if (!put.ok) throw new Error(put.status === 409 ? "有冲突，刷新再试" : "写入失败 " + put.status);
         textEl.dataset.before = text; textEl.dataset.at = at; textEl.textContent = text;
-        items = next; paint(next);
+        items = next; paint(next); loadLikes();
         say("已保存");
       } catch (err) {
         textEl.textContent = before || "写一句签名…";
@@ -462,6 +505,25 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
     });
     textEl.addEventListener("blur", () => { if (editing) commit(); });
     if (toggle) toggle.addEventListener("click", toggleHistory);
+    block.addEventListener("click", async (ev) => {
+      const btn = ev.target.closest(".sign-like");
+      if (!btn || btn.disabled) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const at = btn.dataset.at || "";
+      if (!at) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch(likeApi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ at }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error === "origin not allowed" ? "当前地址不能点赞" : "点赞失败，请稍后再试");
+        likeCounts.set(at, Number(data.count) || 0);
+        if (data.liked) likedToday.add(at);
+        paintLikes();
+      } catch (err) {
+        btn.disabled = false;
+        say(String((err && err.message) || err), true);
+      }
+    });
     document.addEventListener("mousedown", (ev) => { if (editing && !textEl.contains(ev.target)) commit(); }, true);
   })();
   </script>
@@ -692,6 +754,14 @@ const pageTitle = kind === "about" ? `关于 · ${site.name}` : site.name;
   .sign-date { border-bottom: 1px dotted transparent; }
   .sign-meta:not(:disabled):hover .sign-date, .sign-meta:not(:disabled):focus-visible .sign-date { border-bottom-color: var(--rule); }
   .sign-more { color: var(--muted); }
+  .sign-like { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 0.76rem; line-height: 1.5; color: var(--muted); letter-spacing: 0.02em; cursor: pointer; }
+  .sign-like:hover { color: var(--accent); }
+  .sign-like:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .sign-like:disabled { cursor: default; }
+  .sign-like.liked { color: var(--accent); }
+  .sign-like-ico { font-size: 0.92em; line-height: 1; }
+  .sign-hist-body { min-width: 0; }
+  .sign-hist-body .sign-like { margin: 2px 0 0; padding: 0; font-size: 0.72rem; }
   .sign-meta:not(:disabled):hover .sign-more, .sign-meta:not(:disabled):focus-visible .sign-more { color: var(--accent); }
   .sign-history { margin: 4px 0 0; }
   .sign-history:not([hidden]) { animation: signFade 180ms ease; }

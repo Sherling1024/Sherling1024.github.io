@@ -7,6 +7,7 @@ const BASE = import.meta.env.PUBLIC_ANALYTICS_BASE || "https://sherling-images.p
       // 只在线上主站记录；本地预览、局域网/Tailscale 测试与自动化浏览器不计入
       if (location.protocol !== "https:" || location.hostname !== "sherling1024.github.io") return;
       if (navigator.webdriver) return;
+      if (/HeadlessChrome|HeadlessEdg/i.test(navigator.userAgent || "")) return;
       if (navigator.doNotTrack === "1") return;
 
       const token = (localStorage.getItem("sherling_gh_token") || "").trim();

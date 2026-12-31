@@ -42,6 +42,16 @@ CREATE TABLE IF NOT EXISTS visitor_hits (
 CREATE INDEX IF NOT EXISTS idx_visitor_hits_vid_ts ON visitor_hits(vid, ts DESC);
 CREATE INDEX IF NOT EXISTS idx_visitor_hits_ts ON visitor_hits(ts DESC);
 
+-- 签名点赞（v4.7）：每人每天对每条签名最多一赞；不存原始 IP / UA。
+CREATE TABLE IF NOT EXISTS signature_likes (
+  sig_id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  visitor TEXT NOT NULL,
+  ts INTEGER NOT NULL,
+  PRIMARY KEY (sig_id, day, visitor)
+);
+CREATE INDEX IF NOT EXISTS idx_signature_likes_sig ON signature_likes(sig_id);
+
 -- 计划 07 学习作答（v4.2）：只存答案与 AI 批改结果，原始 IP/UA 不落库。
 CREATE TABLE IF NOT EXISTS study_attempts (
   id TEXT PRIMARY KEY,

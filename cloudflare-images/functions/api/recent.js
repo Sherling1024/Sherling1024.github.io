@@ -27,6 +27,7 @@ export async function onRequestOptions({ request }) {
 export async function onRequest({ request, env }) {
   const origin = request.headers.get("Origin") || "";
   if (!ORIGIN_RE.test(origin)) return json({ error: "origin not allowed" }, 403, request);
+  if (/HeadlessChrome|HeadlessEdg/i.test(request.headers.get("User-Agent") || "")) return empty(request);
   const method = request.method;
   if (method !== "GET" && method !== "POST") {
     return new Response("Method Not Allowed", { status: 405, headers: corsHeaders(request, METHODS) });
