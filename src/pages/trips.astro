@@ -439,6 +439,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       let geoNowDone = false;
       let geoLogDone = false;
       let geoNetTried = false;
+      let geoLastMsg = "";
       const geoMsgShow = (text, ms = 0) => {
         clearTimeout(geoMsgTimer);
         geoMsg.textContent = text;
@@ -541,6 +542,38 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error("net data");
         return { lat, lon };
       };
+      const geoSupported = () => typeof navigator !== "undefined" && !!navigator.geolocation;
+      const geoGetOnce = (opts) => new Promise((resolve, reject) => {
+        if (!geoSupported()) {
+          const err = new Error("unsupported");
+          err.code = -1;
+          reject(err);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, opts);
+      });
+      const geoGetBest = async () => {
+        if (!window.isSecureContext) {
+          const err = new Error("insecure");
+          err.code = -2;
+          throw err;
+        }
+        try {
+          return await geoGetOnce({ enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+        } catch (err) {
+          if (err && err.code === 1) throw err;
+          return await geoGetOnce({ enableHighAccuracy: false, maximumAge: 30000, timeout: 10000 });
+        }
+      };
+      const geoErrorText = (err) => {
+        if (!window.isSecureContext) return "当前不是 HTTPS 页面，浏览器拒绝提供定位；请改用 https://sherling1024.github.io 打开";
+        const code = err && err.code;
+        if (code === 1) return "未授予网页定位权限，请在浏览器的网站设置中允许定位（Via/微信等内置浏览器可能不支持，可换 Chrome 或系统浏览器）";
+        if (code === 2) return "设备定位不可用，请确认手机的定位服务已开启（Via/微信等内置浏览器可能不支持，可换 Chrome 或系统浏览器）";
+        if (code === 3) return "设备定位超时，请重试";
+        if (code === -1) return "此浏览器不支持网页定位，可换 Chrome 或系统浏览器";
+        return "无法获取设备定位，可换 Chrome 或系统浏览器重试";
+      };
       const showGeoPosition = (lat, lon, acc, source) => {
         if (!geoActive) return;
         const x = (lon - 73) * 0.8;
@@ -571,7 +604,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         geoFirst = false;
         geoClock();
         if (source === "ip") {
-          geoMsgShow(inside ? "设备定位不可用，已用网络定位（近似）" : "网络定位位置不在旅行地图范围内", 5000);
+          geoMsgShow(inside ? (geoLastMsg ? geoLastMsg + "；已用网络定位（近似）" : "设备定位不可用，已用网络定位（近似）") : "网络定位位置不在旅行地图范围内", 7000);
         } else if (!inside) {
           geoMsgShow("当前位置不在旅行地图范围内", 5000);
         }
@@ -600,6 +633,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         geoNowDone = false;
         geoLogDone = false;
         geoNetTried = false;
+        geoLastMsg = "";
         geoBtn.classList.add("on");
         geoBtn.setAttribute("aria-pressed", "true");
         geoLabel.textContent = "定位中…";
@@ -619,28 +653,25 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             geoMsgShow(deviceMsg + "；网络定位也不可用", 6000);
           }
         };
-        if (!("geolocation" in navigator)) { useNet("此浏览器不支持设备定位"); return; }
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            if (!geoActive) return;
-            const acc = pos.coords.accuracy || 0;
-            showGeoPosition(pos.coords.latitude, pos.coords.longitude, acc, "device");
-            geoMsgShow(acc > 0 ? "定位精度约 ±" + Math.round(acc) + " 米" : "", 4000);
-            if (!geoWatch) {
-              geoWatch = navigator.geolocation.watchPosition(
-                (p) => { if (geoActive) showGeoPosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy || 0, "device"); },
-                () => {},
-                { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
-              );
-            }
-          },
-          (err) => {
-            if (!geoActive) return;
-            const msg = err && err.code === 1 ? "未授予网页定位权限" : err && err.code === 3 ? "设备定位超时" : "设备定位不可用";
-            useNet(msg);
-          },
-          { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
-        );
+        if (!geoSupported()) { useNet(geoErrorText({ code: -1 })); return; }
+        geoGetBest().then((pos) => {
+          if (!geoActive) return;
+          const acc = pos.coords.accuracy || 0;
+          showGeoPosition(pos.coords.latitude, pos.coords.longitude, acc, "device");
+          geoMsgShow(acc > 0 ? "定位精度约 ±" + Math.round(acc) + " 米" : "", 4000);
+          if (!geoWatch) {
+            geoWatch = navigator.geolocation.watchPosition(
+              (p) => { if (geoActive) showGeoPosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy || 0, "device"); },
+              () => {},
+              { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+            );
+          }
+        }).catch((err) => {
+          if (!geoActive) return;
+          const msg = geoErrorText(err);
+          geoLastMsg = msg;
+          useNet(msg);
+        });
       };
       let avail = [];
       const base = [0, 0, 49.6, 36];
@@ -2607,7 +2638,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           place.textContent = layer === "private" ? logPrivatePlace(e) : logPlace(e);
           const extra = document.createElement("span"); extra.className = "log-extra";
           const bits = [];
-          if (e.source === "map") bits.push("地图定位"); else if (e.source === "log") bits.push("日志页");
+          if (e.source === "map") bits.push("地图定位"); else if (e.source === "log") bits.push("日志页"); else if (e.source === "ip") bits.push("网络定位（近似）");
           if (layer === "private" && e.address && e.address !== logPrivatePlace(e)) bits.push(e.address);
           extra.textContent = bits.join(" · ");
           line.append(time, place);
@@ -2847,25 +2878,36 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           if (err.status === 401 && window.SherlingAuth) window.SherlingAuth.goSettings("Github Token 无效或没有写入权限，先去设置页更新一下吧。");
         }
       };
-      const logAutoFromPage = () => {
+      const logAutoFromPage = async () => {
         if (!logOwner() || logGeoPending) return;
         if (!logCanAuto()) { logSetStatus("5 分钟内已经记录过一次位置", 3000); return; }
-        if (!navigator.geolocation) { logSetStatus("此设备不支持定位", 4000); return; }
+        if (!window.isSecureContext) { logSetStatus(geoErrorText({ code: -2 }), 7000); return; }
         logGeoPending = true;
-        logSetStatus("正在获取当前位置…");
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            logGeoPending = false;
-            recordCurrentLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, "log").catch((err) => {
-              logSetStatus("位置记录失败：" + (err.message || "请稍后再试"), 5000);
-            });
-          },
-          (err) => {
-            logGeoPending = false;
-            logSetStatus(err && err.code === 1 ? "未授予定位权限，未自动记录当前位置" : "获取当前位置失败，未自动记录", 5000);
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-        );
+        logSetStatus("正在获取精确定位…");
+        try {
+          let pos;
+          try {
+            pos = await geoGetBest();
+          } catch (err) {
+            const msg = geoErrorText(err);
+            logSetStatus("精确定位失败：" + msg + "；尝试网络定位…", 7000);
+            try {
+              const d = await geoNetLocate();
+              await recordCurrentLocation(d.lat, d.lon, 0, "ip");
+              logSetStatus("精确定位失败：" + msg + "；已用网络定位（近似）记录", 7000);
+            } catch {
+              logSetStatus("精确定位失败：" + msg + "；网络定位也不可用", 7000);
+            }
+            return;
+          }
+          try {
+            await recordCurrentLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy || 0, "log");
+          } catch (err) {
+            logSetStatus("位置记录失败：" + (err.message || "请稍后再试"), 5000);
+          }
+        } finally {
+          logGeoPending = false;
+        }
       };
       function enterLogView() {
         logRenderPublic(); logRenderPrivate();

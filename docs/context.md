@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-31。站点当前版本：**v4.9**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2026-12-31。站点当前版本：**v4.9.bug-fixed**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -43,7 +43,7 @@
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 52 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条 + v4.5 地图头像阈值 1 条 + v4.6 四条（定位、阈值再调、统计核对、签名点赞）+ v4.7 五条（桌面悬停、定位配色/图例、站长地址同步、Via 定位兜底、60 秒自动关闭）+ v4.8 一条（计划号重排）+ v4.9 两条（旅行日志、设置页纸色确认弹窗））。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 53 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条 + v4.5 地图头像阈值 1 条 + v4.6 四条（定位、阈值再调、统计核对、签名点赞）+ v4.7 五条（桌面悬停、定位配色/图例、站长地址同步、Via 定位兜底、60 秒自动关闭）+ v4.8 一条（计划号重排）+ v4.9 两条（旅行日志、设置页纸色确认弹窗）+ v4.9.bug-fixed 一条（移动端定位兜底与提示））。
 - `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
 - 计划 06 旧公开数据文件 `src/data/temp-overtime.json` 已移除；现数据存 D1 `group_docs`（name=`plan05`，日志 `items` 与图片元数据）与私有 R2 `group/plan05/*`（旧文件仅 git 历史留痕）。
 - `src/data/travel-log.json` — 旅行日志公开粗层（`{items}`：id、ts、place、province、city、district、source、images；不存经纬度与街道）；私密细层存 D1 `travel_logs`（含 lat/lon/accuracy/address/road/poi 与私密图片元数据），私密图片存私有 R2 `travel-private/`。
@@ -105,7 +105,7 @@
 - `sherling_travel_log_cache_v1` — 旅行日志公开粗层缓存
 - `sherling_travel_last_ts` — 上次自动记录位置时间（5 分钟节流）
 - `src/data/travel-log.json` 也在仓库内可写（仅站主；公开粗层），推送前须同步。
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.9，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.9.bug-fixed，本次发布）。
 - `sherling_vid` — 匿名访问统计与最近浏览的本地随机 ID（24 位十六进制，清除浏览器数据会变化）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
@@ -222,7 +222,8 @@ npm run build      # 当前 28 页；可在 .tmp 下用 Edge headless 截图验�
 
 ## 11. 近期状态与待办
 
-- v4.9（本次发布）：新增旅行日志（地图/时间线/日志三视图）——公开粗层省市区/地标写入 `src/data/travel-log.json`，私密细层经纬度/街道/POI/图片存 D1 `travel_logs` 与私有 R2 `travel-private/`；独立访问码 `tl_…` 只可读私密日志、站主 GitHub token 可读写；站主进入日志页或地图显示位置时自动记录（5 分钟节流，Nominatim 反查地址）；设置页清除 token 改纸色 Editorial 确认弹窗（取消/Esc/清除）；本地 UI 与 mock 自动记录流程测试通过，构建 28 页。
+- v4.9.bug-fixed（本次发布）：移动端定位修复——日志页精确定位失败时自动改用网络定位（近似）记录并标注；地图与日志统一高/低精度重试及 HTTPS/权限/超时/内置浏览器不支持提示（Via/微信等可换 Chrome 或系统浏览器）；非 HTTPS 不写定位日志；本地 denied/insecure 场景、v4.7 定位回归、旅行日志流程通过，构建 28 页；`package.json` 4.9.bug-fixed、`version.json` "4.9.bug-fixed"。
+- v4.9（已发布）：新增旅行日志（地图/时间线/日志三视图）——公开粗层省市区/地标写入 `src/data/travel-log.json`，私密细层经纬度/街道/POI/图片存 D1 `travel_logs` 与私有 R2 `travel-private/`；独立访问码 `tl_…` 只可读私密日志、站主 GitHub token 可读写；站主进入日志页或地图显示位置时自动记录（5 分钟节流，Nominatim 反查地址）；设置页清除 token 改纸色 Editorial 确认弹窗（取消/Esc/清除）；本地 UI 与 mock 自动记录流程测试通过，构建 28 页。
 - v4.8（已发布）：计划编号重排——星闪学习升为计划 01，原嵌入式 Linux、佛山家教、组会、网站优化与更新、临时加班、今天所做的工作依次顺延为 02–07；同步计划总览、相关页面 kicker/description/门禁文案与设置页说明；计划号重排需求已归档到网站优化与更新（计划 05）；本地构建与页面检查通过，构建 28 页；`package.json` 4.8.0、`version.json` "4.8"。
 - v4.7（已发布）：桌面红点悬停/点击改为 18px 最近点；定位引入 `--loc` 绿色与图例「当前位置」，60 秒自动关闭，Via 等失败时走 `/api/geo` 网络定位兜底；站长设备定位成功后用 Nominatim 同步首页 `now.json` 的「在」地址（不取门牌号/邮编/小区名，每次点击一次）；计划 04 归档 5 条；本地悬停、定位、60秒、Via 兜底测试通过，构建 28 页。
 - v4.6（已归档）：旅行地图定位（方案 A，用户手势触发、仅本地使用、精度圈、离开停止）；桌面非广东/香港头像阈值再提高 100% 至 10.3125（GD+HK 2.75、移动 2.2 不变）；统计防误记（无头浏览器 UA 守卫 + 清理 2026-12-30 测试访客 12 个指纹/20 条 PV&hits/6 条 visitors）；签名点赞（当前+历史，每人每日一次，D1 `signature_likes`，`GET/POST /api/signature-like`）与「往期」改「历史」；计划 04 归档 4 条；本地定位/阈值/签名测试通过，构建 28 页。
