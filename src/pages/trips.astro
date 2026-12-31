@@ -169,6 +169,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
           <span class="lg-item"><i class="lg-dot vis"></i>去过</span>
           <span class="lg-item"><i class="lg-dot plan"></i>计划</span>
           <span class="lg-item"><i class="lg-dot sel"></i>选中</span>
+          <span class="lg-item"><i class="lg-dot loc"></i>当前位置</span>
           <span class="lg-item"><i class="lg-line cap"></i>首都 · 省会 · 首府</span>
         </div>
       </div>
@@ -386,8 +387,16 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const geoAcc = document.getElementById("geo-acc");
       const geoDot = document.getElementById("geo-dot");
       const geoPulse = document.getElementById("geo-pulse");
+      const GEO_TTL = 60000;
+      const GEO_NET_URL = "https://sherling-images.pages.dev/api/geo";
+      const NOW_JSON_API = "https://api.github.com/repos/Sherling1024/Sherling1024.github.io/contents/src/data/now.json";
       let geoWatch = 0;
       let geoMsgTimer = 0;
+      let geoStopTimer = 0;
+      let geoActive = false;
+      let geoFirst = true;
+      let geoNowDone = false;
+      let geoNetTried = false;
       const geoMsgShow = (text, ms = 0) => {
         clearTimeout(geoMsgTimer);
         geoMsg.textContent = text;
@@ -395,7 +404,9 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (text && ms) geoMsgTimer = setTimeout(() => { geoMsg.hidden = true; }, ms);
       };
       const geoReset = (keepMsg = false) => {
+        geoActive = false;
         if (geoWatch) { navigator.geolocation.clearWatch(geoWatch); geoWatch = 0; }
+        if (geoStopTimer) { clearTimeout(geoStopTimer); geoStopTimer = 0; }
         if (geoLayer) geoLayer.classList.remove("on");
         if (geoBtn) {
           geoBtn.classList.remove("on");
@@ -405,6 +416,15 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         if (!keepMsg) geoMsgShow("");
       };
       const stopGeo = () => geoReset();
+      const geoClock = () => {
+        if (geoStopTimer) clearTimeout(geoStopTimer);
+        if (!geoActive) return;
+        geoStopTimer = setTimeout(() => {
+          if (!geoActive) return;
+          geoReset();
+          geoMsgShow("实时位置已显示 60 秒，自动关闭；再次点击可重新打开", 5000);
+        }, GEO_TTL);
+      };
       const sizeGeo = (gs) => {
         if (!geoDot) return;
         const s = gs || (svg.getScreenCTM() && svg.getScreenCTM().a) || 16;
@@ -412,57 +432,161 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
         geoDot.setAttribute("r", gr);
         geoPulse.setAttribute("r", gr);
       };
+      const geoAddress = (data) => {
+        const a = (data && data.address) || {};
+        const parts = [];
+        const add = (v) => {
+          v = String(v || "").trim();
+          if (v && !parts.includes(v)) parts.push(v);
+        };
+        add(a.state || a.province || a.region);
+        const city = a.city || a.municipality || a.county || a.city_district;
+        add(city);
+        const district = a.city_district || a.district || a.county;
+        if (district && district !== city) add(district);
+        const road = a.road || a.pedestrian || a.footway || a.path;
+        if (road) add(road);
+        add(a.neighbourhood || a.quarter || a.suburb || a.hamlet);
+        if (!parts.length) {
+          const d = String((data && data.display_name) || "").split(",").map((x) => x.trim()).filter(Boolean);
+          if (d.length) parts.push(d.slice(-2).join(""));
+        }
+        return parts.join("");
+      };
+      const syncNowFromGeo = async (lat, lon) => {
+        const token = tripToken();
+        if (!token) return false;
+        const r = await fetch(
+          "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=zh-CN&lat=" +
+            encodeURIComponent(lat.toFixed(6)) + "&lon=" + encodeURIComponent(lon.toFixed(6)),
+          { headers: { Accept: "application/json" }, cache: "no-store" }
+        );
+        if (!r.ok) return false;
+        const addr = geoAddress(await r.json());
+        if (!addr) return false;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const headers = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
+          const getRes = await fetch(NOW_JSON_API + "?ref=main&t=" + Date.now(), { headers, cache: "no-store" });
+          if (!getRes.ok) return false;
+          const cur = await getRes.json();
+          const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\s/g, "")), (c) => c.charCodeAt(0))));
+          const items = Array.isArray(json.items) ? json.items.slice() : [];
+          let item = items.find((i) => i && i.label === "在");
+          if (!item) { item = { label: "在", text: addr }; items.push(item); }
+          else if (item.text === addr) return true;
+          else item.text = addr;
+          const body = { updated: new Date().toISOString().slice(0, 10), items };
+          const put = await fetch(NOW_JSON_API, {
+            method: "PUT",
+            headers: Object.assign({}, headers, { "Content-Type": "application/json" }),
+            body: JSON.stringify({
+              message: "now: 在 → " + addr.slice(0, 30),
+              content: tripB64(JSON.stringify(body, null, 2) + "\n"),
+              sha: cur.sha,
+              branch: "main",
+            }),
+          });
+          if (put.ok) return true;
+          if (put.status !== 409) return false;
+        }
+        return false;
+      };
+      const geoNetLocate = async () => {
+        const r = await fetch(GEO_NET_URL, { cache: "no-store" });
+        if (!r.ok) throw new Error("net " + r.status);
+        const d = await r.json();
+        const lat = Number(d.lat), lon = Number(d.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error("net data");
+        return { lat, lon };
+      };
+      const showGeoPosition = (lat, lon, acc, source) => {
+        if (!geoActive) return;
+        const x = (lon - 73) * 0.8;
+        const y = 54 - lat;
+        const inside = x >= 0 && x <= 49.6 && y >= 0 && y <= 36;
+        const cx = x.toFixed(3);
+        const cy = y.toFixed(3);
+        geoDot.setAttribute("cx", cx);
+        geoDot.setAttribute("cy", cy);
+        geoPulse.setAttribute("cx", cx);
+        geoPulse.setAttribute("cy", cy);
+        geoAcc.setAttribute("cx", cx);
+        geoAcc.setAttribute("cy", cy);
+        if (inside && acc > 0) {
+          const latRad = lat * Math.PI / 180;
+          const rx = acc / 1000 / (139.15 * Math.max(0.2, Math.cos(latRad)));
+          const ry = acc / 1000 / 110.574;
+          geoAcc.setAttribute("rx", Math.min(rx, 12).toFixed(4));
+          geoAcc.setAttribute("ry", Math.min(ry, 12).toFixed(4));
+          geoAcc.style.display = "";
+        } else {
+          geoAcc.style.display = "none";
+        }
+        geoLayer.classList.toggle("on", inside);
+        geoLabel.textContent = source === "ip" ? "网络定位" : "实时位置";
+        sizeGeo();
+        if (!geoFirst) return;
+        geoFirst = false;
+        geoClock();
+        if (source === "ip") {
+          geoMsgShow(inside ? "设备定位不可用，已用网络定位（近似）" : "网络定位位置不在旅行地图范围内", 5000);
+        } else if (!inside) {
+          geoMsgShow("当前位置不在旅行地图范围内", 5000);
+        }
+        if (source !== "ip" && !geoNowDone && tripToken()) {
+          geoNowDone = true;
+          syncNowFromGeo(lat, lon).then((ok) => {
+            if (geoActive && ok) geoMsgShow("已同步首页「在」的地址", 5000);
+          }).catch(() => {});
+        }
+      };
       const startGeo = () => {
         if (!geoBtn) return;
-        if (!("geolocation" in navigator)) { geoMsgShow("此浏览器不支持定位", 5000); return; }
-        if (geoWatch) { stopGeo(); return; }
+        if (geoActive) { stopGeo(); return; }
+        geoActive = true;
+        geoFirst = true;
+        geoNowDone = false;
+        geoNetTried = false;
         geoBtn.classList.add("on");
         geoBtn.setAttribute("aria-pressed", "true");
         geoLabel.textContent = "定位中…";
         geoMsgShow("正在获取设备位置…");
-        let first = true;
-        geoWatch = navigator.geolocation.watchPosition(
+        const useNet = async (deviceMsg) => {
+          if (!geoActive || geoNetTried) return;
+          geoNetTried = true;
+          geoLabel.textContent = "网络定位中…";
+          geoMsgShow("设备定位不可用，尝试网络定位…");
+          try {
+            const d = await geoNetLocate();
+            if (!geoActive) return;
+            showGeoPosition(d.lat, d.lon, 0, "ip");
+          } catch {
+            if (!geoActive) return;
+            geoReset();
+            geoMsgShow(deviceMsg + "；网络定位也不可用", 6000);
+          }
+        };
+        if (!("geolocation" in navigator)) { useNet("此浏览器不支持设备定位"); return; }
+        navigator.geolocation.getCurrentPosition(
           (pos) => {
-            if (!geoWatch) return;
-            const lat = pos.coords.latitude;
-            const lon = pos.coords.longitude;
+            if (!geoActive) return;
             const acc = pos.coords.accuracy || 0;
-            const x = (lon - 73) * 0.8;
-            const y = 54 - lat;
-            const inside = x >= 0 && x <= 49.6 && y >= 0 && y <= 36;
-            const cx = x.toFixed(3);
-            const cy = y.toFixed(3);
-            geoDot.setAttribute("cx", cx);
-            geoDot.setAttribute("cy", cy);
-            geoPulse.setAttribute("cx", cx);
-            geoPulse.setAttribute("cy", cy);
-            geoAcc.setAttribute("cx", cx);
-            geoAcc.setAttribute("cy", cy);
-            if (inside && acc > 0) {
-              const latRad = lat * Math.PI / 180;
-              const rx = acc / 1000 / (139.15 * Math.max(0.2, Math.cos(latRad)));
-              const ry = acc / 1000 / 110.574;
-              geoAcc.setAttribute("rx", Math.min(rx, 12).toFixed(4));
-              geoAcc.setAttribute("ry", Math.min(ry, 12).toFixed(4));
-              geoAcc.style.display = "";
-            } else {
-              geoAcc.style.display = "none";
+            showGeoPosition(pos.coords.latitude, pos.coords.longitude, acc, "device");
+            geoMsgShow(acc > 0 ? "定位精度约 ±" + Math.round(acc) + " 米" : "", 4000);
+            if (!geoWatch) {
+              geoWatch = navigator.geolocation.watchPosition(
+                (p) => { if (geoActive) showGeoPosition(p.coords.latitude, p.coords.longitude, p.coords.accuracy || 0, "device"); },
+                () => {},
+                { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+              );
             }
-            geoLayer.classList.toggle("on", inside);
-            geoLabel.textContent = "实时位置";
-            sizeGeo();
-            if (!inside) {
-              geoMsgShow("当前位置不在旅行地图范围内", 5000);
-            } else if (first) {
-              geoMsgShow(acc > 0 ? `定位精度约 ±${Math.round(acc)} 米` : "", 4000);
-            }
-            first = false;
           },
           (err) => {
-            geoReset(true);
-            geoMsgShow(err && err.code === 1 ? "未授予定位权限" : err && err.code === 3 ? "定位超时，请重试" : "暂时无法获取设备位置", 5000);
+            if (!geoActive) return;
+            const msg = err && err.code === 1 ? "未授予网页定位权限" : err && err.code === 3 ? "设备定位超时" : "设备定位不可用";
+            useNet(msg);
           },
-          { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
         );
       };
       let avail = [];
@@ -731,7 +855,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
             : null;
           downDot = label || nearestDotAt(e.clientX, e.clientY, 14);
         } else {
-          downDot = e.target && e.target.closest ? e.target.closest(".dot") : null;
+          downDot = nearestDotAt(e.clientX, e.clientY, 18);
         }
         pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
         drag = { x: e.clientX, y: e.clientY, vb: vb.slice() };
@@ -2314,14 +2438,22 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       }
       dots.forEach((d) => {
         const city = d.dataset.city;
-        if (hoverable) {
-          d.addEventListener("pointerenter", () => onHover(city, d));
-          d.addEventListener("pointerleave", () => onLeave(city, d));
-        }
         d.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCity(city); }
         });
       });
+      if (hoverable) {
+        svg.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch" || map.hidden || cityOpen || drag) return;
+          const near = nearestDotAt(e.clientX, e.clientY, 18);
+          if (near) {
+            if (hoverCity !== near.dataset.city) onHover(near.dataset.city, near);
+          } else if (hoverCity) {
+            clearHover();
+          }
+        });
+        svg.addEventListener("pointerleave", () => { if (hoverCity) clearHover(); });
+      }
       canvas.addEventListener("pointerdown", (e) => {
         if (!(e.target && e.target.closest && e.target.closest(".dot"))) hideThumb();
       });
@@ -2431,17 +2563,17 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .map-inset span { display: block; font-size: 0.62rem; color: var(--muted); margin-top: 2px; letter-spacing: 0.06em; }
   .map-geo { position: absolute; top: 10px; right: 10px; z-index: 4; display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; font: inherit; font-size: 0.72rem; line-height: 1.3; letter-spacing: 0.02em; color: #4a4339; background: rgba(250, 248, 242, 0.94); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .map-geo:hover { color: var(--ink); border-color: #b9ad99; }
-  .map-geo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .map-geo:focus-visible { outline: 2px solid var(--loc); outline-offset: 2px; }
   .map-geo-dot { display: inline-block; width: 7px; height: 7px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 50%; }
-  .map-geo.on { color: var(--accent); border-color: rgba(156, 59, 43, 0.45); background: #fbf4ee; }
-  .map-geo.on .map-geo-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(156, 59, 43, 0.16); }
+  .map-geo.on { color: var(--loc); border-color: rgba(47, 125, 79, 0.45); background: #f1f7f3; }
+  .map-geo.on .map-geo-dot { background: var(--loc); border-color: var(--loc); box-shadow: 0 0 0 2px rgba(47, 125, 79, 0.16); }
   .map-geo-msg { position: absolute; top: 46px; right: 10px; z-index: 4; margin: 0; max-width: min(230px, 72vw); padding: 4px 7px; font-size: 0.68rem; line-height: 1.45; text-align: right; color: var(--muted); background: rgba(250, 248, 242, 0.94); border: 1px solid var(--rule); border-radius: 3px; pointer-events: none; }
   .map-geo-msg[hidden] { display: none; }
   .geo-layer { display: none; pointer-events: none; }
   .geo-layer.on { display: inline; }
-  .geo-acc { fill: rgba(156, 59, 43, 0.07); stroke: rgba(156, 59, 43, 0.5); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
-  .geo-pulse { fill: none; stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: geo-pulse 2.2s ease-out infinite; }
-  .geo-dot { fill: var(--accent); stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  .geo-acc { fill: rgba(47, 125, 79, 0.08); stroke: rgba(47, 125, 79, 0.55); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+  .geo-pulse { fill: none; stroke: var(--loc); stroke-width: 1.5px; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: geo-pulse 2.2s ease-out infinite; }
+  .geo-dot { fill: var(--loc); stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
   @keyframes geo-pulse { 0% { opacity: 0.55; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(2.7); } }
   .map-hits { pointer-events: none; }
   .map-hits .dot-hit { fill: transparent; stroke: none; }
@@ -2521,7 +2653,7 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
   .lg-sw { width: 13px; height: 9px; border: 1px solid #c7bca8; display: inline-block; }
   .lg-sw.h1 { background: #e9d9c1; } .lg-sw.h2 { background: #e1c8a5; } .lg-sw.h3 { background: #d6b38a; }
   .lg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 1.5px solid #fffdf8; box-shadow: 0 0 0 1px #c7bca8; }
-  .lg-dot.vis { background: #b02a1f; } .lg-dot.plan { background: #c9c1b3; } .lg-dot.sel { background: #d98a2b; }
+  .lg-dot.vis { background: #b02a1f; } .lg-dot.plan { background: #c9c1b3; } .lg-dot.sel { background: #d98a2b; } .lg-dot.loc { background: var(--loc); }
   .lg-line { width: 16px; height: 0; border-top: 2px solid #a9442e; display: inline-block; }
   .map-scale { position: absolute; z-index: 4; left: 12px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 2px 6px; background: rgba(250,248,242,0.9); border-radius: 3px; font-size: 0.66rem; color: #5e513f; letter-spacing: 0.02em; pointer-events: none; }
   .ms-bar { display: inline-block; height: 6px; border: 1.5px solid #5e513f; border-top: none; box-sizing: border-box; }
