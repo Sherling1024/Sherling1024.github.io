@@ -378,9 +378,9 @@ const provinces = chinaMap.provinces.map((p) => ({ ...p, heat: heatOf(p.name) })
       const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
       const BASE_AVATAR_K = 2.2;
       const AVATAR_K = coarsePointer ? BASE_AVATAR_K : BASE_AVATAR_K * 1.25;
-      const AVATAR_K_OTHER = coarsePointer ? BASE_AVATAR_K : AVATAR_K * 1.25;
-      const GUANGDONG = new Set(["深圳", "中山", "惠州", "佛山", "广州", "东莞"]);
-      const avatarKFor = (city) => (GUANGDONG.has(city) ? AVATAR_K : AVATAR_K_OTHER);
+      const AVATAR_K_OTHER = coarsePointer ? BASE_AVATAR_K : AVATAR_K * 1.25 * 1.5;
+      const GD_HK = new Set(["深圳", "中山", "惠州", "佛山", "广州", "东莞", "香港"]);
+      const avatarKFor = (city) => (GD_HK.has(city) ? AVATAR_K : AVATAR_K_OTHER);
       const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
       const msBar = document.getElementById("ms-bar"), msLabel = document.getElementById("ms-label");
       const updateScale = () => {

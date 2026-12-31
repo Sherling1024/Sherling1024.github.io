@@ -3,7 +3,7 @@
 线上地址：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 Astro 静态站，当前用 A 风格（纸感 Editorial）。网站 v4 起大幅精简：只保留首页、计划、旅行、关于四个入口，不再有文章/写文章/清单页面。站点信息在 `src/data/content.ts`，旅行在 `src/data/trips.json`，计划 04 的优化记录在 `src/data/site-updates.json`；计划 07 的主题与资料分别在 `src/data/nearlink-study.json`、`src/data/nearlink-materials.json`；主题支持交互式作答、AI 批改与进度统计（作答存 Cloudflare D1）；计划 03（星闪研究周报）与计划 05（临时加班）仅限组内成员用访问码访问，数据存受保护的 D1/R2。
-版本记录见 [VERSIONS.md](VERSIONS.md)（当前 v4.4）。
+版本记录见 [VERSIONS.md](VERSIONS.md)（当前 v4.5）。
 
 ## 栏目（v4）
 
