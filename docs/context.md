@@ -1,7 +1,7 @@
 # 站点上下文（交接）
 
 > 用途：新对话开头读这份 + `docs/web-creation-experience.md`，即可快速接手，不必翻旧对话。
-> 记录时间：2026-12-31。站点当前版本：**v4.9.bug-fixed**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
+> 记录时间：2027-01-01。站点当前版本：**v4.10**（本次发布；之后以 `VERSIONS.md` 和 `deploy/gh.ps1 commit` 为准）。
 > 线上：<https://sherling1024.github.io/>　仓库：<https://github.com/Sherling1024/Sherling1024.github.io>
 
 ## 1. 项目概览
@@ -43,7 +43,7 @@
 - `src/data/now.json` — 首页「现在」四行（在学/在读/在看/在；「在看」当前为《大明王朝1566》）。
 - `src/data/signatures.json` — 首页「签名」历史（`items` 数组，最新在前，每项 `{text, at}` 完整 ISO 时间；当前仅一条 2026-12-27「知我者，谓我心忧；不知我者，谓我何求。」）。
 - `src/data/thoughts.json` — 随想（id、text、ts 时间戳、可选 `archivedAt`；按时间倒序，记录精确到秒）。
-- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 53 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条 + v4.5 地图头像阈值 1 条 + v4.6 四条（定位、阈值再调、统计核对、签名点赞）+ v4.7 五条（桌面悬停、定位配色/图例、站长地址同步、Via 定位兜底、60 秒自动关闭）+ v4.8 一条（计划号重排）+ v4.9 两条（旅行日志、设置页纸色确认弹窗）+ v4.9.bug-fixed 一条（移动端定位兜底与提示））。
+- `src/data/site-updates.json` — 网站优化与更新记录（id、date、ts、text、可选 `archivedAt`；页面展示精确到分，线上页面只读写 GitHub 上的该文件，不在本地保存数据；时间戳无前导点）。`scripts/site-ops/` 提供线上领取、QQ 提醒与在线存档脚本，`.site-ops/state.json` 是本地自动化状态（已忽略，不入库）。v3.25 起视频推送待办已迁出，当前共 54 条记录且全部为存档（19 条旧记录 + 2026-12-17 两篇文章迁移 13 条 + v4 精简需求 1 条 + v4.3 完成 4 条 + v4.3.bug-fixed 1 条 + v4.4 组内访问权限 1 条 + v4.5 地图头像阈值 1 条 + v4.6 四条（定位、阈值再调、统计核对、签名点赞）+ v4.7 五条（桌面悬停、定位配色/图例、站长地址同步、Via 定位兜底、60 秒自动关闭）+ v4.8 一条（计划号重排）+ v4.9 两条（旅行日志、设置页纸色确认弹窗）+ v4.9.bug-fixed 一条（移动端定位兜底与提示）+ v4.10 一条（精确定位外部浏览器引导））。
 - `src/data/todos.json` — 待办（`items` 数组：`id`、`date`、`ts`、`text`，可选 `archivedAt`；页面 `/todo/` 只读写 GitHub 上的该文件；当前含 13 条按日期合并的视频推送记录，共 56 个视频）。
 - 计划 06 旧公开数据文件 `src/data/temp-overtime.json` 已移除；现数据存 D1 `group_docs`（name=`plan05`，日志 `items` 与图片元数据）与私有 R2 `group/plan05/*`（旧文件仅 git 历史留痕）。
 - `src/data/travel-log.json` — 旅行日志公开粗层（`{items}`：id、ts、place、province、city、district、source、images；不存经纬度与街道）；私密细层存 D1 `travel_logs`（含 lat/lon/accuracy/address/road/poi 与私密图片元数据），私密图片存私有 R2 `travel-private/`。
@@ -105,7 +105,7 @@
 - `sherling_travel_log_cache_v1` — 旅行日志公开粗层缓存
 - `sherling_travel_last_ts` — 上次自动记录位置时间（5 分钟节流）
 - `src/data/travel-log.json` 也在仓库内可写（仅站主；公开粗层），推送前须同步。
-- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.9.bug-fixed，本次发布）。
+- 前端 `src/data/version.json` / `package.json` / `VERSIONS.md` 版本同步（当前 4.10，本次发布）。
 - `sherling_vid` — 匿名访问统计与最近浏览的本地随机 ID（24 位十六进制，清除浏览器数据会变化）。
 
 **仓库内可写 JSON（手机端也会改，推送前必须先看远端）**
@@ -136,7 +136,7 @@
 - **移动端拖动/捏合跟手（v3.25.bug-fixed.3）**：单指拖动只通过 rAF 写 `viewBox`，超过 5px 阈值即加 `.zooming` 隐藏标签与头像，不再逐帧重排 `.map-avatar`；双指捏合改为以手势起点（起始 viewBox、尺度、中点世界坐标）为基线直接计算，支持双指中点平移与缩放；松开一指后剩余手指可继续拖动平移；触摸 `pointerdown` 先 flush viewBox 再刷新 CTM。
 - **地图详情异步加载不阻塞交互（v3.26）**：`city-bounds-all.json` 在地图空闲时预取（`requestIdleCallback`，回退 `setTimeout`），`d`/`special` 按 `M` 边界切成约 8KB 分块 path（首块沿用原 `#all-city-paths` / `#all-city-special`），354 个 `.other-label` 每批 32 个渐进创建；`.dragging` / `.zooming` 期间暂缓构建，手势结束恢复；构建完成仅在 `k >= 2.2` 且非手势时 `apply()`，避免跨过 2.2 倍缩放时整页阻塞。
 - **桌面端红点转头像阈值（v3.27 / v3.28 / v4.5 / v4.6）**：`BASE_AVATAR_K=2.2`；桌面广东六市（深圳、中山、惠州、佛山、广州、东莞）及香港阈值为 `2.2 × 1.25 = 2.75`；桌面其余城市在 v3.28 乘 1.25、v4.5 再乘 1.5、v4.6 再乘 2，为 `2.2 × 1.25 × 1.25 × 1.5 × 2 = 10.3125`；移动端全部保持 `2.2`。`avatarKFor(city)` 统一供 `apply()` 头像显隐、`dot.avatar-on` 与 `clearHover()` 使用；城市名标签仍在 2.2 显示。
-- **实时定位（v4.7）**：地图右下`显示位置`按钮（`#map-geo`）点击后由用户手势请求浏览器 Geolocation；成功后每 60 秒自动关闭监听与标记（再次点击可重开），页面隐藏、进入城市时也会停止；按 `x=(lon-73)*0.8, y=54-lat` 投影，绿色保留色 `--loc`（#2f7d4f）绘制定位点、精度圈与按钮，图例新增「当前位置」。设备定位失败（如 Via WebView）时兜底请求云端 `https://sherling-images.pages.dev/api/geo`（Cloudflare 请求 IP 经纬度，近似，不存储），标注「网络定位」；设备定位可用时不请求。仅站长（`localStorage` 有 `sherling_gh_token`）且来源为设备定位时，成功后用 Nominatim 反向地理编码（省/市/区/道路/社区，不取门牌号、邮编、小区名）同步首页 `now.json` 的「在」项，每次点击最多一次，失败不影响地图显示。桌面端 `pointermove`/`pointerdown` 以 18px 半径选择最近红点触发头像悬停/点击，不再要求正中心。
+- **实时定位（v4.7）**：地图右下`显示位置`按钮（`#map-geo`）点击后由用户手势请求浏览器 Geolocation；成功后每 60 秒自动关闭监听与标记（再次点击可重开），页面隐藏、进入城市时也会停止；按 `x=(lon-73)*0.8, y=54-lat` 投影，绿色保留色 `--loc`（#2f7d4f）绘制定位点、精度圈与按钮，图例新增「当前位置」。设备定位失败（如 Via WebView）时兜底请求云端 `https://sherling-images.pages.dev/api/geo`（Cloudflare 请求 IP 经纬度，近似，不存储），标注「网络定位」；设备定位可用时不请求。仅站长（`localStorage` 有 `sherling_gh_token`）且来源为设备定位时，成功后用 Nominatim 反向地理编码（省/市/区/道路/社区，不取门牌号、邮编、小区名）同步首页 `now.json` 的「在」项，每次点击最多一次，失败不影响地图显示。桌面端 `pointermove`/`pointerdown` 以 18px 半径选择最近红点触发头像悬停/点击，不再要求正中心。v4.10 新增定位帮助卡片（地图图例与日志头部入口，定位失败/权限拒绝/非 HTTPS/不支持/精度 >500m 时自动展开），说明系统与浏览器「精确位置」权限和 Via/微信等内置浏览器限制；Android 可用 `intent://` 跳 Chrome，支持复制带当前视图的链接；`/trips/?view=log` 可直达日志页。
 - 比例尺在左下，随缩放/平移/窗口变化换算（全国 500km、放大后 50km、手机 2000km 等）；右下 `南海诸岛` inset（九段线 non-scaling）。
 - **界线规则**：
   - 省界（34 省，含海南/台湾闭环已修复；`b180–b192` 的拓扑经验）：深色 `#5e513f`，1px（non-scaling）。
@@ -222,7 +222,8 @@ npm run build      # 当前 28 页；可在 .tmp 下用 Edge headless 截图验�
 
 ## 11. 近期状态与待办
 
-- v4.9.bug-fixed（本次发布）：移动端定位修复——日志页精确定位失败时自动改用网络定位（近似）记录并标注；地图与日志统一高/低精度重试及 HTTPS/权限/超时/内置浏览器不支持提示（Via/微信等可换 Chrome 或系统浏览器）；非 HTTPS 不写定位日志；本地 denied/insecure 场景、v4.7 定位回归、旅行日志流程通过，构建 28 页；`package.json` 4.9.bug-fixed、`version.json` "4.9.bug-fixed"。
+- v4.10（本次发布）：精确定位引导——地图与日志新增定位帮助卡片（失败/权限拒绝/非 HTTPS/不支持/精度 >500m 自动展开），提供系统/浏览器精确位置设置说明；Android 可跳 Chrome 或复制当前视图链接，`/trips/?view=log` 直达日志；本地移动模拟与 geolocation/旅行日志回归通过，构建 28 页；`package.json` 4.10.0、`version.json` "4.10"。
+- v4.9.bug-fixed（已发布）：移动端定位修复——日志页精确定位失败时自动改用网络定位（近似）记录并标注；地图与日志统一高/低精度重试及 HTTPS/权限/超时/内置浏览器不支持提示（Via/微信等可换 Chrome 或系统浏览器）；非 HTTPS 不写定位日志；本地 denied/insecure 场景、v4.7 定位回归、旅行日志流程通过，构建 28 页；`package.json` 4.9.bug-fixed、`version.json` "4.9.bug-fixed"。
 - v4.9（已发布）：新增旅行日志（地图/时间线/日志三视图）——公开粗层省市区/地标写入 `src/data/travel-log.json`，私密细层经纬度/街道/POI/图片存 D1 `travel_logs` 与私有 R2 `travel-private/`；独立访问码 `tl_…` 只可读私密日志、站主 GitHub token 可读写；站主进入日志页或地图显示位置时自动记录（5 分钟节流，Nominatim 反查地址）；设置页清除 token 改纸色 Editorial 确认弹窗（取消/Esc/清除）；本地 UI 与 mock 自动记录流程测试通过，构建 28 页。
 - v4.8（已发布）：计划编号重排——星闪学习升为计划 01，原嵌入式 Linux、佛山家教、组会、网站优化与更新、临时加班、今天所做的工作依次顺延为 02–07；同步计划总览、相关页面 kicker/description/门禁文案与设置页说明；计划号重排需求已归档到网站优化与更新（计划 05）；本地构建与页面检查通过，构建 28 页；`package.json` 4.8.0、`version.json` "4.8"。
 - v4.7（已发布）：桌面红点悬停/点击改为 18px 最近点；定位引入 `--loc` 绿色与图例「当前位置」，60 秒自动关闭，Via 等失败时走 `/api/geo` 网络定位兜底；站长设备定位成功后用 Nominatim 同步首页 `now.json` 的「在」地址（不取门牌号/邮编/小区名，每次点击一次）；计划 04 归档 5 条；本地悬停、定位、60秒、Via 兜底测试通过，构建 28 页。
